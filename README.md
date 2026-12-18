@@ -39,4 +39,4 @@ The result is `<Mod>/build/Chroma-<Mod>.zip`: the Thunderstore package, also imp
 
 ## How It Was Made
 
-The code was written with the help of Claude, an AI. Licensed under [MIT](LICENSE).
+The code was written with the help of Claude, an AI. Licensed under [PolyForm Noncommercial 1.0.0](LICENSE).
