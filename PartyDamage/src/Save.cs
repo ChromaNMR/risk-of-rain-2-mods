@@ -1,0 +1,173 @@
+// The RainCheck link: PartyDamage's per-run data goes into each RainCheck save and comes back when that save is loaded,
+// so the cause of each best hit and the graph carry across a save and load instead of starting over.
+// RainCheck is found by name and called by reflection, so PartyDamage still loads, and works as before, without it.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Xml.Linq;
+using RoR2;
+using RoR2.Stats;
+using UnityEngine;
+
+namespace PartyDamage
+{
+    static class RainCheckLink
+    {
+        public static void Register()
+        {
+            try
+            {
+                Type api = null;
+                foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    api = a.GetType("RainCheck.Api", false);
+                    if (api != null) break;
+                }
+                if (api == null) { Plugin.Log.LogInfo("RainCheck is not installed, so best hits and the graph do not carry across a load."); return; }
+                var register = api.GetMethod("Register", BindingFlags.Public | BindingFlags.Static);
+                if (register == null)
+                {
+                    Plugin.Log.LogWarning("This RainCheck is too old to carry PartyDamage data in its saves. Update RainCheck to 0.5.0 or later.");
+                    return;
+                }
+                register.Invoke(null, new object[] { Plugin.Guid, new Func<XElement>(Tracker.SaveState), new Action<XElement>(Tracker.LoadState) });
+                // Saves from when this mod was called DamageLog hold its data under that id. Read only, never written.
+                register.Invoke(null, new object[] { "chroma.damagelog", null, new Action<XElement>(Tracker.LoadState) });
+            }
+            catch (Exception e) { Plugin.Log.LogError("PartyDamage could not link to RainCheck, so its data is not saved with RainCheck saves: " + e); }
+        }
+    }
+
+    static partial class Tracker
+    {
+        class PendingBest
+        {
+            public string Name;
+            public Peak Peak;
+        }
+
+        // Best hits read from a save, waiting for the loaded characters to exist so each can be matched to one.
+        static readonly List<PendingBest> pending = new List<PendingBest>();
+
+        public static string PlayerName(CharacterMaster master)
+        {
+            var pc = master ? master.playerCharacterMasterController : null;
+            return pc && pc.networkUser ? pc.networkUser.userName : (master ? master.name : "?");
+        }
+
+        // Everything a save needs: each player's best hit with the chain before it, and the graph samples so far.
+        public static XElement SaveState()
+        {
+            var e = new XElement("partyDamage", new XAttribute("version", 1));
+            foreach (var kv in records)
+            {
+                var b = kv.Value.Best;
+                if (!kv.Key || b == null) continue;
+                var el = new XElement("best",
+                    new XAttribute("player", PlayerName(kv.Key)), new XAttribute("amount", b.Amount), new XAttribute("time", b.Time),
+                    new XAttribute("victim", b.Victim ?? ""), new XAttribute("cause", b.Cause ?? ""), new XAttribute("brief", b.Brief ?? ""));
+                foreach (var h in b.Before)
+                    el.Add(new XElement("hit", new XAttribute("time", h.Time), new XAttribute("amount", h.Amount),
+                        new XAttribute("cause", h.Cause ?? ""), new XAttribute("brief", h.Brief ?? "")));
+                e.Add(el);
+            }
+            if (samples.Count > 0)
+            {
+                e.Add(new XElement("names", sampleNames.Select(n => new XElement("n", n))));
+                var list = new XElement("samples");
+                foreach (var s in samples)
+                {
+                    var sb = new StringBuilder();
+                    for (int i = 0; i < sampleNames.Count; i++)
+                    {
+                        if (i > 0) sb.Append(',');
+                        ulong v;
+                        if (s.Totals.TryGetValue(sampleNames[i], out v)) sb.Append(v);
+                    }
+                    list.Add(new XElement("s", new XAttribute("time", s.Time), new XAttribute("stage", s.Stage), new XAttribute("v", sb.ToString())));
+                }
+                e.Add(list);
+            }
+            return e.HasElements ? e : null;
+        }
+
+        // Runs right after the loaded run has started and been reset, so it replaces the empty state.
+        public static void LoadState(XElement e)
+        {
+            pending.Clear();
+            foreach (var b in e.Elements("best"))
+            {
+                var peak = new Peak
+                {
+                    Amount = (float)b.Attribute("amount"),
+                    Time = (float)b.Attribute("time"),
+                    Victim = (string)b.Attribute("victim"),
+                    Cause = (string)b.Attribute("cause"),
+                    Brief = (string)b.Attribute("brief"),
+                };
+                foreach (var h in b.Elements("hit"))
+                    peak.Before.Add(new Hit
+                    {
+                        Time = (float)h.Attribute("time"), Amount = (float)h.Attribute("amount"),
+                        Cause = (string)h.Attribute("cause"), Brief = (string)h.Attribute("brief"),
+                    });
+                pending.Add(new PendingBest { Name = (string)b.Attribute("player"), Peak = peak });
+            }
+
+            var namesEl = e.Element("names");
+            var samplesEl = e.Element("samples");
+            if (namesEl == null || samplesEl == null) return;
+            var names = namesEl.Elements("n").Select(n => n.Value).ToList();
+            samples.Clear();
+            sampleNames.Clear();
+            sampleNames.AddRange(names);
+            foreach (var s in samplesEl.Elements("s"))
+            {
+                var sample = new Sample { Time = (float)s.Attribute("time"), Stage = (int)s.Attribute("stage") };
+                var parts = ((string)s.Attribute("v") ?? "").Split(',');
+                for (int i = 0; i < parts.Length && i < names.Count; i++)
+                {
+                    ulong v;
+                    if (parts[i].Length > 0 && ulong.TryParse(parts[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out v))
+                        sample.Totals[names[i]] = v;
+                }
+                samples.Add(sample);
+            }
+            if (samples.Count > 0)
+            {
+                lastSampleTime = samples[samples.Count - 1].Time;
+                lastStage = samples[samples.Count - 1].Stage;
+            }
+            Plugin.Log.LogInfo("PartyDamage restored " + pending.Count + " best hit(s) and " + samples.Count + " graph sample(s) from the RainCheck save.");
+        }
+
+        // A float holds about seven digits, so a big hit and the stat's whole number can differ a little.
+        static bool Near(float amount, ulong stat)
+        {
+            return Math.Abs((double)amount - stat) <= Math.Max(1.0, stat * 0.001);
+        }
+
+        // Gives each loaded character the best hit that was saved for it: the same player name first, then any saved
+        // hit equal to the character's own best-hit stat (RainCheck can hand a character to a different player).
+        static void ClaimPending()
+        {
+            if (pending.Count == 0) return;
+            foreach (var pc in PlayerCharacterMasterController.instances)
+            {
+                if (pending.Count == 0) return;
+                if (!pc || !pc.master || records.ContainsKey(pc.master)) continue;
+                var sheet = Sheet(pc.master);
+                if (sheet == null) continue;
+                ulong best = sheet.GetStatValueULong(StatDef.highestDamageDealt);
+                string name = PlayerName(pc.master);
+                var match = pending.FirstOrDefault(p => p.Name == name && Near(p.Peak.Amount, best))
+                         ?? pending.FirstOrDefault(p => Near(p.Peak.Amount, best));
+                if (match == null) continue;
+                pending.Remove(match);
+                records[pc.master] = new Record { Best = match.Peak };
+            }
+        }
+    }
+}

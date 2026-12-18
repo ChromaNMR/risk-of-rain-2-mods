@@ -1,0 +1,9 @@
+{
+  "name": "PlayStationIcons",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
+  "description": "Shows PS5 button icons instead of Xbox ones, even when your PlayStation controller is seen as an Xbox pad. Client-side.",
+  "dependencies": [
+    "bbepis-BepInExPack-5.4.2122"
+  ]
+}

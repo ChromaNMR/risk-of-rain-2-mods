@@ -1,0 +1,305 @@
+// The live graph in the damage section: how much each player dealt over the last few minutes of the run.
+// Every line starts at zero on the left edge, so its height on the right is that player's damage in the time shown.
+// Whole-run totals would squash the lines flat late in a run, when everyone's total dwarfs the last few minutes.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RoR2;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PartyDamage
+{
+    class GraphLine
+    {
+        public Color32 Colour;
+        public List<Vector2> Points = new List<Vector2>();   // run seconds, damage since the left edge
+    }
+
+    class GraphData
+    {
+        public float Start, End, Max;
+        public List<GraphLine> Lines = new List<GraphLine>();
+        public List<float> Stages = new List<float>();       // when a stage started
+    }
+
+    static partial class Tracker
+    {
+        // Tune the line colours here. The same order as the browser graph, so a player has one colour in both.
+        static readonly string[] graphColours = { "#7ec8ff", "#7dff9a", "#ffd35e", "#ff6b6b", "#c79bff", "#ff9f5e" };
+        const int MaxPoints = 200;   // per line; more can't be seen at this size
+
+        static string GraphColour(string sampleName)
+        {
+            int i = sampleNames.IndexOf(sampleName);
+            return i < 0 ? "#ffffff" : graphColours[i % graphColours.Length];
+        }
+
+        // The last `seconds` of the run from the samples, ending at the totals as they are now.
+        public static GraphData Window(float seconds)
+        {
+            if (samples.Count == 0) return null;
+            float now = Run.instance.GetRunStopwatch();
+            var data = new GraphData { End = now, Start = Mathf.Max(now - seconds, samples[0].Time) };
+            if (data.End - data.Start < 1f) return null;
+
+            // From the last sample at or before the left edge.
+            int first = samples.Count - 1;
+            while (first > 0 && samples[first].Time > data.Start) first--;
+            for (int i = first + 1; i < samples.Count; i++)
+                if (samples[i].Stage != samples[i - 1].Stage && samples[i].Time > data.Start) data.Stages.Add(samples[i].Time);
+            int step = 1 + (samples.Count - first) / MaxPoints;
+
+            var totals = new Dictionary<string, ulong>();
+            foreach (var row in Rows())
+            {
+                string name = SampleName(row, totals);
+                totals[name] = row.Total;
+                var line = new GraphLine();
+                Color colour;
+                ColorUtility.TryParseHtmlString(GraphColour(name), out colour);
+                line.Colour = colour;
+
+                double from = -1;   // this player's total at the left edge
+                for (int i = first; i < samples.Count; i++)
+                {
+                    ulong v;
+                    var s = samples[i];
+                    if (s.Time >= now || !s.Totals.TryGetValue(name, out v)) continue;
+                    if (from < 0)
+                    {
+                        from = v;
+                        ulong next;
+                        // The left edge usually falls between two samples.
+                        if (s.Time < data.Start && i + 1 < samples.Count && samples[i + 1].Totals.TryGetValue(name, out next) && samples[i + 1].Time > s.Time)
+                            from += ((double)next - v) * Math.Min(1.0, (data.Start - s.Time) / (samples[i + 1].Time - s.Time));
+                        line.Points.Add(new Vector2(Mathf.Max(s.Time, data.Start), 0f));
+                        continue;
+                    }
+                    if ((i - first) % step == 0) line.Points.Add(new Vector2(s.Time, (float)Math.Max(0.0, v - from)));
+                }
+                if (from < 0) continue;
+                line.Points.Add(new Vector2(now, (float)Math.Max(0.0, row.Total - from)));
+                data.Max = Mathf.Max(data.Max, line.Points[line.Points.Count - 1].y);
+                data.Lines.Add(line);
+            }
+            return data.Lines.Count == 0 ? null : data;
+        }
+
+        // For the graph's scale: 1500000 becomes "1.5 M".
+        public static string Tick(float v)
+        {
+            int u = 0;
+            while (v >= 1000f && u < unitNames.Length - 1) { v /= 1000f; u++; }
+            return v.ToString("0.##") + (u > 0 ? " " + unitNames[u] : "");
+        }
+
+        public static string ClockText(float t) { return Clock(t); }
+    }
+
+    static class LiveGraph
+    {
+        // Tune the look here. There is no background, so the game shows through. Widths are in HUD units: about 2 pixels
+        // each on a 4K screen, 1 on a 1080p one.
+        internal static readonly Color32 GridLine = new Color32(190, 198, 215, 70);
+        internal static readonly Color32 StageLine = new Color32(190, 198, 225, 170);
+        internal const float LineWidth = 1f, GridWidth = 0.6f;
+        static readonly Color LabelColour = new Color(0.72f, 0.76f, 0.80f, 1f);
+
+        const float Height = 150f, TitleHeight = 20f, Inset = 6f;
+
+        static GameObject root;
+        static Transform holder;
+        static TextMeshProUGUI source, title;
+        static GraphPlot plot;
+        static readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
+        static bool logged;
+
+        public static void Hide()
+        {
+            if (root) UnityEngine.Object.Destroy(root);
+            root = null;
+            holder = null;
+            labels.Clear();
+        }
+
+        // Puts the graph in the panel holding `text`, under it. Called each time that panel is filled, so it costs nothing
+        // when the graph is already there.
+        public static void Attach(Transform panel, TextMeshProUGUI text)
+        {
+            if (!Plugin.ShowGraph.Value || Plugin.Section == null || !panel || !text) { if (root) Hide(); return; }
+            if (!root || holder != panel) { Hide(); Build(panel, text); Refresh(); }
+
+            var rt = (RectTransform)root.transform;
+            float width = text.rectTransform.rect.width;
+            if (text.transform == panel)
+            {
+                // The text is the panel itself (PartyDamage's own, or LookingGlass's detached one), so hang below its last line.
+                rt.sizeDelta = new Vector2(300f, Height);
+                rt.anchoredPosition = new Vector2(0f, -text.preferredHeight);
+            }
+            else
+            {
+                // LookingGlass's panel stacks what is in it, so being last is enough.
+                if (rt.GetSiblingIndex() != panel.childCount - 1) rt.SetAsLastSibling();
+                if (width > 1f) rt.sizeDelta = new Vector2(width, Height);
+            }
+            if (logged || width < 1f) return;
+            logged = true;
+            Plugin.Log.LogInfo("Live graph placed in " + panel.name + ": " + rt.rect.width + " x " + rt.rect.height + " under text " + width + " x " + text.rectTransform.rect.height);
+        }
+
+        static void Build(Transform panel, TextMeshProUGUI text)
+        {
+            holder = panel;
+            source = text;
+            root = new GameObject("PartyDamageGraph", typeof(RectTransform), typeof(LayoutElement));
+            root.layer = panel.gameObject.layer;
+            root.transform.SetParent(panel, false);
+            var rt = (RectTransform)root.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            rt.sizeDelta = new Vector2(280f, Height);
+            var layout = root.GetComponent<LayoutElement>();
+            layout.ignoreLayout = text.transform == panel;
+            layout.minHeight = layout.preferredHeight = Height;
+            layout.flexibleWidth = 1f;
+
+            title = Label();
+            Stretch(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(Inset, -TitleHeight), new Vector2(-Inset, 0f));
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+            title.color = Color.white;
+
+            var go = new GameObject("Plot", typeof(RectTransform), typeof(CanvasRenderer));
+            go.layer = root.layer;
+            go.transform.SetParent(root.transform, false);
+            go.transform.SetAsFirstSibling();
+            plot = go.AddComponent<GraphPlot>();
+            plot.raycastTarget = false;
+            Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, Inset), new Vector2(-Inset, -TitleHeight));
+        }
+
+        static void Stretch(RectTransform rt, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+        }
+
+        static TextMeshProUGUI Label()
+        {
+            var go = new GameObject("Label", typeof(RectTransform));
+            go.layer = root.layer;
+            go.transform.SetParent(root.transform, false);
+            var label = go.AddComponent<TextMeshProUGUI>();
+            label.font = source.font;
+            label.fontSize = source.fontSize * 0.85f;
+            label.color = LabelColour;
+            label.enableWordWrapping = false;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        public static void Refresh()
+        {
+            if (!root) return;
+            var data = Tracker.Window(Plugin.GraphMinutes.Value * 60f);
+            title.text = data == null ? "Damage Graph: Waiting" : "Damage, Last " + Tracker.ClockText(data.End - data.Start);
+            float top = 1f, step = 1f;
+            if (data != null && data.Max > 0f)
+            {
+                // A round step that gives two to four lines across.
+                float raw = data.Max / 4f, power = Mathf.Pow(10f, Mathf.Floor(Mathf.Log10(raw))), r = raw / power;
+                step = (r <= 1f ? 1f : r <= 2f ? 2f : r <= 5f ? 5f : 10f) * power;
+                top = data.Max * 1.06f;
+            }
+            plot.Set(data, top, step);
+
+            int used = 0;
+            for (int i = 1; data != null && data.Max > 0f && i * step <= top; i++)
+            {
+                if (used == labels.Count) labels.Add(Label());
+                var label = labels[used++];
+                label.gameObject.SetActive(true);
+                label.fontSize = source.fontSize * 0.7f;
+                label.text = Tracker.Tick(i * step);
+                label.alignment = TextAlignmentOptions.BottomLeft;
+                float y = Inset + i * step / top * (Height - TitleHeight - Inset);
+                // The top line's label would run into the title, so it goes under its line.
+                bool under = y > Height - TitleHeight - 14f;
+                if (under) label.alignment = TextAlignmentOptions.TopLeft;
+                Stretch(label.rectTransform, Vector2.zero, Vector2.zero, new Vector2(Inset + 2f, under ? y - 15f : y), new Vector2(Inset + 70f, under ? y : y + 15f));
+            }
+            for (int i = used; i < labels.Count; i++) labels[i].gameObject.SetActive(false);
+        }
+    }
+
+    // Draws the grid and lines as one mesh, so a refresh is one redraw however many points there are.
+    class GraphPlot : MaskableGraphic
+    {
+        GraphData data;
+        float top = 1f, step = 1f;
+
+        public void Set(GraphData d, float newTop, float newStep)
+        {
+            data = d;
+            top = newTop;
+            step = newStep;
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            if (data == null) return;
+            var r = rectTransform.rect;
+            float span = data.End - data.Start;
+
+            Line(vh, new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), LiveGraph.GridWidth, LiveGraph.GridLine);
+            for (int i = 1; data.Max > 0f && i * step <= top; i++)
+            {
+                float y = r.yMin + i * step / top * r.height;
+                Line(vh, new Vector2(r.xMin, y), new Vector2(r.xMax, y), LiveGraph.GridWidth, LiveGraph.GridLine);
+            }
+            // One upright line per minute, counted back from now. Every five when the graph is long.
+            float every = span > 600f ? 300f : 60f;
+            for (float t = data.End - every; t > data.Start; t -= every)
+                Upright(vh, r, (t - data.Start) / span, LiveGraph.GridLine, false);
+            foreach (float t in data.Stages) Upright(vh, r, (t - data.Start) / span, LiveGraph.StageLine, true);
+
+            foreach (var line in data.Lines)
+                for (int i = 1; i < line.Points.Count; i++)
+                    Line(vh, At(r, span, line.Points[i - 1]), At(r, span, line.Points[i]), LiveGraph.LineWidth, line.Colour, true);
+        }
+
+        Vector2 At(Rect r, float span, Vector2 p)
+        {
+            return new Vector2(r.xMin + (p.x - data.Start) / span * r.width, r.yMin + Mathf.Clamp01(p.y / top) * r.height);
+        }
+
+        static void Upright(VertexHelper vh, Rect r, float at, Color32 colour, bool dashed)
+        {
+            float x = r.xMin + at * r.width;
+            if (!dashed) { Line(vh, new Vector2(x, r.yMin), new Vector2(x, r.yMax), LiveGraph.GridWidth, colour); return; }
+            for (float y = r.yMin; y < r.yMax; y += 8f)
+                Line(vh, new Vector2(x, y), new Vector2(x, Mathf.Min(y + 4f, r.yMax)), LiveGraph.GridWidth, colour);
+        }
+
+        static void Line(VertexHelper vh, Vector2 a, Vector2 b, float width, Color32 colour, bool joined = false)
+        {
+            var along = b - a;
+            if (along.sqrMagnitude < 0.0001f) return;
+            along = along.normalized * (width / 2f);
+            var side = new Vector2(-along.y, along.x);
+            if (joined) { a -= along; b += along; }   // overlap, so a corner has no gap
+            int n = vh.currentVertCount;
+            vh.AddVert(a - side, colour, Vector2.zero);
+            vh.AddVert(a + side, colour, Vector2.zero);
+            vh.AddVert(b + side, colour, Vector2.zero);
+            vh.AddVert(b - side, colour, Vector2.zero);
+            vh.AddTriangle(n, n + 1, n + 2);
+            vh.AddTriangle(n, n + 2, n + 3);
+        }
+    }
+}
