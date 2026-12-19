@@ -10,37 +10,45 @@ $ErrorActionPreference = 'Stop'
 
 $dir = Join-Path (Split-Path $PSScriptRoot) $Mod
 if (-not (Test-Path -LiteralPath (Join-Path $dir 'manifest.json'))) { throw "No mod called $Mod." }
-$csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$managed = Join-Path $Game 'Risk of Rain 2_Data\Managed'
-$core = Join-Path $Profile 'BepInEx\core'
-$options = Join-Path $Profile 'BepInEx\plugins\Rune580-Risk_Of_Options\RiskOfOptions\RiskOfOptions.dll'
 $out = Join-Path $dir 'build'
 New-Item -ItemType Directory -Force $out | Out-Null
+# A folder without src is a modpack: a list of other mods, with nothing to compile.
+$code = Test-Path -LiteralPath (Join-Path $dir 'src')
 
-# One list for every mod, because the compiler only records the assemblies a mod really uses.
-# The game's mscorlib and netstandard replace the Framework ones (/nostdlib) so types match what Unity loads.
-$refs = @(
-    'mscorlib', 'netstandard', 'System', 'System.Core', 'System.Xml', 'System.Xml.Linq',
-    'UnityEngine', 'UnityEngine.CoreModule', 'UnityEngine.UI', 'UnityEngine.UIModule', 'UnityEngine.InputLegacyModule',
-    'UnityEngine.AudioModule', 'UnityEngine.JSONSerializeModule', 'UnityEngine.UnityWebRequestModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.ImageConversionModule',
-    'Unity.TextMeshPro', 'Unity.Addressables', 'Unity.ResourceManager', 'com.unity.multiplayer-hlapi.Runtime',
-    'RoR2', 'HGCSharpUtils', 'HGUnityUtils', 'AsyncManagement', 'LegacyResourcesAPI' | ForEach-Object { "$managed\$_.dll" }
-    "$core\BepInEx.dll", "$core\0Harmony.dll"
-    # Only for the in-game settings page. The mods run without it.
-    $options
-) | ForEach-Object { "/reference:$_" }
-$sources = @(Get-ChildItem -LiteralPath (Join-Path $dir 'src') -Filter *.cs | ForEach-Object FullName)
-# The settings page, for the mods that call it.
-if (Select-String -LiteralPath $sources -SimpleMatch 'SettingsPage.Add(' -Quiet) { $sources += Join-Path (Split-Path $PSScriptRoot) 'shared\SettingsPage.cs' }
+if ($code) {
+    $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    $managed = Join-Path $Game 'Risk of Rain 2_Data\Managed'
+    $core = Join-Path $Profile 'BepInEx\core'
+    $options = Join-Path $Profile 'BepInEx\plugins\Rune580-Risk_Of_Options\RiskOfOptions\RiskOfOptions.dll'
 
-& $csc /nologo /noconfig /nostdlib+ /target:library /optimize+ /warn:4 "/out:$out\$Mod.dll" @refs @sources
-if ($LASTEXITCODE -ne 0) { throw "$Mod did not build." }
+    # One list for every mod, because the compiler only records the assemblies a mod really uses.
+    # The game's mscorlib and netstandard replace the Framework ones (/nostdlib) so types match what Unity loads.
+    $refs = @(
+        'mscorlib', 'netstandard', 'System', 'System.Core', 'System.Xml', 'System.Xml.Linq',
+        'UnityEngine', 'UnityEngine.CoreModule', 'UnityEngine.UI', 'UnityEngine.UIModule', 'UnityEngine.InputLegacyModule',
+        'UnityEngine.AudioModule', 'UnityEngine.JSONSerializeModule', 'UnityEngine.UnityWebRequestModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.ImageConversionModule',
+        'Unity.TextMeshPro', 'Unity.Addressables', 'Unity.ResourceManager', 'com.unity.multiplayer-hlapi.Runtime',
+        'RoR2', 'HGCSharpUtils', 'HGUnityUtils', 'AsyncManagement', 'LegacyResourcesAPI' | ForEach-Object { "$managed\$_.dll" }
+        "$core\BepInEx.dll", "$core\0Harmony.dll"
+        # Only for the in-game settings page. The mods run without it.
+        $options
+    ) | ForEach-Object { "/reference:$_" }
+    $sources = @(Get-ChildItem -LiteralPath (Join-Path $dir 'src') -Filter *.cs | ForEach-Object FullName)
+    # The settings page, for the mods that call it.
+    if (Select-String -LiteralPath $sources -SimpleMatch 'SettingsPage.Add(' -Quiet) { $sources += Join-Path (Split-Path $PSScriptRoot) 'shared\SettingsPage.cs' }
+
+    & $csc /nologo /noconfig /nostdlib+ /target:library /optimize+ /warn:4 "/out:$out\$Mod.dll" @refs @sources
+    if ($LASTEXITCODE -ne 0) { throw "$Mod did not build." }
+}
 
 $pkg = Join-Path $out 'package'
 if (Test-Path -LiteralPath $pkg) { Remove-Item -LiteralPath $pkg -Recurse -Force }
-$plugins = Join-Path $pkg "plugins\$Mod"
-New-Item -ItemType Directory -Force $plugins | Out-Null
-Copy-Item -LiteralPath "$out\$Mod.dll" $plugins
+New-Item -ItemType Directory -Force $pkg | Out-Null
+if ($code) {
+    $plugins = Join-Path $pkg "plugins\$Mod"
+    New-Item -ItemType Directory -Force $plugins | Out-Null
+    Copy-Item -LiteralPath "$out\$Mod.dll" $plugins
+}
 # Anything in a mod's ship folder goes beside its dll.
 $ship = Join-Path $dir 'ship'
 if (Test-Path -LiteralPath $ship) { Get-ChildItem -LiteralPath $ship -File | Copy-Item -Destination $plugins }

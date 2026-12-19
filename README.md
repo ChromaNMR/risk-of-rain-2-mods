@@ -13,13 +13,13 @@ Eight mods for Risk of Rain 2. Each needs only BepInExPack and works without the
 | [PlayStationIcons](PlayStationIcons) | PS5 button icons instead of Xbox ones | Each player who wants it |
 | [QuietWarBonds](QuietWarBonds) | Silences War Bonds' countdown sound | Each player who wants it |
 
-[ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
+[ChromaPack](ChromaPack) installs all eight at once. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
 
 Found a bug? [Open an issue](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues) and add your `BepInEx/LogOutput.log`.
 
 ## How It Is Laid Out
 
-Each folder is one mod. Its `README.md`, `CHANGELOG.md`, `manifest.json` and `icon.png` go into the package as they are, so they are written for players; build and release notes live here instead. Files in a mod's `ship` folder go beside its dll. `shared` holds code compiled into more than one mod, so that no mod has to depend on another.
+Each folder is one mod. Its `README.md`, `CHANGELOG.md`, `manifest.json` and `icon.png` go into the package as they are, so they are written for players; build and release notes live here instead. Files in a mod's `ship` folder go beside its dll. `shared` holds code compiled into more than one mod, so that no mod has to depend on another. `ChromaPack` is a modpack: it has no `src`, only a manifest listing the other mods.
 
 ## Building
 
@@ -36,6 +36,7 @@ The result is `<Mod>/build/Chroma-<Mod>.zip`: the Thunderstore package, also imp
 1. Raise the version in `manifest.json` and `src/Plugin.cs`, and add it to the top of `CHANGELOG.md`. r2modman reads the first, BepInEx logs the second, and **an uploaded version can never be changed**, so a mismatch is there for good.
 2. `just release RainCheck` checks the package, builds it and opens its folder.
 3. Upload the zip at thunderstore.io for Risk of Rain 2, with the **AI Generated** category. Mods made with AI tools may be removed without it.
+4. Once it is live, put the new version in `ChromaPack/manifest.json`, then release `ChromaPack` the same way. The pack goes last because Thunderstore rejects one that lists a version it doesn't have.
 
 ## How It Was Made
 
