@@ -4,6 +4,16 @@ Installs all eight of my Risk of Rain 2 mods at once. The pack has no code of it
 
 **Who needs it:** only you. Nobody else in your lobby has to install anything.
 
+## Back Up Your Profile
+
+Before use, I recommend backing up your profile as a precaution, as RainCheck can write data to it.
+
+With the game closed, copy this folder to a backup location:
+
+```
+<Steam folder>\userdata\<Steam ID>\632360\remote\UserProfiles
+```
+
 ## What You Get
 
 These work in any lobby, whoever hosts:

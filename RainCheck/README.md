@@ -4,7 +4,17 @@ Save a Risk of Rain 2 run and pick it up later, solo or multiplayer. Every save 
 
 **Who needs it:** only the host.
 
-**This is an early version.** Back up anything you care about.
+**This is an early version.**
+
+## Back Up Your Profile
+
+Before use, I recommend backing up your profile as a precaution, as this mod can write data to it.
+
+With the game closed, copy this folder to a backup location:
+
+```
+<Steam folder>\userdata\<Steam ID>\632360\remote\UserProfiles
+```
 
 ## Quick Start
 

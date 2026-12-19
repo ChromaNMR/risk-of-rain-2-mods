@@ -15,6 +15,8 @@ Eight mods for Risk of Rain 2. Each needs only BepInExPack and works without the
 
 [ChromaPack](ChromaPack) installs all eight at once. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
 
+I recommend backing up your profile as a precaution before using RainCheck, as it can write data to it. [Here is how](RainCheck/README.md#back-up-your-profile).
+
 Found a bug? [Open an issue](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues) and add your `BepInEx/LogOutput.log`.
 
 ## How It Is Laid Out
