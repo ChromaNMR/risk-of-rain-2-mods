@@ -14,25 +14,25 @@ The bars are hidden at 7 petals, and whenever the game hides the crosshair. They
 
 ## In A Run
 
-**0:12.** No petals yet, and R is ready, so the white bar is full.
+**1.** No petals yet, and R is ready, so the white bar is full.
 
 ![A full white bar under the crosshair](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/1-no-petals.jpg)
 
-**0:48.** One petal. R was just used and has 12 seconds left.
+**2.** One petal. R was just used and has 12 seconds left.
 
 ![A short yellow bar and a short white bar under the crosshair](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/2-one-petal.jpg)
 
-**1:34.** Three petals, and 10 seconds left on R.
+**3.** Three petals. The white bar has grown outward, with 5 seconds left on R.
 
-![The bars under the crosshair during a fight](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/3-three-petals.jpg)
+![A longer yellow bar and a mostly full white bar](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/3-recharging.jpg)
 
-**1:39.** The white bar has grown outward, with 5 seconds left.
+**4.** Meditating. The arrows are under the crosshair, with the timer under them.
 
-![A longer yellow bar and a mostly full white bar](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/4-recharging.jpg)
+![Five small meditation arrows under the bars](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/4-meditating.jpg)
 
-**1:47.** Meditating. The arrows are under the crosshair, with the timer under them.
+**5.** All seven petals. Both bars are hidden, because there are no more to collect.
 
-![Five small meditation arrows under the bars](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/5-meditating.jpg)
+![No bars under the crosshair, and all seven petals lit in the corner](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/5-seven-petals.jpg)
 
 In these screenshots **Petal Bar Height** is set to -55, which puts the yellow bar under the white one. By default it is above. The stats and damage graph on the right come from LookingGlass and [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/), not this mod.
 
