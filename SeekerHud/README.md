@@ -30,9 +30,13 @@ The bars are hidden at 7 petals, and whenever the game hides the crosshair. They
 
 ![Five small meditation arrows under the bars](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/4-meditating.jpg)
 
-**5.** All seven petals. Both bars are hidden, because there are no more to collect.
+**5.** Sprinting. The game swaps the round crosshair for a small arrow. Both bars stay on.
 
-![No bars under the crosshair, and all seven petals lit in the corner](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/5-seven-petals.jpg)
+![The small sprint arrow in place of the round crosshair, with both bars under it](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/5-sprinting.jpg)
+
+**6.** All seven petals. Both bars turn off, because you no longer need them.
+
+![No bars under the crosshair, and all seven petals lit in the corner](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/6-seven-petals.jpg)
 
 In these screenshots **Petal Bar Height** is set to -55, which puts the yellow bar under the white one. By default it is above. The stats and damage graph on the right come from LookingGlass and [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/), not this mod.
 
