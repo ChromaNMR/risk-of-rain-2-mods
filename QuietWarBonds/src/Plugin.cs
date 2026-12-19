@@ -1,15 +1,12 @@
 // QuietWarBonds: silences the sound War Bonds plays when its missile countdown starts at a boss. The missiles still fire.
 // Written in C# 5 (built with the .NET Framework csc.exe).
 using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using ChromaShared;
 using RoR2;
-using UnityEngine;
-using UnityEngine.AddressableAssets;
 
 namespace QuietWarBonds
 {
@@ -21,14 +18,7 @@ namespace QuietWarBonds
         public const string Version = "1.0.0";
 
         // BarrageOnBossBehaviour spawns this effect once per countdown, on the War Bonds holder, and sends it to every player.
-        const string StartEffect = "RoR2/DLC2/Items/BarrageOnBoss/BossMissileStart.prefab";
-
-        // Components that play a sound by themselves when the effect appears. EffectComponent's soundName is cleared
-        // separately, since that component also places the effect and must stay on.
-        static readonly HashSet<string> SoundComponents = new HashSet<string>
-        {
-            "AkEvent", "AkAmbient", "LoopSoundPlayer", "ParticleLifetimeSoundPlayer"
-        };
+        const string StartEffect = "BossMissileStart";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Enabled;
@@ -40,55 +30,30 @@ namespace QuietWarBonds
                 "Silence the sound War Bonds plays when its missile countdown starts. Off plays it as normal. Takes effect at the next launch.");
             SettingsPage.Add(this, Config, Log, "Silences the sound War Bonds plays at a boss.", "Mute Start Sound");
             if (!Enabled.Value) return;
-            RoR2Application.onLoad += OnLoad;
+            EffectCatalog.availability.CallWhenAvailable(OnEffectsReady);
             Log.LogInfo("QuietWarBonds loaded.");
         }
 
-        // The prefab itself is changed, so every copy the game makes from it is silent. That covers effects sent by a
-        // host without this mod too, since each player builds the effect from their own copy of the prefab.
-        static void OnLoad()
+        static void OnEffectsReady()
         {
-            try
-            {
-                Addressables.LoadAssetAsync<GameObject>(StartEffect).Completed += h =>
-                {
-                    try { Mute(h.Result); }
-                    catch (Exception e) { Log.LogError("QuietWarBonds could not mute the War Bonds sound: " + e); }
-                };
-            }
-            catch (Exception e)
-            {
-                Log.LogError("QuietWarBonds could not load the War Bonds effect, so its sound plays as normal: " + e);
-            }
+            try { Mute(); }
+            catch (Exception e) { Log.LogError("QuietWarBonds could not mute the War Bonds sound, so it plays as normal: " + e); }
         }
 
-        static void Mute(GameObject prefab)
+        // The game plays the name held in its effect catalog, which is baked apart from the prefab: clearing soundName on the
+        // prefab's EffectComponent changes nothing. Each player's game plays the sound from its own catalog, so this also
+        // covers effects sent by a host without the mod.
+        static void Mute()
         {
-            if (!prefab) { Log.LogError("QuietWarBonds found no War Bonds effect at " + StartEffect + "."); return; }
-            var muted = new List<string>();
-            foreach (var c in prefab.GetComponentsInChildren<Component>(true))
-            {
-                if (!c) continue;
-                var ec = c as EffectComponent;
-                if (ec != null && !string.IsNullOrEmpty(ec.soundName))
-                {
-                    muted.Add(ec.soundName);
-                    ec.soundName = "";
-                    continue;
-                }
-                var b = c as Behaviour;
-                if (b != null && b.enabled && SoundComponents.Contains(c.GetType().Name))
-                {
-                    b.enabled = false;
-                    muted.Add(c.GetType().Name + " on " + c.gameObject.name);
-                }
-            }
-            // The component list goes to the log so a sound that still plays can be traced to whatever carries it.
-            var all = prefab.GetComponentsInChildren<Component>(true).Where(c => c).Select(c => c.gameObject.name + "/" + c.GetType().Name);
-            Log.LogInfo("War Bonds start effect holds: " + string.Join(", ", all.ToArray()));
-            Log.LogInfo(muted.Count == 0
-                ? "QuietWarBonds found no sound on the War Bonds start effect."
-                : "QuietWarBonds muted: " + string.Join(", ", muted.ToArray()));
+            var def = EffectCatalog.GetEffectDef(EffectCatalog.FindEffectIndex(StartEffect));
+            if (def == null) { Log.LogError("QuietWarBonds found no effect called " + StartEffect + ", so the sound plays as normal."); return; }
+            string sound = def.spawnSoundEventName;
+            if (string.IsNullOrEmpty(sound)) { Log.LogWarning("QuietWarBonds found no sound on " + StartEffect + ", so there is nothing to mute."); return; }
+            typeof(EffectDef).GetProperty("spawnSoundEventName", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .GetSetMethod(true).Invoke(def, new object[] { "" });
+            // Read back, so the log reports what the game will play and not what was attempted.
+            if (string.IsNullOrEmpty(def.spawnSoundEventName)) Log.LogInfo("QuietWarBonds muted: " + sound);
+            else Log.LogError("QuietWarBonds could not mute " + sound + ", so it plays as normal.");
         }
     }
 }
