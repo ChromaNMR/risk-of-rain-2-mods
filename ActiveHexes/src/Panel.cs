@@ -1,7 +1,7 @@
 // The Hexes on screen: a row of icons under the health bar, and the full list, which drops down from the scoreboard while that
 // (Tab) is up.
-// The HUD's corners are tilted into the screen and the scoreboard is flat. Both the row and the list are children of the part
-// of the HUD that holds the two, and each copies the place and tilt of what it sits under.
+// The row is inside the health bar's corner of the HUD, so it has that corner's tilt and goes when the game hides the HUD. The
+// list is beside the scoreboard, which is flat and in a part of the HUD of its own.
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -33,13 +33,12 @@ namespace ActiveHexes
         const float RefreshSeconds = 0.25f;
 
         static HUD builtFor;
-        static GameObject root;
         static RectTransform bar, list;   // the row of icons and the list
         static TMP_FontAsset font;
         static string shown;
         static float nextRefresh, progress;   // progress: how far the list has dropped down, 0 to 1
         static Vector2 barSize, listSize;
-        static Transform space;         // the part of the HUD that holds the health bar and the scoreboard
+        static Transform space;         // the part of the HUD that holds the scoreboard
         static Vector3 boardAt;         // where the list goes, in that space. Kept for folding away, when the scoreboard is already gone
         static Quaternion boardTurn;
         static float boardWidth;        // 0 until the scoreboard has been seen
@@ -50,14 +49,18 @@ namespace ActiveHexes
 
         public static void Destroy()
         {
-            if (root)
-            {
-                root.SetActive(false);   // Destroy only takes effect at the end of the frame
-                Object.Destroy(root);
-            }
-            root = null;
+            Remove(bar);
+            Remove(list);
+            bar = list = null;
             builtFor = null;
             shown = null;
+        }
+
+        static void Remove(RectTransform part)
+        {
+            if (!part) return;
+            part.gameObject.SetActive(false);   // Destroy only takes effect at the end of the frame
+            Object.Destroy(part.gameObject);
         }
 
         public static void Update()
@@ -75,11 +78,11 @@ namespace ActiveHexes
 
         static void Refresh(HUD hud, List<Row> rows)
         {
-            if (rows.Count == 0) { Destroy(); return; }
+            if (rows.Count == 0) { Destroy(); progress = 0f; return; }
             string key = Key(rows);
-            if (root && hud == builtFor && key == shown) return;
+            if (bar && list && hud == builtFor && key == shown) return;
             Destroy();
-            var holder = Common(hud.healthBar.transform, hud.scoreboardPanel.transform);
+            var holder = hud.scoreboardPanel.transform.parent;
             if (holder != space) { space = holder; boardWidth = 0f; }
             Build(hud, rows);
             builtFor = hud;
@@ -89,7 +92,7 @@ namespace ActiveHexes
         // Every frame, because the HUD's parts move and the scoreboard grows with the number of players.
         static void Animate(HUD hud)
         {
-            if (!root || hud != builtFor) return;
+            if (!bar || !list || hud != builtFor) return;
             float target = hud.scoreboardPanel.activeInHierarchy && FindBoard(hud) ? 1f : 0f;
             // Unscaled, so it still moves while the game is paused.
             progress = Mathf.MoveTowards(progress, target, Time.unscaledDeltaTime / DropSeconds);
@@ -112,12 +115,11 @@ namespace ActiveHexes
                 var any = hud.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.font);
                 font = any ? any.font : HGTextMeshProUGUI.defaultLanguageFont;
             }
-            root = new GameObject("ActiveHexesPanel", typeof(RectTransform), typeof(LayoutElement));
-            root.transform.SetParent(space, false);
-            root.layer = hud.healthBar.gameObject.layer;
-            root.GetComponent<LayoutElement>().ignoreLayout = true;   // in case the HUD lays out this part itself
-            bar = Child(root.transform, "Icons", 0f, 0f, 0f, 0f);
-            list = Child(root.transform, "List", 0f, 0f, 0f, 0f);
+            bar = Child(hud.healthBar.transform.parent, "ActiveHexesIcons", 0f, 0f, 0f, 0f);
+            list = Child(space, "ActiveHexesList", 0f, 0f, 0f, 0f);
+            // The HUD lays out the health bar's corner itself, and would stack the row with the rest.
+            bar.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            list.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             list.gameObject.AddComponent<RectMask2D>();   // hides what is below the list's edge while it drops down
 
             barSize = listSize = Vector2.zero;
@@ -203,7 +205,7 @@ namespace ActiveHexes
         static RectTransform Child(Transform parent, string name, float x, float y, float width, float height)
         {
             var go = new GameObject(name, typeof(RectTransform));
-            go.layer = root.layer;
+            go.layer = parent.gameObject.layer;
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
@@ -220,13 +222,6 @@ namespace ActiveHexes
             text.color = Color.white;
             text.raycastTarget = false;
             return text;
-        }
-
-        // The nearest part of the HUD that both are in.
-        static Transform Common(Transform a, Transform b)
-        {
-            while (a.parent && !b.IsChildOf(a)) a = a.parent;
-            return a;
         }
 
         // Where the scoreboard ends: its lowest row, or what the game shows under the rows. Measured from the rows because its
@@ -271,24 +266,19 @@ namespace ActiveHexes
             return within.InverseTransformPoint(corners[0]).y;
         }
 
-        // The row goes under the health bar with its tilt, the list under the scoreboard.
         static void Place(HUD hud)
         {
             var health = (RectTransform)hud.healthBar.transform;
             health.GetWorldCorners(corners);   // bottom left, top left, top right, bottom right
-            Vector3 at = space.InverseTransformPoint(corners[0]), top = space.InverseTransformPoint(corners[1]);
-            Vector3 across = space.InverseTransformPoint(corners[3]) - at, up = (top - at).normalized;
-            // The top of the level row, which is about as tall as the bar, at the end the tilt raises.
-            float ceiling = Mathf.Max(top.y, space.InverseTransformPoint(corners[2]).y) + (top - at).magnitude;
-            if (across.magnitude < 10f) return;   // not laid out yet
+            // The top of the level row above the health bar, which is about as tall as the bar, at the end the tilt raises.
+            float bottom = space.InverseTransformPoint(corners[0]).y, top = space.InverseTransformPoint(corners[1]).y;
+            float ceiling = Mathf.Max(top, space.InverseTransformPoint(corners[2]).y) + top - bottom;
 
+            Vector3 at = bar.parent.InverseTransformPoint(corners[0]), across = bar.parent.InverseTransformPoint(corners[3]) - at;
+            if (across.magnitude < 10f) { bar.localScale = Vector3.zero; return; }   // not laid out yet
             // Hexes from other mods can make the row longer than the health bar, so it shrinks to fit.
             float scale = across.magnitude / Mathf.Max(BarFull, barSize.x) * Plugin.PanelSize.Value;
-            at += across.normalized * Plugin.MoveRight.Value - up * (UnderHealth + Plugin.MoveDown.Value);
-            var turn = Quaternion.Inverse(space.rotation) * health.rotation;
-
-            root.transform.localPosition = Vector3.zero;   // so places in `space` are places in root too
-            Put(bar, at, turn, scale);
+            Put(bar, at + new Vector3(Plugin.MoveRight.Value, -UnderHealth - Plugin.MoveDown.Value, 0f), health.localRotation, scale);
 
             bool open = progress > 0f && boardWidth > 0f;
             if (list.gameObject.activeSelf != open) list.gameObject.SetActive(open);
@@ -303,7 +293,7 @@ namespace ActiveHexes
 
             if (layoutLogged) return;
             layoutLogged = true;
-            Plugin.Log.LogInfo("Icons placed in " + space.name + " at " + at + ", turned " + turn.eulerAngles + ", scale " + scale + ", under a health bar " + across.magnitude + " wide.");
+            Plugin.Log.LogInfo("Icons placed in " + bar.parent.name + " at " + bar.localPosition + ", scale " + scale + ", under a health bar " + across.magnitude + " wide.");
         }
 
         static void Put(RectTransform rt, Vector3 at, Quaternion turn, float scale)

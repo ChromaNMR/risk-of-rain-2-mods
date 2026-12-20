@@ -7,6 +7,8 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using ChromaShared;
+using RoR2.UI;
+using TMPro;
 using UnityEngine;
 
 namespace ActiveHexes
@@ -50,14 +52,27 @@ namespace ActiveHexes
             Log.LogInfo("ActiveHexes loaded.");
         }
 
+        // Not KeyboardShortcut.IsDown: that refuses the press while any other key is held, such as a movement key.
+        static bool Pressed(KeyboardShortcut shortcut)
+        {
+            if (shortcut.MainKey == KeyCode.None || !Input.GetKeyDown(shortcut.MainKey)) return false;
+            foreach (var modifier in shortcut.Modifiers)
+                if (!Input.GetKey(modifier)) return false;
+            // The key can be a letter, which must not switch the panel while it is typed in chat.
+            foreach (var events in MPEventSystem.readOnlyInstancesList)
+            {
+                var selected = events ? events.currentSelectedGameObject : null;
+                if (selected && selected.GetComponent<TMP_InputField>()) return false;
+            }
+            return true;
+        }
+
         void Update()
         {
             if (failed) return;
             try
             {
-                // Not KeyboardShortcut.IsDown: that refuses the press while any other key is held, such as a movement key.
-                var key = PanelKey.Value.MainKey;
-                if (key != KeyCode.None && Input.GetKeyDown(key)) ShowPanel.Value = !ShowPanel.Value;
+                if (Pressed(PanelKey.Value)) ShowPanel.Value = !ShowPanel.Value;
                 Panel.Update();
             }
             catch (Exception e)

@@ -17,7 +17,12 @@ A Hex leaves the screen while it does nothing: when Hex of Loss switches it off,
 
 The numbers are what the game applies, which is not always what the item text says. Hex of Pain reads 30% but takes 23% of your health, and Hex of Famine reads 40% but takes 29% of your healing.
 
-The icons stay put however many allies and drones you have. The list moves down as players join, and when you click an item on the scoreboard to read about it. A very long list gets smaller to fit.
+The icons stay put under your health bar however many allies and drones you have. The list moves down as players join, and when you click an item on the scoreboard to read about it. A very long list gets smaller to fit.
+
+## If No Hexes Show
+
+- Nothing shows until a player holds a Hex.
+- Check that **Show Panel** is on in the settings. In 1.0.0 the F8 key switched it off, and it stays off after updating.
 
 ## Settings
 
@@ -26,12 +31,12 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show Panel | On | Shows the icons and the list |
-| Toggle Key | Not set | Switches Show Panel during a run |
+| Toggle Key | Not set | A key that switches Show Panel during a run |
 | Show Effects | On | Off leaves only names and holders, for a shorter list |
 | Show Personal Effects | On | Off leaves only the global effects |
 | Show Hexes On Other Players | On | Off hides Hexes that only hurt someone else |
 | Panel Size | 1 | Bigger or smaller icons and list text |
-| Move Right, Move Down | 0 | Moves the icons. Use these if they overlap another mod's panel |
+| Move Right, Move Down | 0 | Moves the icons, not the list. Use these if they overlap another mod's panel |
 
 ## With Other Mods
 
