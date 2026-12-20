@@ -453,6 +453,12 @@ namespace RainCheck
             catch (Exception e) { Plugin.Log.LogError("Could not record the run state: " + e); }
         }
 
+        // Changes the mark of a run only if it is the last one, so Auto Resume follows a run being abandoned or taken back up.
+        public static void MarkIfLast(string runId, bool ended)
+        {
+            if (File.Exists(LastRunPath) && File.ReadAllLines(LastRunPath).Take(1).Any(id => id.Trim() == runId)) MarkRun(runId, ended);
+        }
+
         // The last run's id if it was left unfinished, otherwise null.
         public static string OpenRunId()
         {
@@ -512,30 +518,51 @@ namespace RainCheck
             throw new UserError("The save failed its check (" + problem + "), so the run was not ended.");
         }
 
-        // Where Archive All Saves puts them. RainCheck never reads this folder, so archived saves are out of the
-        // saves screen and Auto Resume, but they stay on disk and can be moved back by hand.
-        public static string ArchiveDir(bool multiplayer)
+        // RainCheck only looks in the archive to show it, so an archived save is out of the run list and Auto Resume but is
+        // still on disk.
+        static string ArchiveDir(bool multiplayer)
         {
             return Path.Combine(Path.Combine(Root, "Archive"), multiplayer ? "Multiplayer" : "Solo");
         }
 
-        // Moves every save of one kind into its own dated folder under the archive, so clearing twice never
-        // overwrites an earlier batch. Returns how many were moved; a file that can't be moved is logged and left.
-        public static int ArchiveAll(bool multiplayer)
+        // Moves saves into one dated folder under the archive. Returns the ones that moved; a file that can't be moved is
+        // logged and left where it is.
+        public static List<SaveFile> Archive(IEnumerable<SaveFile> saves, bool multiplayer)
+        {
+            return Move(saves, Path.Combine(ArchiveDir(multiplayer), DateTime.Now.ToString("yyyyMMdd-HHmmss")), "Archived");
+        }
+
+        public static List<SaveFile> Unarchive(IEnumerable<SaveFile> saves, bool multiplayer) { return Move(saves, Dir(multiplayer), "Restored"); }
+
+        static List<SaveFile> Move(IEnumerable<SaveFile> saves, string to, string what)
         {
             Changes++;
-            var files = Directory.GetFiles(Dir(multiplayer), "*.xml");
-            if (files.Length == 0) return 0;
-            string dest = Path.Combine(ArchiveDir(multiplayer), DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-            for (int n = 2; Directory.Exists(dest); n++) dest = Path.Combine(ArchiveDir(multiplayer), DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + n);
-            Directory.CreateDirectory(dest);
-            int moved = 0;
-            foreach (var file in files)
+            Directory.CreateDirectory(to);
+            var moved = new List<SaveFile>();
+            var all = saves.ToList();
+            foreach (var f in all)
             {
-                try { File.Move(file, Path.Combine(dest, Path.GetFileName(file))); moved++; }
-                catch (Exception e) { Plugin.Log.LogError("Could not archive " + Path.GetFileName(file) + ": " + e); }
+                try
+                {
+                    string from = f.FilePath, name = Path.GetFileNameWithoutExtension(from), path = Path.Combine(to, name + ".xml");
+                    // A run that went on after its saves were archived can have an autosave of the same name in both places.
+                    for (int n = 2; File.Exists(path); n++) path = Path.Combine(to, name + "-" + n + ".xml");
+                    File.Move(from, path);
+                    f.FilePath = path;
+                    moved.Add(f);
+                    // What was read still holds, so the file isn't read again.
+                    lock (read)
+                    {
+                        Read known;
+                        if (read.TryGetValue(from, out known)) { read.Remove(from); read[path] = known; }
+                    }
+                    // The last save out of a dated folder takes the folder with it.
+                    var left = new DirectoryInfo(Path.GetDirectoryName(from));
+                    if (left.Parent.Parent.Name == "Archive" && !left.EnumerateFileSystemInfos().Any()) left.Delete();
+                }
+                catch (Exception e) { Plugin.Log.LogError("Could not move " + f.FilePath + ": " + e); }
             }
-            Plugin.Log.LogInfo("Archived " + moved + " of " + files.Length + " " + (multiplayer ? "multiplayer" : "solo") + " saves to " + dest);
+            Plugin.Log.LogInfo(what + " " + moved.Count + " of " + all.Count + " saves, now in " + to);
             return moved;
         }
 
@@ -548,33 +575,67 @@ namespace RainCheck
 
         static readonly Dictionary<string, Read> read = new Dictionary<string, Read>();
 
-        // Newest first, for showing. Every change on the saves screen asks again, and a late save takes long enough to read that
-        // reading them all each time froze the game, so each file is read once and again only when it changes.
-        // To load one, take it through Fresh: a loaded run changes its players in place.
-        public static List<SaveFile> List(bool multiplayer)
+        // True while the saves are being read ahead of the lobby needing them.
+        public static bool Warming { get { return warming; } }
+        static volatile bool warming;
+
+        // Reads everything the saves screen shows on another thread as the lobby opens. Read when the screen was opened instead,
+        // it froze the game for as long as the reading took.
+        public static void Warm(bool multiplayer)
+        {
+            if (warming) return;
+            warming = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    int count = List(multiplayer).Count;
+                    Endings.ReadHistory();
+                    Plugin.Log.LogInfo("Read " + count + " saves ahead in " + watch.ElapsedMilliseconds + " ms.");
+                }
+                catch (Exception e) { Plugin.Log.LogWarning("Reading the saves ahead failed, so they are read when asked for: " + e); }
+                finally { warming = false; }
+                try { ListArchived(multiplayer); }
+                catch (Exception e) { Plugin.Log.LogWarning("Reading the archive ahead failed, so it is read when asked for: " + e); }
+            });
+        }
+
+        // Newest first, for showing. Each file is read once and again only when it changes. They hold what Brief reads, so to
+        // load one, take it through Fresh.
+        public static List<SaveFile> List(bool multiplayer) { return ReadAll(Dir(multiplayer), SearchOption.TopDirectoryOnly); }
+
+        public static List<SaveFile> ListArchived(bool multiplayer)
+        {
+            string dir = ArchiveDir(multiplayer);
+            return Directory.Exists(dir) ? ReadAll(dir, SearchOption.AllDirectories) : new List<SaveFile>();
+        }
+
+        static List<SaveFile> ReadAll(string dir, SearchOption depth)
         {
             var list = new List<SaveFile>();
-            var files = new DirectoryInfo(Dir(multiplayer)).GetFiles("*.xml");
+            var files = new DirectoryInfo(dir).GetFiles("*.xml", depth);
             foreach (var file in files)
             {
-                Read known;
-                if (!read.TryGetValue(file.FullName, out known) || known.Written != file.LastWriteTimeUtc || known.Size != file.Length)
+                // Locked one file at a time, so asking while they are read ahead waits for one file and not for all of them.
+                lock (read)
                 {
-                    known = new Read { Written = file.LastWriteTimeUtc, Size = file.Length };
-                    try
+                    Read known;
+                    if (!read.TryGetValue(file.FullName, out known) || known.Written != file.LastWriteTimeUtc || known.Size != file.Length)
                     {
-                        known.Save = FromDisk(file.FullName);
-                        known.Save.Extras = null;       // other mods' data is most of a big save, and no list shows it
+                        known = new Read { Written = file.LastWriteTimeUtc, Size = file.Length };
+                        try { known.Save = Brief.Read(file.FullName); }
+                        catch (Exception e) { Plugin.Log.LogWarning("Unreadable save " + file.Name + ": " + e.Message); }
+                        read[file.FullName] = known;
                     }
-                    catch (Exception e) { Plugin.Log.LogWarning("Unreadable save " + file.Name + ": " + e.Message); }
-                    read[file.FullName] = known;
+                    if (known.Save != null) list.Add(known.Save);
                 }
-                if (known.Save != null) list.Add(known.Save);
             }
-            // Archived or deleted saves are let go of.
+            // Moved or deleted saves are let go of.
             var here = new HashSet<string>(files.Select(f => f.FullName));
-            string dir = new DirectoryInfo(Dir(multiplayer)).FullName;
-            foreach (var gone in read.Keys.Where(p => Path.GetDirectoryName(p) == dir && !here.Contains(p)).ToList()) read.Remove(gone);
+            string under = new DirectoryInfo(dir).FullName + Path.DirectorySeparatorChar;
+            lock (read)
+                foreach (var gone in read.Keys.Where(p => p.StartsWith(under) && !here.Contains(p)).ToList()) read.Remove(gone);
             return list.OrderByDescending(f => f.SavedAt).ToList();
         }
 

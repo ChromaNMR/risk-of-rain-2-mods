@@ -28,7 +28,7 @@ Each mod keeps its own saves. Whichever mod's save you load is the one that load
 
 - **ProperSave:** its Load button starts the run with its save. If you had picked a RainCheck save, that is skipped and chat says so.
 - **CheepSave:** if you pick a save in both, CheepSave's loads. The lobby strip says **CheepSave Will Load**. Clear it in CheepSave to use RainCheck's.
-- **Auto Resume** steps aside, so a run starts fresh unless you pick a save. Turn on **Prefer RainCheck** in the RainCheck menu to keep Auto Resume working.
+- **Auto Resume** steps aside, so a run starts fresh unless you pick a save. Turn on **Prefer RainCheck** in RainCheck's settings to keep Auto Resume working.
 
 If an update to the other mod means RainCheck can't tell what it is doing, RainCheck's saving, loading and Checkpoint & End turn off, and the lobby strip says **RainCheck Saving Off**. Your RainCheck saves are kept.
 
@@ -38,21 +38,35 @@ The host gets these buttons:
 
 - **Save** (during a run, under Resume) saves it. Every save is kept as a new file.
 - **Load** (in the lobby, under Resume) opens the saves screen. Start the run to continue the save you pick.
-- **RainCheck** (under Settings) holds the settings: End After Stage (during a run), Teammates Can Toggle, Host Lock, Exit Lock, Autosave, Keep Every Stage, Auto Resume, Save Items At Stage Start, Pause On Escape and Mark All Seen.
+- **RainCheck** (under Settings) opens RainCheck's settings. During a run it also has End After Stage.
 
 ## Saves Screen
 
-Click the RainCheck strip under Ready in the lobby, or **Load** in the pause menu.
+Click the RainCheck strip under Ready in the lobby, or **Load** in the pause menu. It has three tabs: **Runs**, **Archive** and **Settings**. Runs and Archive show solo or multiplayer saves, whichever the lobby is.
 
 - **Left:** your saved runs, last played first. Each shows its survivors, stage, run time, when you last played it and how it ended.
 - **Right:** what is in the chosen run. Each player's survivor, items, allies and damage, the stage, difficulty and loop, and every save in the run. Click a save to see what it held, or press **Load** next to it.
 - **Quick load:** double-click a run to load its newest save. On a controller, press the button on it twice.
 
-**How it ended** is the game's own ending, such as "Victory!", "Defeat!" or "Fate Unknown..". **In Progress** is a run with no ending yet, including one you quit or ended with Checkpoint & End. Loading a save of a finished run puts it back in progress. Runs from before 0.10.0 get their ending from the game's run history, which only goes back about 30 runs.
+Each run says where it stands:
+
+- **In Progress:** no ending yet, including a run you quit or ended with Checkpoint & End.
+- **The game's own ending**, such as "Victory!", "Defeat!" or "Fate Unknown..". Runs from before 0.10.0 get theirs from the game's run history, which only goes back about 30 runs.
+- **Abandoned:** you pressed **Mark Abandoned** because you won't finish it. Auto Resume leaves it alone, and its saves are kept. **Mark In Progress** undoes it.
+
+Loading a save of a finished or abandoned run puts it back in progress once you start.
 
 **Clear** on the picked save undoes the pick.
 
-With **Archive All**, every save on the screen (solo or multiplayer, whichever the lobby is) moves to the archive folder. Auto Resume can't pick them either, so the next run starts fresh. The first press asks; press it again to archive. Nothing is deleted: to bring a save back, move its file back into the saves folder.
+### Archive
+
+The archive keeps runs off the Runs tab without deleting them. Auto Resume can't pick an archived run.
+
+- **Archive Run** puts away the run you are looking at.
+- **Archive Finished** puts away every run that has ended or been abandoned, except one you picked to load.
+- **Archive All** puts away everything on the tab. This one and Archive Finished ask first: press again to go ahead.
+- **Undo Archive** brings back what you just archived. It is there until you close the screen.
+- **Restore Run**, on the Archive tab, puts a run back among your runs so you can load it.
 
 In the lobby, a strip under the green box below Ready (the one showing who is ready) says what starting the run will do: orange **Loading Save** for a save you picked, orange **Continuing Last Run** when Auto Resume will carry on, or grey **Fresh Run**. Click it to open the saves screen; Back returns to the lobby. Only the host sees it.
 
@@ -98,7 +112,7 @@ While End After Stage is on, the host sees an orange **RC** square left of the H
 
 ### End After Stage (F4, safety on)
 
-Press F4, use the RainCheck menu, or type `raincheck` in chat to turn it on or off for this run. Chat tells everyone who did it. Any player can type it, in any case, unless Teammates Can Toggle is off. After each change, typing it does nothing for 5 seconds, so two players typing it together don't cancel each other out.
+Press F4, use RainCheck in the pause menu, or type `raincheck` in chat to turn it on or off for this run. Chat tells everyone who did it. Any player can type it, in any case, unless Teammates Can Toggle is off. After each change, typing it does nothing for 5 seconds, so two players typing it together don't cancel each other out.
 
 The host's input always wins. The host is never held up by the 5 seconds or the locks:
 
@@ -139,7 +153,7 @@ screen shows the whole run and nobody's profile counts the same kills twice.
 
 ## Settings
 
-Most are in the RainCheck menu. Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor, or `BepInEx/config/chroma.raincheck.cfg`.
+All but the two keys are on RainCheck's Settings tab. Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor, or `BepInEx/config/chroma.raincheck.cfg`.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -160,9 +174,9 @@ Most are in the RainCheck menu. Install [Risk Of Options](https://thunderstore.i
 `BepInEx/RainCheck/Saves/Solo/` and `.../Multiplayer/`, one `.xml` per save, named
 `<run id>_<date-time>.xml`. A run's autosave is `<run id>_autosave.xml`.
 
-Archived saves go to `BepInEx/RainCheck/Archive/Solo/` and `.../Multiplayer/`, one dated folder per archive. RainCheck never reads them.
+Archived saves go to `BepInEx/RainCheck/Archive/Solo/` and `.../Multiplayer/`, one dated folder each time you archive.
 
-`BepInEx/RainCheck/Endings.txt` holds how each run ended. Deleting it only loses the endings shown on the saves screen.
+`BepInEx/RainCheck/Endings.txt` holds how each run ended and which you abandoned. Deleting it only loses what the saves screen says about them.
 
 ## Not Supported Yet
 

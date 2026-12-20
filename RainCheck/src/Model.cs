@@ -140,6 +140,7 @@ namespace RainCheck
         public InvState Inventory = new InvState();
         public List<MinionState> Minions = new List<MinionState>();
         public StatSheet Stats;         // as at the start of the saved stage
+        public ulong Damage;            // dealt in the whole run; only filled in by Brief, which has no Stats
 
         public XElement ToXml()
         {
@@ -263,9 +264,13 @@ namespace RainCheck
     {
         public static string F(float v) { return v.ToString("R", CultureInfo.InvariantCulture); }
         public static string Str(XElement e, string name) { var a = e.Attribute(name); return a == null ? "" : a.Value; }
-        public static bool Bool(XElement e, string name) { bool v; return bool.TryParse(Str(e, name), out v) && v; }
-        public static int Int(XElement e, string name) { int v; int.TryParse(Str(e, name), NumberStyles.Integer, CultureInfo.InvariantCulture, out v); return v; }
-        public static ulong ULong(XElement e, string name) { ulong v; ulong.TryParse(Str(e, name), NumberStyles.Integer, CultureInfo.InvariantCulture, out v); return v; }
-        public static float Float(XElement e, string name) { float v; float.TryParse(Str(e, name), NumberStyles.Float, CultureInfo.InvariantCulture, out v); return v; }
+        public static bool Bool(XElement e, string name) { return Bool(Str(e, name)); }
+        public static int Int(XElement e, string name) { return Int(Str(e, name)); }
+        public static ulong ULong(XElement e, string name) { return ULong(Str(e, name)); }
+        public static float Float(XElement e, string name) { return Float(Str(e, name)); }
+        public static bool Bool(string s) { bool v; return bool.TryParse(s, out v) && v; }
+        public static int Int(string s) { int v; int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); return v; }
+        public static ulong ULong(string s) { ulong v; ulong.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); return v; }
+        public static float Float(string s) { float v; float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v); return v; }
     }
 }

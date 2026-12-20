@@ -49,9 +49,9 @@ namespace RainCheck
                 "Loading always replays the stage from its start, so with this off you keep what you picked up there " +
                 "and can loot the stage again. Turn it on to prevent that.");
             AutoResume = Config.Bind("Saving", "Auto Resume", false,
-                "Host only. On: starting a run loads the last run's newest save if that run did not end in a defeat or an ending, " +
-                "so a run you quit or ended with Checkpoint & End carries on. A save picked under Load is used instead. " +
-                "Start Fresh Run, on the same screen, skips it for one run. " +
+                "Host only. On: starting a run loads the last run's newest save if that run did not end in a defeat or an ending and you did not abandon it, " +
+                "so a run you quit or ended with Checkpoint & End carries on. A save you pick is used instead. " +
+                "Start Fresh Run, on the saves screen, skips it for one run. " +
                 "Off: every run starts fresh unless you pick a save.");
             PreferRainCheck = Config.Bind("Saving", "Prefer RainCheck", false,
                 "Only matters with another save mod installed, such as ProperSave or CheepSave. " +
@@ -72,7 +72,7 @@ namespace RainCheck
             KeepEveryStage = Config.Bind("Saving", "Keep Every Stage", false,
                 "Needs Autosave on. On: each stage's autosave is kept as its own file instead of replacing the last, so any " +
                 "earlier stage can be loaded. The folder grows by one file per stage, usually under 100 KB each and up to about " +
-                "1 MB late in a long run. They sit inside their run under Load. " +
+                "1 MB late in a long run. They sit inside their run on the saves screen. " +
                 "Off: each run keeps one autosave.");
             HostLock = Config.Bind("Checkpoint & End", "Host Lock", true,
                 "On: when the host turns End After Stage on or off, teammates can't change it until the next stage. " +
@@ -105,6 +105,7 @@ namespace RainCheck
             {
                 Game.Init();
                 Store.Init();
+                Endings.Init();
                 Hooks.Apply(h);
                 // Only once every patch is in, since these can't be taken back by removing the patches.
                 Seen.Init();

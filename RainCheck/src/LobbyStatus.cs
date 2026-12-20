@@ -70,7 +70,10 @@ namespace RainCheck
                 nextLookup = Time.unscaledTime + 1f;
                 lobby = UnityEngine.Object.FindObjectOfType<CharacterSelectController>();
                 if (!lobby) return;
+                Store.Warm(!RoR2Application.isInSinglePlayer);
             }
+            // A fraction of a second. The strip needs the saves for Auto Resume, and opens the screen that shows them.
+            if (Store.Warming && !strip) return;
             var ready = Traverse.Create(lobby).Field("readyButton").GetValue<MPButton>();
             if (!ready) return;
             var readyRt = (RectTransform)ready.transform;

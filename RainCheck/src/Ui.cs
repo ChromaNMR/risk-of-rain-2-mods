@@ -1,0 +1,387 @@
+// The parts RainCheck's screen is made of: colours, boxes, words, buttons, rows and lists.
+// Everything is placed by hand on a page of fixed size, which is then scaled to the screen. Positions are from the top left
+// corner of whatever a part is in, y counted downwards.
+using System;
+using System.Collections.Generic;
+using RoR2.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RainCheck
+{
+    static class Ui
+    {
+        // Tune the colours here.
+        public static readonly Color Dim = new Color(0f, 0f, 0f, 0.6f);                     // over the lobby
+        public static readonly Color PageFill = new Color(0.05f, 0.055f, 0.08f, 0.97f);
+        public static readonly Color PageEdge = new Color(0.34f, 0.38f, 0.46f, 1f);
+        public static readonly Color RowFill = new Color(0.114f, 0.13f, 0.17f, 1f);         // a run, a save or a setting
+        public static readonly Color RowEdge = new Color(0.24f, 0.275f, 0.34f, 1f);
+        public static readonly Color RowHover = new Color(0.19f, 0.22f, 0.285f, 1f);
+        public static readonly Color ChosenFill = new Color(0.29f, 0.17f, 0.04f, 1f);       // what is shown: a tab, a run or a save
+        public static readonly Color ChosenEdge = new Color(1f, 0.705f, 0.35f, 1f);
+        public static readonly Color ChosenHover = new Color(0.38f, 0.23f, 0.06f, 1f);
+        public static readonly Color ButtonFill = new Color(0.145f, 0.165f, 0.21f, 1f);     // every button: neutral slate
+        public static readonly Color ButtonEdge = new Color(0.545f, 0.59f, 0.66f, 1f);
+        public static readonly Color ButtonHover = new Color(0.27f, 0.31f, 0.39f, 1f);
+        public static readonly Color FreshChosenFill = new Color(0.15f, 0.6f, 0.2f, 1f);    // Fresh Run Selected: green
+        public static readonly Color OnFill = new Color(0.66f, 0.38f, 0.04f, 1f);           // a setting's switch: on, then off
+        public static readonly Color OffFill = new Color(0.07f, 0.08f, 0.105f, 1f);
+        public static readonly Color White = Color.white;
+        public static readonly Color Grey = new Color(0.68f, 0.72f, 0.78f, 1f);
+        public static readonly Color Faint = new Color(0.45f, 0.48f, 0.54f, 1f);            // a setting that does nothing right now
+        public static readonly Color Amber = new Color(1f, 0.705f, 0.35f, 1f);              // when it was played, and damage
+        public static readonly Color Problem = new Color(1f, 0.5f, 0.45f, 1f);
+        public static readonly Color BarBack = new Color(0.17f, 0.19f, 0.23f, 1f);
+
+        static int layer;
+        static TMP_FontAsset font;
+        static Material fontMaterial;
+        static UILayerKey topLayer;
+
+        // Takes the look and the input layer of one of the game's own buttons.
+        public static void Copy(GameObject button)
+        {
+            layer = button.layer;
+            var text = button.GetComponentInChildren<TMP_Text>(true);
+            font = text ? text.font : null;
+            fontMaterial = text ? text.fontSharedMaterial : null;
+            var like = button.GetComponentInChildren<MPButton>(true);
+            topLayer = like ? like.requiredTopLayer : null;
+        }
+
+        public static void Clear(Transform parent)
+        {
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                var child = parent.GetChild(i).gameObject;
+                child.SetActive(false);
+                child.transform.SetParent(null, false);     // gone now, so it can't be found or counted until the frame ends
+                UnityEngine.Object.Destroy(child);
+            }
+        }
+
+        public static RectTransform Part(Transform parent, string name, float x, float y, float width, float height)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = layer;
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(width, height);
+            return rt;
+        }
+
+        public static Image Box(Transform parent, string name, float x, float y, float width, float height, Color colour)
+        {
+            var image = Part(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
+            image.color = colour;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        // An icon, kept in proportion.
+        public static Image Icon(Transform parent, Sprite sprite, float x, float y, float size)
+        {
+            var image = Box(parent, "Icon", x, y, size, size, White);
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            return image;
+        }
+
+        // Left, Right and Center place words by their line. The Midline ones go by the letters, so a word with a g in it sits
+        // higher than the word beside it.
+        public static TextMeshProUGUI Words(Transform parent, string text, float x, float y, float width, float height, float size, Color colour,
+            TextAlignmentOptions align = TextAlignmentOptions.Left)
+        {
+            var t = Part(parent, "Text", x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
+            if (font)
+            {
+                t.font = font;
+                t.fontSharedMaterial = fontMaterial;
+            }
+            t.fontSize = size;
+            t.color = colour;
+            t.alignment = align;
+            t.enableWordWrapping = false;
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            t.raycastTarget = false;
+            t.text = text;
+            return t;
+        }
+
+        // Words too long for their space get smaller before they are cut off.
+        public static TMP_Text Shrink(TMP_Text words)
+        {
+            words.fontSizeMax = words.fontSize;
+            words.fontSizeMin = words.fontSize * 0.65f;
+            words.enableAutoSizing = true;
+            return words;
+        }
+
+        public static string Tint(string text, Color colour) { return "<color=#" + ColorUtility.ToHtmlStringRGB(colour) + ">" + text + "</color>"; }
+
+        // A row that is either chosen or not.
+        public class Row
+        {
+            public string Id;
+            public Image Edge, Fill, Hover;
+            public MPButton Button, Load;       // Load: only a save has one
+
+            public void Show(bool chosen)
+            {
+                Edge.color = chosen ? ChosenEdge : RowEdge;
+                Fill.color = chosen ? ChosenFill : RowFill;
+                Hover.color = chosen ? ChosenHover : RowHover;
+            }
+        }
+
+        public static Row MakeRow(Transform parent, string id, float x, float y, float width, float height, Action onClick)
+        {
+            var row = new Row { Id = id, Edge = Box(parent, "Row", x, y, width, height, RowEdge) };
+            row.Fill = Box(row.Edge.transform, "Fill", 2f, 2f, width - 4f, height - 4f, RowFill);
+            row.Hover = Box(row.Edge.transform, "Hover", 2f, 2f, width - 4f, height - 4f, RowHover);
+            row.Button = Clickable(row.Edge, row.Hover, onClick);
+            return row;
+        }
+
+        public static MPButton Button(Transform parent, string label, float x, float y, float width, float height, Action onClick, Color? fill = null, float size = 24f)
+        {
+            var edge = Box(parent, "Button", x, y, width, height, ButtonEdge);
+            Box(edge.transform, "Fill", 2f, 2f, width - 4f, height - 4f, fill ?? ButtonFill);
+            var hover = Box(edge.transform, "Hover", 2f, 2f, width - 4f, height - 4f, ButtonHover);
+            Shrink(Words(edge.transform, label, 8f, 0f, width - 16f, height, size, White, TextAlignmentOptions.Center));
+            return Clickable(edge, hover, onClick);
+        }
+
+        // Changes the words on a button in place: making it again would take a controller's selection away from it.
+        public static void Relabel(MPButton button, string label) { button.GetComponentInChildren<TMP_Text>().text = label; }
+
+        // A button with nothing to do, dimmed so it doesn't look like it can be pressed.
+        public static void Disable(MPButton button)
+        {
+            button.interactable = false;
+            button.GetComponent<Image>().color = RowEdge;
+            button.GetComponentInChildren<TMP_Text>().color = Faint;
+        }
+
+        // The game's own button type, so a controller can reach it and it makes the menu's sounds. It finds the player's input
+        // through the locator, which has to be there first, and shows and hides the hover fill itself.
+        static MPButton Clickable(Image area, Image hover, Action onClick)
+        {
+            area.raycastTarget = true;
+            hover.gameObject.SetActive(false);
+            area.gameObject.AddComponent<MPEventSystemLocator>();
+            var button = area.gameObject.AddComponent<HGButton>();
+            button.transition = Selectable.Transition.None;
+            button.hoverHighlightGameObject = hover.gameObject;
+            button.requiredTopLayer = topLayer;
+            button.onClick.AddListener(() =>
+            {
+                try { onClick(); }
+                catch (Exception e) { Plugin.Log.LogError("RainCheck screen button failed: " + e); }
+            });
+            return button;
+        }
+
+        // Where a controller goes from a button.
+        public static void Link(MPButton button, MPButton up, MPButton down, MPButton left, MPButton right)
+        {
+            button.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };
+        }
+
+        // A list that scrolls when it is longer than its space, with a bar beside it. Its rows are made by `make`, given their
+        // number, as they come into view.
+        public static LazyRows List(Transform parent, string name, float x, float y, float width, float height, int count, float rowHeight, float gap, Action<int> make)
+        {
+            float length = count * (rowHeight + gap) - gap;
+            var view = Part(parent, name, x, y, width, height);
+            view.gameObject.AddComponent<RectMask2D>();
+            view.gameObject.AddComponent<Image>().color = Color.clear;      // so the wheel also works between the rows
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = view;
+            scroll.content = Part(view, "Content", 0f, 0f, width, length);
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
+            if (length > height)
+            {
+                var track = Box(parent, name + "Bar", x + width + 6f, y, 8f, height, BarBack);
+                track.raycastTarget = true;
+                var handle = Box(track.transform, "Handle", 0f, 0f, 8f, height, ButtonEdge);
+                handle.raycastTarget = true;
+                handle.rectTransform.sizeDelta = Vector2.zero;      // the bar sets its size through its anchors
+                var bar = track.gameObject.AddComponent<Scrollbar>();
+                bar.direction = Scrollbar.Direction.BottomToTop;
+                bar.handleRect = handle.rectTransform;
+                bar.targetGraphic = handle;
+                bar.navigation = new Navigation { mode = Navigation.Mode.None };
+                scroll.verticalScrollbar = bar;
+                view.gameObject.AddComponent<FollowSelection>().Scroll = scroll;
+            }
+            var rows = view.gameObject.AddComponent<LazyRows>();
+            rows.Set(scroll, count, rowHeight, gap, make);
+            return rows;
+        }
+
+        // Moves a list just far enough to show what is at `top`.
+        public static void ScrollTo(ScrollRect scroll, float top, float height)
+        {
+            float view = scroll.viewport.rect.height, most = scroll.content.rect.height - view;
+            if (most <= 0f) return;
+            float at = scroll.content.anchoredPosition.y;
+            at = Mathf.Clamp(Mathf.Clamp(at, top + height - view, top), 0f, most);
+            scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, at);
+        }
+    }
+
+    // Makes a list's rows as they come into view, and the rest one a frame. Making a long list all at once held up the frame
+    // the screen opened on.
+    class LazyRows : MonoBehaviour
+    {
+        ScrollRect scroll;
+        Action<int> make;
+        float height, step;
+        bool[] made;
+        int next;
+
+        public void Set(ScrollRect list, int count, float rowHeight, float gap, Action<int> makeRow)
+        {
+            scroll = list;
+            make = makeRow;
+            height = rowHeight;
+            step = rowHeight + gap;
+            made = new bool[count];
+        }
+
+        public float Scrolled { get { return scroll.content.anchoredPosition.y; } }
+
+        // Scrolls to `at`, or to wherever row `index` is in view when there is no place to go back to, and makes what shows there.
+        public void Show(float? at, int index)
+        {
+            float most = Mathf.Max(0f, scroll.content.rect.height - scroll.viewport.rect.height);
+            if (at.HasValue) scroll.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(at.Value, 0f, most));
+            else Ui.ScrollTo(scroll, index * step, height);
+            MakeVisible();
+        }
+
+        void LateUpdate()
+        {
+            MakeVisible();
+            while (next < made.Length && made[next]) next++;
+            if (next < made.Length) Make(next);
+            else enabled = false;
+        }
+
+        // One row further each way, so a controller always has a next row to go to.
+        void MakeVisible()
+        {
+            int first = Mathf.Max(0, Mathf.FloorToInt(Scrolled / step) - 1);
+            int last = Mathf.Min(made.Length - 1, Mathf.FloorToInt((Scrolled + scroll.viewport.rect.height) / step) + 1);
+            for (int i = first; i <= last; i++) if (!made[i]) Make(i);
+        }
+
+        void Make(int i)
+        {
+            made[i] = true;         // first, so a row that fails is reported once and not every frame
+            try { make(i); }
+            catch (Exception e) { Plugin.Log.LogError("A row could not be drawn: " + e); }
+        }
+    }
+
+    // Keeps the row a controller is on in view. A mouse scrolls for itself, and would have the list move under it.
+    class FollowSelection : MonoBehaviour
+    {
+        public ScrollRect Scroll;
+        MPEventSystemLocator locator;
+        GameObject last;
+
+        void Update()
+        {
+            if (!locator) locator = GetComponentInChildren<MPEventSystemLocator>();
+            var events = locator ? locator.eventSystem : null;
+            if (!events || events.currentInputSource != MPEventSystem.InputSource.Gamepad) return;
+            var now = events.currentSelectedGameObject;
+            if (now == last) return;
+            last = now;
+            if (!now || now.transform.parent != Scroll.content) return;
+            var rt = (RectTransform)now.transform;
+            Ui.ScrollTo(Scroll, -rt.anchoredPosition.y, rt.rect.height);
+        }
+    }
+
+    // Makes a picture fade out towards its left edge, or towards its top.
+    class Fade : BaseMeshEffect
+    {
+        public bool Upwards;
+
+        public override void ModifyMesh(VertexHelper mesh)
+        {
+            if (!IsActive()) return;
+            var area = graphic.rectTransform.rect;
+            var v = new UIVertex();
+            for (int i = 0; i < mesh.currentVertCount; i++)
+            {
+                mesh.PopulateUIVertex(ref v, i);
+                float share = Upwards ? (area.yMax - v.position.y) / area.height : (v.position.x - area.xMin) / area.width;
+                v.color.a = (byte)(v.color.a * Mathf.Clamp01(share));
+                mesh.SetUIVertex(v, i);
+            }
+        }
+    }
+
+    // The two run marks the game has no icon for, drawn to match its ending icons: a white shape with a glow on black.
+    static class Marks
+    {
+        // About as large as they are shown on a 4K screen. Without smaller copies (mipmaps), since the game's texture quality
+        // setting makes it use those and blurs the shape.
+        const int Size = 64;
+        static Sprite inProgress, abandoned;
+
+        // An hourglass.
+        public static Sprite InProgress { get { return inProgress ? inProgress : inProgress = Draw(Hourglass); } }
+
+        // A cross.
+        public static Sprite Abandoned { get { return abandoned ? abandoned : abandoned = Draw(Cross); } }
+
+        // How far outside the shape a point is, with the icon running from -1 to 1 both ways. Below zero is inside.
+        static float Hourglass(float x, float y)
+        {
+            x = Mathf.Abs(x);
+            y = Mathf.Abs(y);
+            float glass = Mathf.Max((x - 0.04f - 0.74f * y) * 0.8f, y - 0.5f);
+            float cap = Mathf.Max(x - 0.54f, Mathf.Abs(y - 0.66f) - 0.085f);
+            return Mathf.Min(glass, cap);
+        }
+
+        static float Cross(float x, float y)
+        {
+            const float reach = 0.44f;
+            x = Mathf.Abs(x);
+            y = Mathf.Abs(y);
+            float along = Mathf.Clamp((x + y) / 2f, 0f, reach);
+            return Mathf.Sqrt((x - along) * (x - along) + (y - along) * (y - along)) - 0.15f;
+        }
+
+        static Sprite Draw(Func<float, float, float> outside)
+        {
+            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            var pixels = new Color32[Size * Size];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float x = (i % Size + 0.5f) / Size * 2f - 1f, y = (i / Size + 0.5f) / Size * 2f - 1f;
+                float d = outside(x, y), edge = 1.5f / Size;
+                float shape = Mathf.Clamp01(0.5f - d / (2f * edge)), glow = 0.3f * Mathf.Exp(-Mathf.Max(0f, d) * 14f);
+                byte v = (byte)(255f * Mathf.Max(shape, glow));
+                pixels[i] = new Color32(v, v, v, 255);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f));
+            sprite.hideFlags = HideFlags.HideAndDontSave;       // kept when the scene changes
+            return sprite;
+        }
+    }
+}
