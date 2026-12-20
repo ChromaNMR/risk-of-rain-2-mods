@@ -1,4 +1,4 @@
-// FreeMouse: stops the game taking the mouse after launch until the player clicks into its window. From then on the game locks it as normal.
+// FreeMouse: stops the game taking the mouse after launch until the player clicks into its window, and stops it acting on keys typed elsewhere.
 // Written in C# 5 (built with the .NET Framework csc.exe).
 using System;
 using System.Collections.Generic;
@@ -8,6 +8,7 @@ using BepInEx.Logging;
 using HarmonyLib;
 using RoR2;
 using RoR2.UI.MainMenu;
+using Rewired;
 using UnityEngine;
 
 namespace FreeMouse
@@ -19,6 +20,9 @@ namespace FreeMouse
         public const string Version = "1.0.0";
 
         internal static ManualLogSource Log;
+
+        Func<bool> inputThinksFocused;
+        MethodInfo setInputFocus;
 
         void Awake()
         {
@@ -40,6 +44,33 @@ namespace FreeMouse
             {
                 harmony.UnpatchSelf();
                 Log.LogError("FreeMouse could not start, probably because of a game update, so the game locks the mouse as normal: " + e);
+            }
+            try
+            {
+                setInputFocus = AccessTools.Method(typeof(InputManager_Base), "OnApplicationFocus");
+                if (setInputFocus == null) throw new MissingMethodException("InputManager_Base.OnApplicationFocus is gone");
+                inputThinksFocused = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), AccessTools.PropertyGetter(typeof(ReInput), "applicationIsFocused"));
+            }
+            catch (Exception e)
+            {
+                inputThinksFocused = null;
+                Log.LogError("FreeMouse can't stop the game hearing keys typed in other windows, probably because of a game update: " + e);
+            }
+        }
+
+        // Rewired, which reads the game's input, starts out believing the game is in front and only hears otherwise when focus
+        // changes. If the player keeps typing elsewhere through the launch, the game never gets focus to lose, so it acts on every
+        // key: an Enter meant for another window started a lobby. Checked every frame, because Rewired starts over when it resets.
+        void Update()
+        {
+            if (inputThinksFocused == null || !ReInput.isReady || inputThinksFocused() == Application.isFocused) return;
+            var input = FindObjectOfType<InputManager_Base>();
+            if (!input) return;
+            try { setInputFocus.Invoke(input, new object[] { Application.isFocused }); }
+            catch (Exception e)
+            {
+                inputThinksFocused = null;
+                Log.LogError("FreeMouse could not tell the game's input that focus changed, so it has stopped trying: " + e);
             }
         }
 

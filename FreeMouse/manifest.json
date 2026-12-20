@@ -2,7 +2,7 @@
   "name": "FreeMouse",
   "version_number": "1.0.0",
   "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
-  "description": "Stops the game taking your mouse after launch, so you can keep using your other monitor until you click into the game. Client-side.",
+  "description": "Stops the game taking your mouse after launch, so you can keep working on your other monitor until you click into the game. Also ignores keys typed in other windows. Client-side.",
   "dependencies": [
     "bbepis-BepInExPack-5.4.2122"
   ]

@@ -28,7 +28,7 @@ if ($code) {
         'UnityEngine', 'UnityEngine.CoreModule', 'UnityEngine.UI', 'UnityEngine.UIModule', 'UnityEngine.InputLegacyModule',
         'UnityEngine.AudioModule', 'UnityEngine.JSONSerializeModule', 'UnityEngine.UnityWebRequestModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.ImageConversionModule',
         'Unity.TextMeshPro', 'Unity.Addressables', 'Unity.ResourceManager', 'com.unity.multiplayer-hlapi.Runtime',
-        'RoR2', 'HGCSharpUtils', 'HGUnityUtils', 'AsyncManagement', 'LegacyResourcesAPI' | ForEach-Object { "$managed\$_.dll" }
+        'RoR2', 'Rewired_Core', 'HGCSharpUtils', 'HGUnityUtils', 'AsyncManagement', 'LegacyResourcesAPI' | ForEach-Object { "$managed\$_.dll" }
         "$core\BepInEx.dll", "$core\0Harmony.dll"
         # Only for the in-game settings page. The mods run without it.
         $options
