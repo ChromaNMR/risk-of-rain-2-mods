@@ -16,32 +16,82 @@ Nine mods for Risk of Rain 2. Each needs only BepInExPack and works without the 
 
 [ChromaPack](ChromaPack) installs the first eight at once; FreeMouse isn't on Thunderstore yet. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
 
-I recommend backing up your profile as a precaution before using RainCheck, as it can write data to it. [Here is how](RainCheck/README.md#back-up-your-profile).
+RainCheck can write to your player profile, so back the profile up before you first use it. [Here is how](RainCheck/README.md#back-up-your-profile).
 
 Found a bug? [Open an issue](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues) and add your `BepInEx/LogOutput.log`.
 
-## How It Is Laid Out
+The rest of this file is for building and releasing the mods.
 
-Each folder is one mod. Its `README.md`, `CHANGELOG.md`, `manifest.json` and `icon.png` go into the package as they are, so they are written for players; build and release notes live here instead. Files in a mod's `ship` folder go beside its dll. `shared` holds code compiled into more than one mod, so that no mod has to depend on another. `ChromaPack` is a modpack: it has no `src`, only a manifest listing the other mods.
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `<Mod>/src/` | The C# source. `Plugin.cs` is the entry point and holds the version |
+| `<Mod>/manifest.json`, `README.md`, `CHANGELOG.md`, `icon.png` | The mod's Thunderstore page, packed as they are |
+| `<Mod>/ship/` | Extra files packed beside the dll. Only ModUpdateCheck has one |
+| `<Mod>/screenshots/` | Pictures for the mod's README. Not packed |
+| `<Mod>/build/` | The dll, the unpacked package and `Chroma-<Mod>.zip`. Not tracked |
+| `ChromaPack/` | The modpack: a manifest listing the other mods, with no `src` |
+| `shared/` | Source compiled into every mod that calls it |
+| `scripts/` | Build, check, test and publish, run through the `justfile` at the top |
+
+A mod's README and changelog are read by players on Thunderstore, so build and release notes live here instead. Its README links its screenshots by their full GitHub address, because Thunderstore shows no picture from inside the zip.
+
+`shared/` is compiled into each mod rather than shipped as its own dll. A shared dll would be a second dependency, and every mod promises to need BepInExPack and nothing else.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `just build <Mod>` | Compiles the mod and packs its zip |
+| `just check [<Mod>,<Mod>]` | Catches what would spoil a release. With no mods it checks every public mod and the pack |
+| `just clean-test [<Mod>,<Mod>]` | Starts the game with BepInExPack and one mod at a time, to prove each loads alone |
+| `just release <Mod>` | Checks and builds a mod, then opens the folder with its zip, for a first upload |
+| `just publish <Mod> [-DryRun]` | Uploads a new version to Thunderstore |
+| `just lunar [amount]` | Sets the lunar coins in your player profile, `max` by default, for testing. It refuses while the game is running, which would write the old count back on exit |
+
+`just` on its own lists the recipes as they are now, which this table may not. Each recipe runs a script in `scripts/` with PowerShell 7, which also runs them directly: `scripts/build.ps1 RainCheck`. The `justfile` pins its shell to my Git install at `D:/dev/git/bin/bash.exe`. On another PC, change that line or call the scripts yourself.
 
 ## Building
 
-`just build RainCheck`, or `scripts/build.ps1 RainCheck` from PowerShell. It compiles with the .NET Framework C# compiler that ships with Windows, so no SDK is needed, and the code stays at C# 5. It needs the game, and an r2modman Default profile with BepInExPack and Risk Of Options installed; pass `-Game` or `-Profile` if either lives elsewhere. Risk Of Options is needed only to compile the settings pages.
+`build.ps1` compiles with the .NET Framework `csc.exe` that ships with Windows, so no SDK is needed. That compiler stops at C# 5, so the code has no `$""` strings, `?.`, `nameof` or expression-bodied members; any of them fails the build.
 
-The result is `<Mod>/build/Chroma-<Mod>.zip`: the Thunderstore package, also importable through r2modman's *Import local mod*.
+It compiles against the game's own assemblies and the BepInEx in r2modman's Default profile, which also needs Risk Of Options installed. Pass `-Game` or `-Profile` if either lives somewhere else. Risk Of Options is only needed to compile the settings pages: the mods run without it. A mod gets `shared/SettingsPage.cs` when its source calls `SettingsPage.Add(`. A new shared file needs its own line in `build.ps1`.
+
+The zip is the Thunderstore package. It also imports into r2modman through *Settings > Import local mod*.
+
+## Checking
+
+`just check` catches what Thunderstore would make permanent. It compares the version in `manifest.json`, `src/Plugin.cs` and the top of `CHANGELOG.md`: r2modman shows the first and BepInEx logs the second, so a mismatch confuses every bug report for that version. It fails a mod that needs anything beside BepInExPack, and checks each version the pack lists against that mod's own manifest. The rest of what it checks is listed in `scripts/check.ps1`.
+
+**A new public mod has to be added to the default list in both `check.ps1` and `clean-test.ps1`.** Otherwise a bare `just check` or `just clean-test` skips it and still passes.
 
 ## Testing
 
-`just clean-test` starts the game with BepInExPack and one mod at a time, then reports anything that failed to load or logged an error the bare game doesn't. It proves a mod needs nothing else; it stops at the main menu, so whether the mod does its job still takes a run.
+`just clean-test` builds its own profile in `.testprofile/`, so r2modman's profiles are never touched. It starts BepInExPack alone first to learn the errors the bare game logs, then each mod in turn, and reports anything that failed to load or logged a new error. Logs go to `.testprofile-logs/`. `-With <package>` adds a package from r2modman's cache to every launch, and `-Together` loads all the mods in one launch.
+
+The game loads the real player profile whatever mods it has, so the script copies it to `.testprofile-backups/` before it starts. Steam has to be running, or the game quits at once; the script starts Steam if it isn't. The game folder needs BepInEx's `winhttp.dll`, which r2modman puts there the first time it starts the game modded.
+
+It stops at the main menu, so it proves a mod loads, not that it works. That still takes a run with the zip imported into r2modman.
 
 ## Releasing
 
-1. Raise the version in `manifest.json` and `src/Plugin.cs`, and add it to the top of `CHANGELOG.md`. r2modman reads the first, BepInEx logs the second, and **an uploaded version can never be changed**, so a mismatch is there for good.
-2. Commit and push, so GitHub has what players get.
-3. `just publish RainCheck` checks the package, builds it, shows the changelog entry and uploads it once you answer `y`. Add `-DryRun` to stop before the upload. The first time, it asks for a Thunderstore service account token, which Windows encrypts into `~/.thunderstore-token`, outside the repo.
-4. Once it is live, put the new version in `ChromaPack/manifest.json`, then release `ChromaPack` the same way. The pack goes last because Thunderstore rejects one that lists a version it doesn't have.
+| What changed | How it reaches players |
+| --- | --- |
+| Only a README or changelog | Edit it on the mod's Thunderstore page and here. No new version |
+| Code, settings, icon or description | A new version, with the steps below |
 
-A mod's first version is uploaded on the website instead, which is where its categories are chosen. `just release RainCheck` builds it and opens the folder with the zip. It needs the **AI Generated** category, because mods made with AI tools may be removed without it.
+1. Raise the version in `manifest.json` and `src/Plugin.cs`, and add it to the top of `CHANGELOG.md`. A fix goes from 1.0.0 to 1.0.1, a feature to 1.1.0.
+2. `just build <Mod>`, import the zip into r2modman and play a run with it. This comes before anything else because **an uploaded version can never be changed or replaced**. A broken one can only be fixed by the next number up.
+3. Commit and push, so GitHub has what players get.
+4. `just publish <Mod>`.
+5. Put the new version in `ChromaPack/manifest.json`, raise the pack's own version and changelog, push, then `just publish ChromaPack`. One pack update can carry several mods. The pack goes last because Thunderstore rejects a pack that lists a version it doesn't have.
+
+`just publish` refuses to upload unless the check passes, the version is higher than the live one, and `main` is committed and pushed. It sends the live page's categories back with the upload, so an update can't drop one. Change them on the website. It refuses a page without AI Generated. Then it shows the changelog entry and asks for `y`. Afterwards it says if the live README isn't the one here, since a README edited on the website can outlive the update. `-DryRun` does everything except the upload and needs no token.
+
+The first time, it asks for a token from a Thunderstore service account (*Teams > ChromaNMR > Service Accounts*). Windows encrypts it for my account into `~/.thunderstore-token`, outside the repo, so a copy of the file is no use to anyone else.
+
+A mod's first version is uploaded on the website, because that is where its categories are chosen. `just release <Mod>` builds it and opens the folder with the zip. It needs the AI Generated category, because Risk of Rain 2 mods made with AI tools can be removed without it.
 
 ## How It Was Made
 
