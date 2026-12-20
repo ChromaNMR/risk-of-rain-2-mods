@@ -422,7 +422,7 @@ namespace RainCheck
 
         static MPButton Button(Ui.Row row) { return row == null ? null : row.Button; }
 
-        // A run in the list: how far it got, where it stands and when it was last played, with its survivors on the right and
+        // A run in the list: how far it got, where it stands and when it was last played, with its survivors on the right, unframed, and
         // the stage's picture behind it all.
         static void DrawRun(int index)
         {
@@ -443,7 +443,7 @@ namespace RainCheck
             int shown = newest.Players.Count > MostInList ? MostInList - 1 : newest.Players.Count;
             float top = (RunHeight - IconSize) / 2f, x = ListWidth - 11f - (shown < newest.Players.Count ? shown + 1 : shown) * IconStep;
             float iconsAt = x;
-            foreach (var p in Players(newest).Take(shown)) { Portrait(area, p.Body, x, top, IconSize); x += IconStep; }
+            foreach (var p in Players(newest).Take(shown)) { Face(area, p.Body, x, top, IconSize); x += IconStep; }
             if (shown < newest.Players.Count)
                 Ui.Words(area, "+" + (newest.Players.Count - shown), x, top, IconSize, IconSize, 28f, Ui.White, TextAlignmentOptions.Center);
             x = TextAt;
@@ -671,11 +671,30 @@ namespace RainCheck
         {
             var frame = Ui.Box(parent, "Portrait", x, y, size, size, Ui.RowEdge).transform;
             Ui.Box(frame, "Back", 2f, 2f, size - 4f, size - 4f, Ui.ButtonFill);
+            var texture = PortraitOf(bodyName);
+            if (texture) Picture(frame, texture, 2f, 2f, size - 4f);
+        }
+
+        // A survivor's icon straight on the stage picture, with no frame, so it sits in the row. A survivor from a mod that is no
+        // longer installed shows as a question mark, so the row still counts everyone.
+        static void Face(Transform parent, string bodyName, float x, float y, float size)
+        {
+            var texture = PortraitOf(bodyName);
+            if (texture) Picture(parent, texture, x, y, size);
+            else Ui.Words(parent, "?", x, y, size, size, size * 0.5f, Ui.Grey, TextAlignmentOptions.Center);
+        }
+
+        static Texture PortraitOf(string bodyName)
+        {
             var prefab = BodyCatalog.FindBodyPrefab(bodyName);
             var body = prefab ? prefab.GetComponent<CharacterBody>() : null;
-            if (!body || !body.portraitIcon) return;
-            var image = Ui.Part(frame, "Face", 2f, 2f, size - 4f, size - 4f).gameObject.AddComponent<RawImage>();
-            image.texture = body.portraitIcon;
+            return body ? body.portraitIcon : null;
+        }
+
+        static void Picture(Transform parent, Texture texture, float x, float y, float size)
+        {
+            var image = Ui.Part(parent, "Face", x, y, size, size).gameObject.AddComponent<RawImage>();
+            image.texture = texture;
             image.raycastTarget = false;
         }
 
