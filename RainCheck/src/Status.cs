@@ -28,6 +28,8 @@ namespace RainCheck
         static HUD builtFor;
         static GameObject armedBox;
         static GameObject safetyBox;
+        static float armedShape, safetyShape;
+        const float ArmedText = 0.5f, SafetyText = 0.36f;       // text size against the height of its box
         static bool disabled;
 
         public static void Disable()
@@ -55,7 +57,7 @@ namespace RainCheck
             safetyBox.SetActive(showSafety);
 
             // Right to left from the HP bar's left edge, spanning from the top of the "Lv:" row to the bottom of the
-            // bar: End After Stage nearest the bar as a square, then the safety as wide as its label. Measured every
+            // bar: End After Stage nearest the bar, then the safety. Measured every
             // frame in the bar's parent space, so a HUD scale change or a row that moves is followed.
             var bar = (RectTransform)hud.healthBar.transform;
             var parent = bar.parent;
@@ -69,14 +71,37 @@ namespace RainCheck
             if (height < 16f) height = 64f;
             float middle = barRect.yMin + height / 2f;
             float right = barRect.xMin - Gap;
-            foreach (var box in new[] { armedBox, safetyBox })
+            // Smaller when there isn't room for them between the bar and the edge of the screen, as with both showing.
+            float wide = (showArmed ? armedShape * height + Gap : 0f) + (showSafety ? safetyShape * height + Gap : 0f), room = Room(hud, bar, barRect.width);
+            if (wide > room) height *= room / wide;
+            Place(armedBox, armedShape, height, middle, ref right);
+            Place(safetyBox, safetyShape, height, middle, ref right);
+        }
+
+        static void Place(GameObject box, float shape, float height, float middle, ref float right)
+        {
+            if (!box.activeSelf) return;
+            var rt = (RectTransform)box.transform;
+            if (Mathf.Abs(rt.sizeDelta.y - height) > 0.5f)
             {
-                if (!box.activeSelf) continue;
-                var rt = (RectTransform)box.transform;
-                Size(rt, height);
-                rt.localPosition = new Vector3(right, middle, 0f);
-                right -= rt.sizeDelta.x + Gap;
+                rt.sizeDelta = new Vector2(height * shape, height);
+                var text = rt.GetComponentInChildren<TextMeshProUGUI>(true);
+                text.fontSize = height * (box == safetyBox ? SafetyText : ArmedText);
             }
+            rt.localPosition = new Vector3(right, middle, 0f);
+            right -= rt.sizeDelta.x + Gap;
+        }
+
+        // The space left of the bar, in the bar's own units. Measured on the screen, because the HUD is tilted in 3D.
+        static float Room(HUD hud, RectTransform bar, float barWidth)
+        {
+            var canvas = bar.GetComponentInParent<Canvas>().rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var corners = new Vector3[4];
+            bar.GetWorldCorners(corners);
+            float left = RectTransformUtility.WorldToScreenPoint(camera, corners[0]).x, end = RectTransformUtility.WorldToScreenPoint(camera, corners[3]).x;
+            // A little short of the edge, since the tilt makes things larger towards it.
+            return end - left < 1f ? float.MaxValue : Mathf.Max(40f, left / (end - left) * barWidth * 0.88f);
         }
 
         // A rect's corners in another transform's local space.
@@ -88,19 +113,12 @@ namespace RainCheck
             return Rect.MinMaxRect(Mathf.Min(min.x, max.x), Mathf.Min(min.y, max.y), Mathf.Max(min.x, max.x), Mathf.Max(min.y, max.y));
         }
 
-        // The label sets the font size from the height; the box is square unless the label needs more width.
-        static void Size(RectTransform rt, float height)
+        // A box's width against its height: square, unless its label needs more.
+        static float Shape(GameObject box, float textShare)
         {
-            if (Mathf.Abs(rt.sizeDelta.y - height) < 0.5f) return;
-            var text = rt.GetComponentInChildren<TextMeshProUGUI>(true);
-            float width = height;
-            if (text)
-            {
-                text.fontSize = height * 0.5f;
-                float pad = height * 0.2f;
-                width = Mathf.Max(height, text.GetPreferredValues(text.text).x + pad * 2f);
-            }
-            rt.sizeDelta = new Vector2(width, height);
+            var text = box.GetComponentInChildren<TextMeshProUGUI>(true);
+            text.fontSize = 100f * textShare;
+            return Mathf.Max(1f, text.GetPreferredValues(text.text).x / 100f + 0.24f);
         }
 
         static void Destroy()
@@ -120,12 +138,14 @@ namespace RainCheck
             var font = anyText ? anyText.font : null;
             var parent = bar.parent;
             armedBox = MakeBox(parent, "RainCheckArmedIcon", "RC", ArmedColour, ArmedTextColour, font);
-            safetyBox = MakeBox(parent, "RainCheckSafetyIcon", "SAFE OFF", SafetyOffColour, SafetyOffTextColour, font);
+            safetyBox = MakeBox(parent, "RainCheckSafetyIcon", "SAFE\nOFF", SafetyOffColour, SafetyOffTextColour, font);
+            armedShape = Shape(armedBox, ArmedText);
+            safetyShape = Shape(safetyBox, SafetyText);
             Plugin.Log.LogInfo("Status icon: built beside the HP bar (bar " + bar.rect.size + " at " + bar.localPosition +
                                ", scale " + bar.localScale + ", level row " + (hud.levelText ? "found" : "missing") + ")");
         }
 
-        // One line of text on a solid box. Update sizes it.
+        // Text on a solid box. Update sizes it.
         static GameObject MakeBox(Transform parent, string name, string label, Color colour, Color textColour, TMP_FontAsset font)
         {
             const float height = 32f;
@@ -153,6 +173,7 @@ namespace RainCheck
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
             text.enableWordWrapping = false;
+            text.lineSpacing = -20f;
             text.enableAutoSizing = false;
             text.fontSize = height * 0.5f;
             text.raycastTarget = false;

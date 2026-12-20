@@ -53,6 +53,7 @@ namespace RainCheck
         static readonly List<MPButton> tabs = new List<MPButton>(), actions = new List<MPButton>(), foot = new List<MPButton>();
         static MPButton backButton;
         static string chosenRun, chosenSave;    // a run id and a file
+        static string nextRun;                  // the run the next one would load, by its id
         static string message;                  // what just happened, shown once in place of the hint
         static bool problem;
         static float lastClick;
@@ -168,10 +169,14 @@ namespace RainCheck
             actions.Clear();
             foot.Clear();
             armed = null;
+            // When the chosen run has gone, the one that took its place is chosen instead of jumping to the top.
+            int place = keepPlace ? Mathf.Max(0, runs.FindIndex(r => r.Id == chosenRun)) : 0;
             runRows = saveRows = new Ui.Row[0];
             runs = new List<SavedRun>();
             bool inLobby = !Run.instance && !OtherSaveMod.Blocked;
             if (inLobby && tab != Tab.Settings) runs = Read(tab);
+            var next = inLobby && tab == Tab.Runs ? Loader.Next() : null;
+            nextRun = next == null ? null : RunOf(next);
 
             Ui.Box(page, "Edge", 0f, 0f, PageWidth, PageHeight, Ui.PageEdge);
             Ui.Box(page, "Fill", 2f, 2f, PageWidth - 4f, PageHeight - 4f, Ui.PageFill);
@@ -193,7 +198,7 @@ namespace RainCheck
             else if (runs.Count == 0) DrawEmpty();
             else
             {
-                if (runs.All(r => r.Id != chosenRun)) { chosenRun = runs[0].Id; chosenSave = null; }
+                if (runs.All(r => r.Id != chosenRun)) { chosenRun = runs[Mathf.Min(place, runs.Count - 1)].Id; chosenSave = null; }
                 runRows = new Ui.Row[runs.Count];
                 runList = Ui.List(page, "Runs", Margin, Top, ListWidth, ListHeight, runs.Count, RunHeight, RowGap, DrawRun);
                 runList.Show(scrolled, runs.FindIndex(r => r.Id == chosenRun));
@@ -442,7 +447,7 @@ namespace RainCheck
             Ui.Words(area, Title(newest), x, 6f, width, 32f, 25f, Ui.White);
             DrawStatus(area, run.Status, x, 36f, width, 28f, 20f);
             Ui.Words(area, Ui.Tint(Names.Ago(newest.SavedAt), Ui.Accent) + Names.Sep + Names.Clock(newest.Run.Stopwatch) + Names.Sep + Count(run.Saves.Count, "Save") +
-                (run.Picked ? Names.Sep + Ui.Tint("Loads Next", Ui.Accent) : ""), x, 65f, width, 26f, 18f, Ui.Grey);
+                (run.Id == nextRun ? Names.Sep + Ui.Tint("Loads Next", Ui.Accent) : ""), x, 65f, width, 26f, 18f, Ui.Grey);
 
             for (int i = index - 1; i <= index + 1; i++) LinkRun(i);
         }

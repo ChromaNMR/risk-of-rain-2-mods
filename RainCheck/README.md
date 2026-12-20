@@ -6,6 +6,10 @@ Save a Risk of Rain 2 run and pick it up later, solo or multiplayer. Every save 
 
 **This is an early version.**
 
+![Opening the saves screen from the lobby, looking through a few runs, and loading an earlier save of one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
+
+The runs in these pictures are made up to show what the mod can do.
+
 ## Back Up Your Profile
 
 Before use, I recommend backing up your profile as a precaution, as this mod can write data to it.
@@ -21,6 +25,18 @@ With the game closed, copy this folder to a backup location:
 1. During a run, open the pause menu and press **Save**. The run is also saved by itself at the start of every stage.
 2. Later, open a lobby and click the RainCheck strip under Ready. Pick a run and press **Load** on the save you want.
 3. Start the run. You are at the start of the saved stage, with everything you had.
+
+## In The Lobby
+
+A strip under the green box below Ready (the one showing who is ready) says what starting the run will do. Only the host sees it.
+
+- Grey **New Run:** it starts from scratch.
+- Orange **Loading Save:** it loads the save you picked.
+- Orange **Continuing Last Run:** Auto Resume carries on your last run.
+
+![The strip under Ready: grey New Run, and orange Loading Save with the stage and run time](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/3-lobby-strip.jpg)
+
+Click the strip to open the saves screen. Back returns to the lobby.
 
 ## With Another Save Mod
 
@@ -44,6 +60,8 @@ The host gets these buttons:
 
 Click the RainCheck strip under Ready in the lobby, or **Load** in the pause menu. It has three tabs: **Runs**, **Archive** and **Settings**. Runs and Archive show solo or multiplayer saves, whichever the lobby is.
 
+![The Runs tab, with runs of one to four players on the left and the chosen run on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/2-saves-screen.jpg)
+
 - **Left:** your saved runs, last played first. Each shows its survivors, stage, run time, when you last played it and how it ended.
 - **Right:** what is in the chosen run. Each player's survivor, items, allies and damage, the stage, difficulty and loop, and every save in the run. Click a save to see what it held, or press **Load** next to it.
 - **Quick load:** double-click a run to load its newest save. On a controller, press the button on it twice.
@@ -56,7 +74,9 @@ Each run says where it stands:
 
 Loading a save of a finished or abandoned run puts it back in progress once you start.
 
-**Clear** on the picked save undoes the pick.
+**Loads Next** marks the run that will load when you start. **Clear** on the picked save undoes the pick.
+
+**New Run** returns to the lobby with the next run set to start from scratch, and clears a save you picked. It lasts for one run: Auto Resume stays on and works again once that run has started. To undo it before starting, pick a save. The old run's saves are kept.
 
 Four buttons sit over the survivors, and act on the whole run:
 
@@ -71,15 +91,13 @@ Runs with more than four players, which needs another mod, show up to eight of t
 
 The archive keeps runs off the Runs tab without deleting them. Auto Resume can't pick an archived run.
 
+![Archiving every finished run, then restoring one from the Archive tab](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/4-archive.webp)
+
 - **Archive** puts away the run you are looking at.
 - **Archive Finished** puts away every run that has ended or been abandoned, except one you picked to load.
 - **Archive All** puts away everything on the tab. This one and Archive Finished ask first: press again to go ahead.
 - **Undo Archive** brings back what you just archived. It is there until you close the screen.
 - **Restore**, on the Archive tab, puts a run back among your runs so you can load it.
-
-In the lobby, a strip under the green box below Ready (the one showing who is ready) says what starting the run will do: orange **Loading Save** for a save you picked, orange **Continuing Last Run** when Auto Resume will carry on, or grey **New Run**. Click it to open the saves screen; Back returns to the lobby. Only the host sees it.
-
-**New Run**, on the saves screen, returns to the lobby with the next run set to start from scratch. It lasts for one run: Auto Resume stays on and works again once that run has started. It also clears a save you picked. To undo it before starting, pick a save. The old run's saves are kept.
 
 ## Autosave And Other Options
 
@@ -87,11 +105,11 @@ With **Autosave** on, the run is saved at the start of every stage. Each run kee
 
 With **Keep Every Stage** on as well, each stage's autosave is kept as its own file instead, so you can go back to any earlier stage. The folder grows by one file per stage, usually under 100 KB each and up to about 1 MB late in a long run. They sit inside their run on the saves screen, so they don't crowd out other runs. It is off by default.
 
-With **Auto Resume** on (it is off by default), starting a run loads the last run's newest save if that run did not end in a defeat or an ending. A run you quit, or ended with Checkpoint & End, carries on. After a defeat or an ending, or if the last run never reached a save, the next run starts fresh. A save you pick is used instead. Use New Run to skip it once, or turn Auto Resume off to always start fresh.
+With **Auto Resume** on (it is off by default), starting a run loads the last run's newest save if that run did not end in a defeat or an ending and you did not abandon it. A run you quit, or ended with Checkpoint & End, carries on. After a defeat or an ending, or if the last run never reached a save, the next run starts fresh. A save you pick is used instead. Use New Run to skip it once, or turn Auto Resume off to always start fresh.
 
-Gaps split the menu into three groups: Resume and Save, the game's own menus, and the two Quit buttons.
+Gaps split the pause menu into three groups: Resume and Save, the game's own menus, and the two Quit buttons.
 
-With **Pause On Escape** on (it is off by default), opening the menu in a multiplayer run pauses the game for everyone, as in single player, and closing it resumes. It needs the lobby's Allow Multiplayer Pause.
+With **Pause On Escape** on (it is off by default), opening the pause menu in a multiplayer run pauses the game for everyone, as in single player, and closing it resumes. It needs the lobby's Allow Multiplayer Pause.
 
 In a multiplayer run the game's Pause button follows the game's state: **Pause** while it runs, **Unpause** while it is paused, whoever paused it. Resume is always green and closes the menu.
 
@@ -114,10 +132,14 @@ Open the console with **Ctrl + Alt + `**.
 
 Ends a session with the end screen instead of quitting. Both keys are for the host during a classic or Eclipse run.
 
+![End Now: the run is saved, counts down from 5, everyone vanishes and the Fate Unknown end screen shows](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-checkpoint-and-end.webp)
+
 - **F4 (End):** with the safety on, turns End After Stage on or off. With the safety off, starts End Now.
 - **F1 (Safety):** turns the safety off or on. It is on at the start of every run, and turning it back on cancels an End Now countdown.
 
-While End After Stage is on, the host sees an orange **RC** square left of the HP bar, as tall as the "Lv:" row and the bar together. While the safety is off, a red **SAFE OFF** box of the same height sits beside it.
+While End After Stage is on, the host sees an orange **RC** square left of the HP bar, as tall as the "Lv:" row and the bar together. While the safety is off, a red **SAFE OFF** box shows in the same place. With both on they sit side by side.
+
+![The orange RC square, and the red SAFE OFF box, left of the health bar](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/7-status-boxes.jpg)
 
 ### End After Stage (F4, safety on)
 
@@ -161,6 +183,8 @@ Restored stats reach each player before the game starts counting their lifetime 
 screen shows the whole run and nobody's profile counts the same kills twice.
 
 ## Settings
+
+![The Settings tab, with what each setting does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/5-settings.jpg)
 
 All but the two keys are on RainCheck's Settings tab. Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor, or `BepInEx/config/chroma.raincheck.cfg`.
 

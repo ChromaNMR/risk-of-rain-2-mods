@@ -273,13 +273,18 @@ namespace RainCheck
             if (picked) Chat.Say(other + " loaded its own save, so the RainCheck save you picked was skipped.");
         }
 
-        // For the chat line after a pick is undone: Auto Resume may still carry the last run on.
-        public static string NextRunText()
+        // The save the next run would load: the picked one, or else Auto Resume's. Null when it starts fresh or another mod's save
+        // is the one that loads.
+        public static SaveFile Next()
         {
+            if (OtherSaveMod.LoadingNow() != null) return null;
             var pgc = PreGameController.instance;
-            bool resumes = pgc && !FreshOnce && Resumable(GameModeCatalog.GetGameModeName(pgc.gameModeIndex)) != null;
-            return resumes ? "the next run continues your last run" : "the next run starts fresh";
+            if (Session != null || FreshOnce || !pgc) return Session;
+            return Resumable(GameModeCatalog.GetGameModeName(pgc.gameModeIndex));
         }
+
+        // For the line after a pick is undone: Auto Resume may still carry the last run on.
+        public static string NextRunText() { return Next() != null ? "the next run continues your last run" : "the next run starts fresh"; }
 
         public static void BeforeRunStart(Run run)
         {

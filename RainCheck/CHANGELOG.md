@@ -11,6 +11,7 @@
 - Dates are now when you last played a run. They used to be when it started.
 - Start Fresh Run is now New Run, on the saves screen. It goes straight back to the lobby.
 - Delete a run you no longer want. It asks first, and can't be undone.
+- Fixed the red SAFE OFF box running off the left edge of the screen.
 - Your existing saves work as they are.
 
 ## 0.9.0

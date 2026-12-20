@@ -297,6 +297,7 @@ namespace RainCheck
             if (at.HasValue) scroll.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(at.Value, 0f, most));
             else Ui.ScrollTo(scroll, index * step, height);
             MakeVisible();
+            if (!made[index]) Make(index);      // the chosen row can be scrolled out of sight, and a controller still goes back to it
         }
 
         void LateUpdate()
