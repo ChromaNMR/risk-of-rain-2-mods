@@ -6,18 +6,19 @@ Shows every player's damage live, with a graph, and records what caused each pla
 
 ## What You See
 
-- **Total Damage** for each player, as short numbers.
-- **A live graph** of the damage each player dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Line colours match the names. Dashed lines mark the start of a stage.
+- **Total Damage** for each player, as short numbers. It counts their minions: drones, turrets and other allies.
+- **Survivor and minion damage** under that total, for each player whose minions have dealt any.
+- **A live graph** of the damage each player and their minions dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Each line ends in the player's survivor icon, and its colour matches their name. Run time is along the bottom, and dashed lines mark the start of a stage.
 
 With LookingGlass installed, both go inside its stats panel. Without it, they have a panel of their own.
 
-Totals and biggest hits are the game's own numbers, so they match the end screen.
+Survivor and minion damage are the game's own numbers, called Damage Dealt and Minion Damage Dealt there. Biggest hits count minions, which the game's Most Damage Dealt does not.
 
 ## Reports
 
 These are written to `BepInEx/PartyDamage` by themselves:
 
-- **last-report.txt**, when a run ends: every player's total and biggest hit, what caused it, and the hits just before it.
+- **last-report.txt**, when a run ends: every player's total, its survivor and minion parts, their biggest hit, what caused it, and the hits just before it.
 - **graphs**, at every stage and when a run ends: a web page showing total damage over the whole run, and a .csv beside it.
 - **top-hits.json** and **top-hits.csv**: the 100 biggest hits from all your runs, each with its cause.
 
@@ -30,6 +31,7 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show Panel | On | Shows the damage section |
+| Show Survivor And Minion Damage | On | Splits each total into survivor and minion damage, on a line under it |
 | Show Most Damage Dealt | Off | Adds each player's biggest hit and its cause |
 | Show Live Graph | On | Shows the graph |
 | Live Graph Minutes | 5 | How far back the graph goes, from 1 to 20 |

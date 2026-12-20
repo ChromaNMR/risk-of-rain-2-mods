@@ -1,8 +1,8 @@
 {
   "name": "PartyDamage",
-  "version_number": "1.0.0",
+  "version_number": "1.1.0",
   "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
-  "description": "Every player's damage, live, with a graph and what caused their biggest hit. Fits inside LookingGlass. Only the host needs it.",
+  "description": "Every player's damage, live, minions included, with a graph and what caused their biggest hit. Fits inside LookingGlass. Only the host needs it.",
   "dependencies": [
     "bbepis-BepInExPack-5.4.2122"
   ]

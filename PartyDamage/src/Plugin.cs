@@ -1,7 +1,8 @@
 // PartyDamage: shows every player's damage live and records what caused each player's biggest single hit.
 // Host side: the server is the only place that sees every hit. Written in C# 5 (built with the .NET Framework csc.exe).
-// Totals and the best hit come from the game's own stat sheet, so they match the end screen and survive a RainCheck load.
-// Only the cause of the best hit is kept here, so it covers hits since the run started or was loaded.
+// Totals come from the game's own stat sheet, so they survive a RainCheck load. The game keeps a survivor's damage and their
+// minions' damage as two stats, and the total here is both added up.
+// The cause of the best hit, and any best hit by a minion, are only kept here, so they cover hits since the run started or was loaded.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -30,11 +31,11 @@ namespace PartyDamage
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.partydamage";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
-        internal static ConfigEntry<bool> ShowHud, ShowMostDamage, ShowGraph, ExportTopHits;
+        internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits;
         internal static ConfigEntry<int> TopHitsKept, GraphMinutes;
         internal static bool Integrated;
         internal static ConfigEntry<float> GraphInterval, WindowSeconds, HudX, HudY, HudSize;
@@ -44,10 +45,12 @@ namespace PartyDamage
             Log = Logger;
             ShowHud = Config.Bind("Panel", "Show Panel", true,
                 "Show the damage section while you host a run. It goes into the LookingGlass stats panel when that mod is installed, and into its own panel otherwise. Off hides it; the report key and the text file still work.");
+            ShowSplit = Config.Bind("Panel", "Show Survivor And Minion Damage", true,
+                "Under each player's total, show how much the survivor dealt and how much their minions dealt: drones, turrets and other allies. Costs one line for each player who has minion damage. Off shows only the total, which counts both either way.");
             ShowMostDamage = Config.Bind("Panel", "Show Most Damage Dealt", false,
-                "Show each player's biggest single hit and its cause under Total Damage. Off keeps the panel short. The report key and the text file have it either way.");
+                "Show each player's biggest single hit and its cause under Total Damage, counting hits by their minions. Off keeps the panel short. The report key and the text file have it either way.");
             ShowGraph = Config.Bind("Panel", "Show Live Graph", true,
-                "Show a graph under Total Damage of the damage each player dealt over the last few minutes, each line in the colour of that player's name.");
+                "Show a graph under Total Damage of the damage each player and their minions dealt over the last few minutes. Each line is in the colour of that player's name and ends in their survivor's icon.");
             GraphMinutes = Config.Bind("Panel", "Live Graph Minutes", 5,
                 new ConfigDescription("How many minutes of the run the live graph covers. More shows a longer trend; fewer shows recent fights in more detail.",
                     new AcceptableValueRange<int>(1, 20)));
@@ -216,6 +219,7 @@ namespace PartyDamage
             pending.Clear();
             samples.Clear();
             sampleNames.Clear();
+            oldSamples = false;
             lastSampleTime = float.NegativeInfinity;
             lastStage = -1;
             graphStem = "run-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
@@ -241,6 +245,7 @@ namespace PartyDamage
             float now = run.GetRunStopwatch();
             int stage = run.stageClearCount + 1;
             ClaimPending();
+            if (oldSamples) AddOldMinions(Rows());
             // A RainCheck load puts the run clock back; sample again straight away.
             if (now < lastSampleTime) lastSampleTime = float.NegativeInfinity;
             if (stage == lastStage && now - lastSampleTime < Math.Max(1f, Plugin.GraphInterval.Value)) return;
@@ -450,7 +455,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 });
             }
 
-            // Same rule as the game's own stat: the biggest single hit, minions included.
+            // The biggest single hit, minions included. The game's own stat leaves minions out.
             if (rec.Best == null || amount > rec.Best.Amount)
             {
                 rec.Best = new Peak
@@ -526,11 +531,13 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
         public class Row
         {
             public string Name;
-            public ulong Total, Minions, Best;
+            public ulong Survivor, Minions, Best;
             public Record Rec;
+            public CharacterMaster Master;
+            public ulong Total { get { return Survivor + Minions; } }
         }
 
-        // One row per player, biggest first. Numbers are the game's own, the same as the end screen.
+        // One row per player, biggest first. The damage numbers are the game's own stats.
         public static List<Row> Rows()
         {
             var rows = new List<Row>();
@@ -541,13 +548,17 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 if (sheet == null) continue;
                 Record rec;
                 records.TryGetValue(pc.master, out rec);
+                // The game's best hit leaves out minions, so one of theirs counts when it is bigger.
+                ulong best = sheet.GetStatValueULong(StatDef.highestDamageDealt);
+                if (rec != null && rec.Best != null) best = Math.Max(best, (ulong)rec.Best.Amount);
                 rows.Add(new Row
                 {
                     Name = PlayerName(pc.master),
-                    Total = sheet.GetStatValueULong(StatDef.totalDamageDealt),
+                    Survivor = sheet.GetStatValueULong(StatDef.totalDamageDealt),
                     Minions = sheet.GetStatValueULong(StatDef.totalMinionDamageDealt),
-                    Best = sheet.GetStatValueULong(StatDef.highestDamageDealt),
-                    Rec = rec
+                    Best = best,
+                    Rec = rec,
+                    Master = pc.master
                 });
             }
             return rows.OrderByDescending(x => x.Total).ToList();
@@ -562,7 +573,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
             {
                 sb.Append("\n").Append(row.Name).Append(": ").Append(Format(row.Total));
                 if (all > 0) sb.Append(" (").Append((100 * row.Total / all).ToString("0")).Append("%)");
-                if (row.Minions > 0) sb.Append(", minions ").Append(Format(row.Minions));
+                if (row.Minions > 0) sb.Append(", survivor ").Append(Format(row.Survivor)).Append(", minions ").Append(Format(row.Minions));
                 if (!detail) continue;
                 var best = row.Rec != null ? row.Rec.Best : null;
                 if (best == null || best.Amount + 0.5f < row.Best)
@@ -622,6 +633,9 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 // With the graph on, the names are its legend.
                 string name = Plugin.ShowGraph.Value ? "<color=" + GraphColour(key) + ">" + row.Name + "</color>" : row.Name;
                 sb.Append("\n").Append(name).Append(": ").Append(Short(row.Total));
+                if (Plugin.ShowSplit.Value && row.Minions > 0)
+                    sb.Append("\n<size=80%><color=#c4c4c4>Survivor ").Append(Short(row.Survivor))
+                      .Append("   Minions ").Append(Short(row.Minions)).Append("</color></size>");
             }
             if (Plugin.ShowMostDamage.Value) sb.Append("\n\n<size=115%>Most Damage Dealt</size>");
             foreach (var row in rows.OrderByDescending(x => x.Best))

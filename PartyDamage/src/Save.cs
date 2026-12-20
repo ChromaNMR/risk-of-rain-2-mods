@@ -51,6 +51,25 @@ namespace PartyDamage
         // Best hits read from a save, waiting for the loaded characters to exist so each can be matched to one.
         static readonly List<PendingBest> pending = new List<PendingBest>();
 
+        // Saves from before 1.1.0 hold graph samples without minion damage. Beside totals that count it, the graph would show
+        // everything the minions ever dealt as one jump at the load. So what they had dealt by then is added to each old sample,
+        // which keeps the old lines' shape.
+        static bool oldSamples;
+
+        static void AddOldMinions(List<Row> rows)
+        {
+            if (rows.Count == 0) return;
+            oldSamples = false;
+            var seen = new Dictionary<string, ulong>();
+            foreach (var row in rows)
+            {
+                string name = SampleName(row, seen);
+                seen[name] = row.Total;
+                foreach (var s in samples)
+                    if (s.Totals.ContainsKey(name)) s.Totals[name] += row.Minions;
+            }
+        }
+
         public static string PlayerName(CharacterMaster master)
         {
             var pc = master ? master.playerCharacterMasterController : null;
@@ -60,7 +79,7 @@ namespace PartyDamage
         // Everything a save needs: each player's best hit with the chain before it, and the graph samples so far.
         public static XElement SaveState()
         {
-            var e = new XElement("partyDamage", new XAttribute("version", 1));
+            var e = new XElement("partyDamage", new XAttribute("version", 2));
             foreach (var kv in records)
             {
                 var b = kv.Value.Best;
@@ -97,6 +116,7 @@ namespace PartyDamage
         public static void LoadState(XElement e)
         {
             pending.Clear();
+            oldSamples = false;
             foreach (var b in e.Elements("best"))
             {
                 var peak = new Peak
@@ -139,6 +159,7 @@ namespace PartyDamage
             {
                 lastSampleTime = samples[samples.Count - 1].Time;
                 lastStage = samples[samples.Count - 1].Stage;
+                oldSamples = ((int?)e.Attribute("version") ?? 1) < 2;
             }
             Plugin.Log.LogInfo("PartyDamage restored " + pending.Count + " best hit(s) and " + samples.Count + " graph sample(s) from the RainCheck save.");
         }
@@ -150,7 +171,8 @@ namespace PartyDamage
         }
 
         // Gives each loaded character the best hit that was saved for it: the same player name first, then any saved
-        // hit equal to the character's own best-hit stat (RainCheck can hand a character to a different player).
+        // hit equal to the character's own best-hit stat (RainCheck can hand a character to a different player), then the same
+        // name with a bigger hit, which is one by a minion: the game's stat leaves those out.
         static void ClaimPending()
         {
             if (pending.Count == 0) return;
@@ -163,7 +185,8 @@ namespace PartyDamage
                 ulong best = sheet.GetStatValueULong(StatDef.highestDamageDealt);
                 string name = PlayerName(pc.master);
                 var match = pending.FirstOrDefault(p => p.Name == name && Near(p.Peak.Amount, best))
-                         ?? pending.FirstOrDefault(p => Near(p.Peak.Amount, best));
+                         ?? pending.FirstOrDefault(p => Near(p.Peak.Amount, best))
+                         ?? pending.FirstOrDefault(p => p.Name == name && p.Peak.Amount > best);
                 if (match == null) continue;
                 pending.Remove(match);
                 records[pc.master] = new Record { Best = match.Peak };
