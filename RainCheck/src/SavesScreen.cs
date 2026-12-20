@@ -21,7 +21,7 @@ namespace RainCheck
         const float ScreenWidth = 2000f, ScreenHeight = 1125f;      // the size everything here is measured for
         const float PageWidth = 1860f, PageHeight = 1078f, Margin = 32f, Inside = PageWidth - 2f * Margin;
         const float Top = 92f;              // where both sides start, under the tabs
-        const float ListWidth = 830f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
+        const float ListWidth = 830f, PictureAt = 498f, ClearBy = 512f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
         const float ListHeight = 8f * (RunHeight + RowGap) - RowGap;
         const float DetailsLeft = Margin + ListWidth + 26f, DetailsWidth = PageWidth - Margin - DetailsLeft;
         const float PictureHeight = 230f, ActionsTop = PictureHeight + 14f, ActionHeight = 46f, PlayersTop = ActionsTop + ActionHeight + 18f, SavesTop = PlayersTop + 178f;
@@ -183,7 +183,7 @@ namespace RainCheck
             if (OtherSaveMod.Blocked) Say("Saving is off: RainCheck can't work with this " + OtherSaveMod.BlockedBy + ". Update both.", true);
             string hint = message ?? Hint();
             if (hint != null)
-                Ui.Shrink(Ui.Words(page, hint, x, 26f, PageWidth - Margin - x, 44f, 20f, message == null ? Ui.Grey : problem ? Ui.Problem : Ui.Amber, TextAlignmentOptions.Right));
+                Ui.Shrink(Ui.Words(page, hint, x, 26f, PageWidth - Margin - x, 44f, 20f, message == null ? Ui.Grey : problem ? Ui.Problem : Ui.Accent, TextAlignmentOptions.Right));
             message = null;
             problem = false;
 
@@ -417,13 +417,13 @@ namespace RainCheck
         {
             var run = runs[index];
             var newest = run.Newest;
-            var row = Ui.MakeRow(runList.transform.GetChild(0), run.Id, 0f, index * (RunHeight + RowGap), ListWidth, RunHeight, () => ClickRun(run));
+            var row = Ui.MakeRow(runList.transform.GetChild(0), run.Id, 0f, index * (RunHeight + RowGap), ListWidth, RunHeight, () => ClickRun(run), ClearBy);
             row.Button.defaultFallbackButton = run.Id == chosenRun;      // where a controller starts
             row.Show(run.Id == chosenRun);
             runRows[index] = row;
             var area = row.Edge.transform;
 
-            var picture = Picture(area, newest, ListWidth - 332f, 2f, 330f, RunHeight - 4f);
+            var picture = Picture(area, newest, PictureAt, 2f, ListWidth - 2f - PictureAt, RunHeight - 4f);
             picture.color = new Color(1f, 1f, 1f, 0.5f);
             picture.gameObject.AddComponent<Fade>();
 
@@ -439,8 +439,8 @@ namespace RainCheck
             float width = ListWidth - x - 14f;
             Ui.Words(area, Title(newest), x, 6f, width, 32f, 25f, Ui.White);
             DrawStatus(area, run.Status, x, 36f, width, 28f, 20f);
-            Ui.Words(area, Ui.Tint(Names.Ago(newest.SavedAt), Ui.Amber) + Names.Sep + Names.Clock(newest.Run.Stopwatch) + Names.Sep + Count(run.Saves.Count, "Save") +
-                (run.Picked ? Names.Sep + Ui.Tint("Selected", Ui.Amber) : ""), x, 65f, width, 26f, 18f, Ui.Grey);
+            Ui.Words(area, Ui.Tint(Names.Ago(newest.SavedAt), Ui.Accent) + Names.Sep + Names.Clock(newest.Run.Stopwatch) + Names.Sep + Count(run.Saves.Count, "Save") +
+                (run.Picked ? Names.Sep + Ui.Tint("Selected", Ui.Accent) : ""), x, 65f, width, 26f, 18f, Ui.Grey);
 
             for (int i = index - 1; i <= index + 1; i++) LinkRun(i);
         }
@@ -528,7 +528,7 @@ namespace RainCheck
             Ui.Words(area, Title(f), 16f, 0f, 330f, SaveHeight, 22f, Ui.White);
             Ui.Words(area, Names.Clock(f.Run.Stopwatch), 352f, 0f, 90f, SaveHeight, 20f, Ui.Grey);
             Ui.Words(area, Names.Kind(f), 440f, 0f, 124f, SaveHeight, 20f, Ui.Grey);
-            Ui.Words(area, Names.Played(f.SavedAt), 568f, 0f, width - 584f, SaveHeight, 20f, Ui.Amber, TextAlignmentOptions.Right);
+            Ui.Words(area, Names.Played(f.SavedAt), 568f, 0f, width - 584f, SaveHeight, 20f, Ui.Accent, TextAlignmentOptions.Right);
 
             if (tab == Tab.Runs)
             {
@@ -555,7 +555,7 @@ namespace RainCheck
             Ui.Box(area, "Back", 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f, Ui.RowFill);
             Picture(area, f, 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f);
             var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0.95f));
-            shade.gameObject.AddComponent<Fade>().Upwards = true;       // so the words read on a bright picture
+            shade.gameObject.AddComponent<Fade>().Towards = Fade.Side.Top;       // so the words read on a bright picture
             Ui.Words(area, Title(f), 22f, 128f, DetailsWidth - 44f, 52f, 40f, Ui.White);
 
             float x = 22f;
@@ -594,7 +594,7 @@ namespace RainCheck
             float left = x + 84f, w = width - 84f;
             Ui.Shrink(Ui.Words(parent, Clean(p.Name), left, y - 3f, w, 28f, 21f, Ui.White));
             Ui.Shrink(Ui.Words(parent, Names.Survivor(p.Body), left, y + 23f, w, 26f, 18f, Ui.Grey));
-            Ui.Shrink(Ui.Words(parent, Ui.Tint(Names.Number(p.Damage), Ui.Amber) + Names.Sep + Count(Items(p), "Item"), left, y + 49f, w, 26f, 18f, Ui.Grey));
+            Ui.Shrink(Ui.Words(parent, Ui.Tint(Names.Number(p.Damage), Ui.Accent) + Names.Sep + Count(Items(p), "Item"), left, y + 49f, w, 26f, 18f, Ui.Grey));
         }
 
         static int Items(PlayerState p) { return p.Inventory.Items.Where(i => Counts(i.Name)).Sum(i => i.Permanent); }
@@ -610,9 +610,9 @@ namespace RainCheck
             Ui.Words(area, p.Minions.Count + (p.Minions.Count == 1 ? " Ally" : " Allies"), left, 80f, w, 28f, 20f, Ui.Grey);
 
             Ui.Words(area, "Damage", 0f, 122f, width, 30f, 21f, Ui.Grey);
-            Ui.Words(area, Names.Number(p.Damage), 0f, 122f, width, 30f, 21f, Ui.Amber, TextAlignmentOptions.Right);
+            Ui.Words(area, Names.Number(p.Damage), 0f, 122f, width, 30f, 21f, Ui.Accent, TextAlignmentOptions.Right);
             Ui.Box(area, "Bar", 0f, 156f, width, 8f, Ui.BarBack);
-            Ui.Box(area, "Share", 0f, 156f, width * (float)((double)p.Damage / most), 8f, Ui.Amber);
+            Ui.Box(area, "Share", 0f, 156f, width * (float)((double)p.Damage / most), 8f, Ui.Accent);
         }
 
         // The ones a player can see in their inventory. The game also uses hidden items, such as the one for the difficulty.

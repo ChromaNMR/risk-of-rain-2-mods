@@ -19,19 +19,20 @@ namespace RainCheck
         public static readonly Color RowFill = new Color(0.114f, 0.13f, 0.17f, 1f);         // a run, a save or a setting
         public static readonly Color RowEdge = new Color(0.24f, 0.275f, 0.34f, 1f);
         public static readonly Color RowHover = new Color(0.19f, 0.22f, 0.285f, 1f);
-        public static readonly Color ChosenFill = new Color(0.29f, 0.17f, 0.04f, 1f);       // what is shown: a tab, a run or a save
-        public static readonly Color ChosenEdge = new Color(1f, 0.705f, 0.35f, 1f);
-        public static readonly Color ChosenHover = new Color(0.38f, 0.23f, 0.06f, 1f);
-        public static readonly Color ButtonFill = new Color(0.145f, 0.165f, 0.21f, 1f);     // every button: neutral slate
-        public static readonly Color ButtonEdge = new Color(0.545f, 0.59f, 0.66f, 1f);
-        public static readonly Color ButtonHover = new Color(0.27f, 0.31f, 0.39f, 1f);
+        public static readonly Color ChosenFill = new Color(0.03f, 0.21f, 0.21f, 1f);       // what is shown: a tab, a run or a save
+        public static readonly Color ChosenEdge = new Color(0.82f, 0.98f, 0.95f, 1f);       // its outline: nearly white, with a little teal
+        public static readonly Color ChosenHover = new Color(0.05f, 0.29f, 0.285f, 1f);
+        public static readonly Color ButtonFill = new Color(0.2f, 0.255f, 0.31f, 1f);       // every button: the main menu's blue-grey, darker
+        public static readonly Color ButtonEdge = new Color(0.52f, 0.54f, 0.575f, 1f);
+        public static readonly Color ButtonHover = new Color(0.29f, 0.37f, 0.45f, 1f);
+        public static readonly Color DisabledFill = new Color(0.085f, 0.095f, 0.125f, 1f);  // one that can't be pressed
         public static readonly Color DangerFill = new Color(0.6f, 0.11f, 0.1f, 1f);         // Delete, once it is asking
-        public static readonly Color OnFill = new Color(0.66f, 0.38f, 0.04f, 1f);           // a setting's switch: on, then off
+        public static readonly Color OnFill = new Color(0.04f, 0.47f, 0.44f, 1f);           // a setting's switch: on, then off
         public static readonly Color OffFill = new Color(0.07f, 0.08f, 0.105f, 1f);
         public static readonly Color White = Color.white;
         public static readonly Color Grey = new Color(0.68f, 0.72f, 0.78f, 1f);
         public static readonly Color Faint = new Color(0.45f, 0.48f, 0.54f, 1f);            // a setting that does nothing right now
-        public static readonly Color Amber = new Color(1f, 0.705f, 0.35f, 1f);              // when it was played, and damage
+        public static readonly Color Accent = new Color(0.42f, 0.9f, 0.82f, 1f);            // when it was played, and damage
         public static readonly Color Problem = new Color(1f, 0.5f, 0.45f, 1f);
         public static readonly Color BarBack = new Color(0.17f, 0.19f, 0.23f, 1f);
 
@@ -130,24 +131,40 @@ namespace RainCheck
         public class Row
         {
             public string Id;
-            public Image Edge, Fill, Hover;
+            public Image Edge;
+            public Image[] Fill, Hover;         // with a picture: the flat part, then the part that fades out over it
             public MPButton Button, Load;       // Load: only a save has one
 
             public void Show(bool chosen)
             {
                 Edge.color = chosen ? ChosenEdge : RowEdge;
-                Fill.color = chosen ? ChosenFill : RowFill;
-                Hover.color = chosen ? ChosenHover : RowHover;
+                foreach (var part in Fill) part.color = chosen ? ChosenFill : RowFill;
+                foreach (var part in Hover) part.color = chosen ? ChosenHover : RowHover;
             }
         }
 
-        public static Row MakeRow(Transform parent, string id, float x, float y, float width, float height, Action onClick)
+        // clearBy: where the row's colour has faded out, for a row with a picture on its right, or 0 for one without. The picture
+        // of a chosen row then keeps its own colours.
+        public static Row MakeRow(Transform parent, string id, float x, float y, float width, float height, Action onClick, float clearBy = 0f)
         {
             var row = new Row { Id = id, Edge = Box(parent, "Row", x, y, width, height, RowEdge) };
-            row.Fill = Box(row.Edge.transform, "Fill", 2f, 2f, width - 4f, height - 4f, RowFill);
-            row.Hover = Box(row.Edge.transform, "Hover", 2f, 2f, width - 4f, height - 4f, RowHover);
-            row.Button = Clickable(row.Edge, row.Hover, onClick);
+            if (clearBy > 0f) Box(row.Edge.transform, "Under", 2f, 2f, width - 4f, height - 4f, RowFill);
+            row.Fill = Colouring(row.Edge.transform, "Fill", width, height, RowFill, clearBy);
+            row.Hover = Colouring(row.Edge.transform, "Hover", width, height, RowHover, clearBy);
+            row.Button = Clickable(row.Edge, row.Hover[0], onClick);
             return row;
+        }
+
+        static Image[] Colouring(Transform row, string name, float width, float height, Color colour, float clearBy)
+        {
+            const float fade = 150f;        // how long it takes to fade; longer is softer, and starts further left
+            if (clearBy <= 0f) return new[] { Box(row, name, 2f, 2f, width - 4f, height - 4f, colour) };
+            float start = clearBy - fade;
+            var flat = Box(row, name, 2f, 2f, start - 2f, height - 4f, colour);
+            // Inside the flat part, so the two are shown and hidden together.
+            var end = Box(flat.transform, "End", start - 2f, 0f, fade, height - 4f, colour);
+            end.gameObject.AddComponent<Fade>().Towards = Fade.Side.Right;
+            return new[] { flat, end };
         }
 
         public static MPButton Button(Transform parent, string label, float x, float y, float width, float height, Action onClick, Color? fill = null)
@@ -174,6 +191,7 @@ namespace RainCheck
         {
             button.interactable = false;
             button.GetComponent<Image>().color = RowEdge;
+            button.transform.Find("Fill").GetComponent<Image>().color = DisabledFill;
             button.GetComponentInChildren<TMP_Text>().color = Faint;
         }
 
@@ -322,10 +340,11 @@ namespace RainCheck
         }
     }
 
-    // Makes a picture fade out towards its left edge, or towards its top.
+    // Makes a picture or a colour fade out towards one side.
     class Fade : BaseMeshEffect
     {
-        public bool Upwards;
+        public enum Side { Left, Top, Right }
+        public Side Towards;
 
         public override void ModifyMesh(VertexHelper mesh)
         {
@@ -335,7 +354,8 @@ namespace RainCheck
             for (int i = 0; i < mesh.currentVertCount; i++)
             {
                 mesh.PopulateUIVertex(ref v, i);
-                float share = Upwards ? (area.yMax - v.position.y) / area.height : (v.position.x - area.xMin) / area.width;
+                float share = Towards == Side.Top ? (area.yMax - v.position.y) / area.height
+                    : Towards == Side.Right ? (area.xMax - v.position.x) / area.width : (v.position.x - area.xMin) / area.width;
                 v.color.a = (byte)(v.color.a * Mathf.Clamp01(share));
                 mesh.SetUIVertex(v, i);
             }
