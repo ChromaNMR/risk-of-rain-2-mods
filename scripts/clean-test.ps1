@@ -6,7 +6,7 @@
 # The profile it builds is .testprofile in the repo, so r2modman's own profiles are never touched. It stops at the main
 # menu, so it proves a mod loads, not that it does its job in a run.
 param(
-    [string[]]$Mods = @('ActiveHexes', 'HostReady', 'MimicMarker', 'PartyDamage', 'PlayStationIcons', 'QuietWarBonds', 'RainCheck', 'SeekerHud'),
+    [string[]]$Mods = @('ActiveHexes', 'FreeMouse', 'HostReady', 'MimicMarker', 'PartyDamage', 'PlayStationIcons', 'QuietWarBonds', 'RainCheck', 'SeekerHud'),
     [string[]]$With = @(),
     [switch]$Together,
     [string]$Game = 'D:\Games\Steam\steamapps\common\Risk of Rain 2',

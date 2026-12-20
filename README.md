@@ -1,6 +1,6 @@
 # Risk of Rain 2 Mods
 
-Eight mods for Risk of Rain 2. Each needs only BepInExPack and works without the others.
+Nine mods for Risk of Rain 2. Each needs only BepInExPack and works without the others.
 
 | Mod | What it does | Who needs it |
 | --- | --- | --- |
@@ -12,8 +12,9 @@ Eight mods for Risk of Rain 2. Each needs only BepInExPack and works without the
 | [SeekerHud](SeekerHud) | Seeker's petals and R cooldown around the crosshair | Each player who wants it |
 | [PlayStationIcons](PlayStationIcons) | PS5 button icons instead of Xbox ones | Each player who wants it |
 | [QuietWarBonds](QuietWarBonds) | Silences War Bonds' countdown sound | Each player who wants it |
+| [FreeMouse](FreeMouse) | Stops the game locking the mouse while it loads and in menus | Each player who wants it |
 
-[ChromaPack](ChromaPack) installs all eight at once. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
+[ChromaPack](ChromaPack) installs the first eight at once; FreeMouse isn't on Thunderstore yet. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
 
 I recommend backing up your profile as a precaution before using RainCheck, as it can write data to it. [Here is how](RainCheck/README.md#back-up-your-profile).
 

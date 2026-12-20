@@ -1,5 +1,5 @@
 # Catches what would spoil a release, before Thunderstore makes it permanent. Usage: check.ps1 RainCheck,HostReady, or none for every public mod and the modpack.
-param([string[]]$Mods = @('ActiveHexes', 'HostReady', 'MimicMarker', 'PartyDamage', 'PlayStationIcons', 'QuietWarBonds', 'RainCheck', 'SeekerHud', 'ChromaPack'))
+param([string[]]$Mods = @('ActiveHexes', 'FreeMouse', 'HostReady', 'MimicMarker', 'PartyDamage', 'PlayStationIcons', 'QuietWarBonds', 'RainCheck', 'SeekerHud', 'ChromaPack'))
 $ErrorActionPreference = 'Stop'
 $Mods = @($Mods | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # `just` passes the list as one string
 $Root = Split-Path $PSScriptRoot
