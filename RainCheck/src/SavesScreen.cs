@@ -441,7 +441,8 @@ namespace RainCheck
 
             // Right-aligned, so the words start in the same place whatever the player count.
             int shown = newest.Players.Count > MostInList ? MostInList - 1 : newest.Players.Count;
-            float top = (RunHeight - IconSize) / 2f, x = ListWidth - 11f - (shown < newest.Players.Count ? shown + 1 : shown) * IconStep;
+            // Standing on the row's bottom edge, which hides where the portraits cut the bodies off.
+            float top = RunHeight - 2f - IconSize, x = ListWidth - 11f - (shown < newest.Players.Count ? shown + 1 : shown) * IconStep;
             float iconsAt = x;
             foreach (var p in Players(newest).Take(shown)) { Face(area, p.Body, x, top, IconSize); x += IconStep; }
             if (shown < newest.Players.Count)
