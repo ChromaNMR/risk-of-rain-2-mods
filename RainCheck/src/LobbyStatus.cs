@@ -1,6 +1,6 @@
 // A strip under the lobby's vote box (the green box under Ready that shows who is ready) saying what starting the
-// run will do: load the save picked from the Load list, continue the last run through Auto Resume, or start fresh.
-// Clicking it opens the RainCheck menu, where Start Fresh Run skips the save once.
+// run will do: load the save that was picked, continue the last run through Auto Resume, or start fresh.
+// Clicking it opens the saves screen, to pick another save or start fresh.
 // Only the host runs RainCheck, so only the host sees it; chat already tells everyone when a save is picked.
 // It is drawn like the vote box above it, a solid border round a panel, and its text copies the Ready button's font
 // and drop shadow, so it reads as part of the lobby rather than a pasted-on bar.
@@ -39,6 +39,7 @@ namespace RainCheck
         static float nextVoteLookup;
         static float nextLookup;
         static GameObject strip;
+        static HGButton button;
         static Image border, panel, hover;
         static TextMeshProUGUI label, shadow;
         static string title, detail;
@@ -95,6 +96,8 @@ namespace RainCheck
                 Show(mode, other);
             }
             Place(anchor, anchor != readyRt);
+            // Otherwise a controller can wander from a menu onto the strip behind it.
+            button.interactable = !PauseManager.PauseScreenIsOpen();
         }
 
         // "Loading Save" over "Stage 22 · Wetland Aspect · 2:41:00", and the same for Auto Resume. A fresh run says
@@ -211,7 +214,7 @@ namespace RainCheck
         static void MakeClickable(RectTransform ready)
         {
             strip.AddComponent<MPEventSystemLocator>();
-            var button = strip.AddComponent<HGButton>();
+            button = strip.AddComponent<HGButton>();
             button.transition = Selectable.Transition.None;
             button.hoverHighlightGameObject = hover.gameObject;
             var readyButton = ready.GetComponent<MPButton>();
@@ -219,7 +222,7 @@ namespace RainCheck
             button.onClick.AddListener(() =>
             {
                 try { Menu.OpenFromLobby(); }
-                catch (Exception e) { Plugin.Log.LogError("Opening the RainCheck menu from the lobby failed: " + e); }
+                catch (Exception e) { Plugin.Log.LogError("Opening the saves screen from the lobby failed: " + e); }
             });
         }
 

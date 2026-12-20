@@ -38,14 +38,16 @@ namespace RainCheck
             stageRun = loaded.Run.Clone();
             foreach (var p in loaded.Players) stagePlayers[p.Key] = p;
             Store.MarkRun(RunId, false);
+            Endings.Reopened(RunId);
         }
 
         // A defeat or an ending: the run is over, so the next run starts fresh instead of resuming it. Checkpoint & End
         // ends a run without going through here, so a run it ended stays resumable.
-        public static void OnGameOver(Run run)
+        public static void OnGameOver(Run run, GameEndingDef ending)
         {
             if (!NetworkServer.active || run.isGameOverServer || CheckpointEnd.Ending || RunId == null) return;
             Store.MarkRun(RunId, true);
+            Endings.Ended(RunId, ending);
         }
 
         public static void OnRunStart(Run run, bool loadedByOther)
@@ -142,7 +144,7 @@ namespace RainCheck
             {
                 RunId = RunId,
                 // With Keep Every Stage, an autosave gets a time like a manual save, so it never replaces another,
-                // and keeps the suffix so the Load list still marks it as an autosave.
+                // and keeps the suffix so the saves screen still marks it as an autosave.
                 Id = RunId + (autosave && !Plugin.KeepEveryStage.Value ? SaveFile.AutosaveSuffix
                     : "_" + now.ToString("yyyyMMdd-HHmmss") + (autosave ? SaveFile.AutosaveSuffix : "")),
                 Multiplayer = Multiplayer,
@@ -296,7 +298,7 @@ namespace RainCheck
             {
                 Session = Resumable(GameModeCatalog.GetGameModeName(run.gameModeIndex), true);
                 if (Session != null)
-                    Chat.Say("Continuing your last run from stage " + (Session.Run.StageClearCount + 1) + ". To start over instead, use Start Fresh Run in the RainCheck menu before starting.");
+                    Chat.Say("Continuing your last run from stage " + (Session.Run.StageClearCount + 1) + ". To start over instead, click the strip under Ready before starting and use Start Fresh Run.");
             }
             if (Session == null) return;
             var f = Session;
@@ -511,7 +513,7 @@ namespace RainCheck
         }
 
         // Where Archive All Saves puts them. RainCheck never reads this folder, so archived saves are out of the
-        // Load list and Auto Resume, but they stay on disk and can be moved back by hand.
+        // saves screen and Auto Resume, but they stay on disk and can be moved back by hand.
         public static string ArchiveDir(bool multiplayer)
         {
             return Path.Combine(Path.Combine(Root, "Archive"), multiplayer ? "Multiplayer" : "Solo");
@@ -546,7 +548,7 @@ namespace RainCheck
 
         static readonly Dictionary<string, Read> read = new Dictionary<string, Read>();
 
-        // Newest first, for showing. Every click in the Load list asks again, and a late save takes long enough to read that
+        // Newest first, for showing. Every change on the saves screen asks again, and a late save takes long enough to read that
         // reading them all each time froze the game, so each file is read once and again only when it changes.
         // To load one, take it through Fresh: a loaded run changes its players in place.
         public static List<SaveFile> List(bool multiplayer)

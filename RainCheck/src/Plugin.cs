@@ -22,7 +22,7 @@ namespace RainCheck
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.raincheck";
-        public const string Version = "0.9.0";
+        public const string Version = "0.10.0";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> ItemsAtStageStart;
@@ -50,8 +50,8 @@ namespace RainCheck
                 "and can loot the stage again. Turn it on to prevent that.");
             AutoResume = Config.Bind("Saving", "Auto Resume", false,
                 "Host only. On: starting a run loads the last run's newest save if that run did not end in a defeat or an ending, " +
-                "so a run you quit or ended with Checkpoint & End carries on. A save picked from the Load list is used instead. " +
-                "Start Fresh Run in the RainCheck menu skips it for one run. " +
+                "so a run you quit or ended with Checkpoint & End carries on. A save picked under Load is used instead. " +
+                "Start Fresh Run, on the same screen, skips it for one run. " +
                 "Off: every run starts fresh unless you pick a save.");
             PreferRainCheck = Config.Bind("Saving", "Prefer RainCheck", false,
                 "Only matters with another save mod installed, such as ProperSave or CheepSave. " +
@@ -72,7 +72,7 @@ namespace RainCheck
             KeepEveryStage = Config.Bind("Saving", "Keep Every Stage", false,
                 "Needs Autosave on. On: each stage's autosave is kept as its own file instead of replacing the last, so any " +
                 "earlier stage can be loaded. The folder grows by one file per stage, usually under 100 KB each and up to about " +
-                "1 MB late in a long run. They sit inside their run in the Load list. " +
+                "1 MB late in a long run. They sit inside their run under Load. " +
                 "Off: each run keeps one autosave.");
             HostLock = Config.Bind("Checkpoint & End", "Host Lock", true,
                 "On: when the host turns End After Stage on or off, teammates can't change it until the next stage. " +
@@ -244,9 +244,9 @@ namespace RainCheck
             return runOriginal;
         }
 
-        static void BeforeGameOver(Run __instance)
+        static void BeforeGameOver(Run __instance, GameEndingDef __0)
         {
-            Safe("recording the end of the run", () => Tracker.OnGameOver(__instance));
+            Safe("recording the end of the run", () => Tracker.OnGameOver(__instance, __0));
         }
 
         static void BeforeAdvanceStage(Run __instance)

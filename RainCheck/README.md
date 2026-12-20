@@ -19,7 +19,7 @@ With the game closed, copy this folder to a backup location:
 ## Quick Start
 
 1. During a run, open the pause menu and press **Save**. The run is also saved by itself at the start of every stage.
-2. Later, open a lobby, open the pause menu and press **Load**. Pick the run, then the save.
+2. Later, open a lobby and click the RainCheck strip under Ready. Pick a run and press **Load** on the save you want.
 3. Start the run. You are at the start of the saved stage, with everything you had.
 
 ## With Another Save Mod
@@ -37,22 +37,34 @@ If an update to the other mod means RainCheck can't tell what it is doing, RainC
 The host gets these buttons:
 
 - **Save** (during a run, under Resume) saves it. Every save is kept as a new file.
-- **Load** (in the lobby, under Resume) picks a save. Start the run to continue it. The list also has Clear Selected Save and Archive All Saves.
-- **RainCheck** (under Settings) holds the settings: End After Stage (during a run), Start Fresh Run (in the lobby), Teammates Can Toggle, Host Lock, Exit Lock, Autosave, Keep Every Stage, Auto Resume, Save Items At Stage Start, Pause On Escape and Mark All Seen.
+- **Load** (in the lobby, under Resume) opens the saves screen. Start the run to continue the save you pick.
+- **RainCheck** (under Settings) holds the settings: End After Stage (during a run), Teammates Can Toggle, Host Lock, Exit Lock, Autosave, Keep Every Stage, Auto Resume, Save Items At Stage Start, Pause On Escape and Mark All Seen.
 
-The Load list starts with **Saved Runs**, newest first, each showing when it started, its stage, who played and how many saves it has. Click a run to see its saves, newest first, each with its stage, whether it is an autosave, the run time and when it was saved. The title at the top, which is plain text with no box, says which run you are in. Back To Runs returns to the runs. Newer and Older buttons page through long lists.
+## Saves Screen
 
-With **Archive All Saves**, every save in the list (solo or multiplayer, whichever the lobby is) moves to the archive folder and leaves the Load list. Auto Resume can't pick them either, so the next run starts fresh. The first press asks; press it again to archive. Nothing is deleted: to bring a save back, move its file back into the saves folder.
+Click the RainCheck strip under Ready in the lobby, or **Load** in the pause menu.
 
-In the lobby, a strip under the green box below Ready (the one showing who is ready) says what starting the run will do: orange **Loading Save** for a save picked from the Load list, orange **Continuing Last Run** when Auto Resume will carry on, or grey **Fresh Run**. Click it to open the RainCheck menu; Back returns to the lobby. Only the host sees it.
+- **Left:** your saved runs, last played first. Each shows its survivors, stage, run time, when you last played it and how it ended.
+- **Right:** what is in the chosen run. Each player's survivor, items, allies and damage, the stage, difficulty and loop, and every save in the run. Click a save to see what it held, or press **Load** next to it.
+- **Quick load:** double-click a run to load its newest save. On a controller, press the button on it twice.
 
-**Start Fresh Run**, at the top of the RainCheck menu in the lobby, makes the next run start from scratch instead of loading a save. It lasts for one run: Auto Resume stays on and works again once that run has started. It also clears a save picked from the Load list. Click it again before starting to undo it; a cleared pick has to be picked again. The old run's saves stay in the Load list.
+**How it ended** is the game's own ending, such as "Victory!", "Defeat!" or "Fate Unknown..". **In Progress** is a run with no ending yet, including one you quit or ended with Checkpoint & End. Loading a save of a finished run puts it back in progress. Runs from before 0.10.0 get their ending from the game's run history, which only goes back about 30 runs.
 
-With **Autosave** on, the run is saved at the start of every stage. Each run keeps one autosave, which every new stage replaces, and it shows as "Autosave" in the Load list.
+**Clear** on the picked save undoes the pick.
 
-With **Keep Every Stage** on as well, each stage's autosave is kept as its own file instead, so you can go back to any earlier stage. The folder grows by one file per stage, usually under 100 KB each and up to about 1 MB late in a long run. They sit inside their run in the Load list, so they don't crowd out other runs. It is off by default.
+With **Archive All**, every save on the screen (solo or multiplayer, whichever the lobby is) moves to the archive folder. Auto Resume can't pick them either, so the next run starts fresh. The first press asks; press it again to archive. Nothing is deleted: to bring a save back, move its file back into the saves folder.
 
-With **Auto Resume** on (it is off by default), starting a run loads the last run's newest save if that run did not end in a defeat or an ending. A run you quit, or ended with Checkpoint & End, carries on. After a defeat or an ending, or if the last run never reached a save, the next run starts fresh. A save picked from the Load list is used instead. Use Start Fresh Run to skip it once, or turn Auto Resume off to always start fresh.
+In the lobby, a strip under the green box below Ready (the one showing who is ready) says what starting the run will do: orange **Loading Save** for a save you picked, orange **Continuing Last Run** when Auto Resume will carry on, or grey **Fresh Run**. Click it to open the saves screen; Back returns to the lobby. Only the host sees it.
+
+**Start Fresh Run**, on the saves screen, makes the next run start from scratch instead of loading a save. It lasts for one run: Auto Resume stays on and works again once that run has started. It also clears a save you picked. Click it again before starting to undo it; a cleared pick has to be picked again. The old run's saves are kept.
+
+## Autosave And Other Options
+
+With **Autosave** on, the run is saved at the start of every stage. Each run keeps one autosave, which every new stage replaces, and it shows as "Autosave" on the saves screen.
+
+With **Keep Every Stage** on as well, each stage's autosave is kept as its own file instead, so you can go back to any earlier stage. The folder grows by one file per stage, usually under 100 KB each and up to about 1 MB late in a long run. They sit inside their run on the saves screen, so they don't crowd out other runs. It is off by default.
+
+With **Auto Resume** on (it is off by default), starting a run loads the last run's newest save if that run did not end in a defeat or an ending. A run you quit, or ended with Checkpoint & End, carries on. After a defeat or an ending, or if the last run never reached a save, the next run starts fresh. A save you pick is used instead. Use Start Fresh Run to skip it once, or turn Auto Resume off to always start fresh.
 
 Gaps split the menu into three groups: Resume and Save, the game's own menus, and the two Quit buttons.
 
@@ -149,6 +161,8 @@ Most are in the RainCheck menu. Install [Risk Of Options](https://thunderstore.i
 `<run id>_<date-time>.xml`. A run's autosave is `<run id>_autosave.xml`.
 
 Archived saves go to `BepInEx/RainCheck/Archive/Solo/` and `.../Multiplayer/`, one dated folder per archive. RainCheck never reads them.
+
+`BepInEx/RainCheck/Endings.txt` holds how each run ended. Deleting it only loses the endings shown on the saves screen.
 
 ## Not Supported Yet
 

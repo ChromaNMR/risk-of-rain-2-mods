@@ -1,5 +1,6 @@
 // RainCheck's buttons in the pause menu, laid out like a classic RPG pause menu: Save during a run or Load in the
-// lobby under Resume, and a RainCheck menu for its settings under the game's Settings. Only the host gets them.
+// lobby under Resume, and a RainCheck menu for its settings under the game's Settings. Only the host gets them. Load opens
+// the saves screen, which is SavesScreen's.
 // Every button is a copy of the game's own menu button, so the menu keeps its look.
 using System;
 using System.Collections.Generic;
@@ -43,7 +44,7 @@ namespace RainCheck
                     save = MakeButton(template, "Save", () => OnSave(save));
                     first = save;
                 }
-                else first = new LoadMenu(template).Add();
+                else first = loadButton = MakeButton(template, LoadLabel(), () => SavesScreen.Open(template, false));
                 Place(first, afterResume, template);
                 Place(MakeSpacer(template), first.transform, template);
             }
@@ -63,8 +64,15 @@ namespace RainCheck
             return resume ? resume.gameObject : null;
         }
 
-        // The lobby strip's click: the pause screen, already on the RainCheck menu. Back leaves the pause screen
-        // altogether, so it returns to the lobby the click came from.
+        static GameObject loadButton;
+
+        static string LoadLabel() { return Loader.Session == null ? "Load" : "Load: " + Names.StagePlace(Loader.Session); }
+
+        // The pause menu is back on show after the saves screen, where the pick may have changed.
+        public static void RefreshLoad() { SetLabel(loadButton, LoadLabel()); }
+
+        // The lobby strip's click: the pause screen, already on the saves screen. Back leaves the pause screen altogether, so it
+        // returns to the lobby the click came from.
         public static void OpenFromLobby()
         {
             // The game's call is a toggle, so with a menu already up it would close that one.
@@ -74,17 +82,19 @@ namespace RainCheck
             var template = psc ? Template(psc) : null;
             if (!template)
             {
-                Plugin.Log.LogWarning("Lobby: the pause screen did not open, so there is no RainCheck menu to show");
+                Plugin.Log.LogWarning("Lobby: the pause screen did not open, so there are no saves to show");
                 return;
             }
             // Normally added in the screen's Start, which would leave the list off centre for its first frame.
             Recentre(psc);
-            OpenSettings(template, () => PauseManager.ClosePauseScreen(true));
+            // The menu is the one that says why saving is off beside another save mod.
+            if (OtherSaveMod.Blocked) OpenSettings(template, () => PauseManager.ClosePauseScreen(true));
+            else SavesScreen.Open(template, true);
         }
 
         // The game's menu is pinned at its top and grows downward, so RainCheck's extra buttons pushed it below the
         // middle. This moves it so its visible buttons sit centred on the screen; it measures each time, so the
-        // RainCheck and Load lists, which have a different number of buttons, are centred too. A one-off move when the
+        // RainCheck menu, which has a different number of buttons, is centred too. A one-off move when the
         // menu opened was put back by the game, so the check runs every frame, after the game's own layout.
         public static void Recentre(PauseScreenController psc)
         {
@@ -172,45 +182,37 @@ namespace RainCheck
         }
 
         // The RainCheck menu: settings that change how saving and ending behave.
-        static void OpenSettings(GameObject template, Action onClose)
+        internal static void OpenSettings(GameObject template, Action onClose)
         {
             var menu = new Submenu(template, onClose);
             if (OtherSaveMod.Blocked)
             {
-                menu.AddTitle("Saving Is Off", "Can't work with this " + OtherSaveMod.BlockedBy + ". Update both", LoadMenu.TitleLine);
+                menu.AddTitle("Saving Is Off", "Can't work with this " + OtherSaveMod.BlockedBy + ". Update both", TitleLine);
                 menu.AddSetting("Pause On Escape", Plugin.PauseOnEscape);
                 menu.AddToggle("Mark All Seen", () => Plugin.MarkAllSeen.Value, Seen.Toggle);
                 menu.AddBack();
                 return;
             }
-            GameObject fresh = null;
             if (Run.instance)
                 menu.AddToggle("End After Stage", () => CheckpointEnd.Armed, () => CheckpointEnd.ToggleFromMenu());
-            else
-            {
-                fresh = menu.AddRow("", "", FreshFill, () => { OnFresh(); ShowFresh(fresh); });
-                ShowFresh(fresh);
-            }
             // Who can change End After Stage, then saving, then the menu itself.
             menu.AddSetting("Teammates Can Toggle", Plugin.TeammatesCanToggle);
             menu.AddSetting("Host Lock", Plugin.HostLock);
             menu.AddSetting("Exit Lock", Plugin.ExitLock);
             menu.AddSetting("Autosave", Plugin.Autosave);
             menu.AddSetting("Keep Every Stage", Plugin.KeepEveryStage);
-            // Changing the setting itself replaces the one-run choice, and changes what the row above offers.
+            // Changing the setting itself replaces the one-run choice, Start Fresh Run on the saves screen.
             menu.AddToggle("Auto Resume", () => Plugin.AutoResume.Value, () =>
             {
                 Plugin.AutoResume.Value = !Plugin.AutoResume.Value;
                 Loader.FreshOnce = false;
-                if (fresh) ShowFresh(fresh);
             });
-            // Changes whether Auto Resume acts, so it refreshes the same row. Only shown when it does something.
+            // Changes whether Auto Resume acts. Only shown when it does something.
             if (OtherSaveMod.Installed)
                 menu.AddToggle("Prefer RainCheck", () => Plugin.PreferRainCheck.Value, () =>
                 {
                     Plugin.PreferRainCheck.Value = !Plugin.PreferRainCheck.Value;
                     Loader.FreshOnce = false;
-                    if (fresh) ShowFresh(fresh);
                 });
             menu.AddSetting("Save Items At Stage Start", Plugin.ItemsAtStageStart);
             menu.AddSetting("Pause On Escape", Plugin.PauseOnEscape);
@@ -218,42 +220,14 @@ namespace RainCheck
             menu.AddBack();
         }
 
-        // Tune the colours here: solid fills for the Start Fresh Run row.
-        static readonly Color FreshFill = new Color(0.17f, 0.24f, 0.34f, 1f);       // on offer: dark slate
-        static readonly Color FreshChosenFill = new Color(0.15f, 0.6f, 0.2f, 1f);   // chosen: green
-        static readonly Color FreshIdleFill = new Color(0.22f, 0.22f, 0.25f, 1f);   // nothing to skip: grey
+        // Tune the colour here: the line under a title, amber.
+        static readonly Color TitleLine = new Color(0.85f, 0.5f, 0.05f, 1f);
 
         // What the next run would load without Start Fresh Run: the picked save or Auto Resume's, or null.
-        static SaveFile NextSave()
+        internal static SaveFile NextSave()
         {
             var pgc = PreGameController.instance;
             return Loader.Session ?? (pgc ? Loader.Resumable(GameModeCatalog.GetGameModeName(pgc.gameModeIndex)) : null);
-        }
-
-        static void OnFresh()
-        {
-            if (Loader.FreshOnce) Loader.FreshOnce = false;
-            else if (NextSave() != null) Loader.StartFresh();
-            Plugin.Log.LogInfo("Lobby: Start Fresh Run " + (Loader.FreshOnce ? "chosen" : "not set"));
-        }
-
-        static void ShowFresh(GameObject b)
-        {
-            if (Loader.FreshOnce)
-            {
-                PauseToggle.AddFill(b, FreshChosenFill);
-                SetRow(b, "Fresh Run Selected", "Next run only. Click to undo");
-            }
-            else if (NextSave() != null)
-            {
-                PauseToggle.AddFill(b, FreshFill);
-                SetRow(b, "Start Fresh Run", Loader.AutoResumes ? "Just once. Auto Resume stays on" : "Clears the selected save");
-            }
-            else
-            {
-                PauseToggle.AddFill(b, FreshIdleFill);
-                SetRow(b, "Next Run Starts Fresh", "No save to continue");
-            }
         }
 
         // Hides the menu's own buttons and shows a list in their place, with Back at the end to restore them.
@@ -285,25 +259,8 @@ namespace RainCheck
                 return b;
             }
 
-            // Two lines: the main label at full size, a dimmer detail line under it, on an optional solid fill.
-            public GameObject AddRow(string top, string bottom, Color? fill, Action onClick)
-            {
-                var b = Add("", onClick);
-                MakeTall(b, template);
-                if (fill.HasValue) PauseToggle.AddFill(b, fill.Value);
-                SetRow(b, top, bottom);
-                return b;
-            }
-
             // The list's heading. Plain text over a line, with no box, so it can't be taken for a button.
             public void AddTitle(string top, string bottom, Color line) { shown.Add(MakeTitle(template, top, bottom, line)); }
-
-            public GameObject AddPager(string label, Color fill, Action onClick)
-            {
-                var b = Add(label, onClick);
-                PauseToggle.AddFill(b, fill);
-                return b;
-            }
 
             public void AddToggle(string name, Func<bool> get, Action flip)
             {
@@ -320,16 +277,6 @@ namespace RainCheck
 
             // Back is always added last, so the list is complete and can be centred.
             public void AddBack() { Add("Back", Close); }
-            public void AddBack(string label, Action onClick) { Add(label, onClick); }
-
-            // For moving to another view of the same list: no onClose, since the menu is not really closing.
-            public void CloseQuietly()
-            {
-                foreach (var b in shown) if (b) UnityEngine.Object.DestroyImmediate(b);
-                shown.Clear();
-                foreach (var g in hidden) if (g) g.SetActive(true);
-                hidden.Clear();
-            }
 
             public void Close()
             {
@@ -341,151 +288,6 @@ namespace RainCheck
                 if (onClose != null) onClose();
             }
         }
-
-        // The Load button swaps the menu's own buttons for a list of runs, newest first. Picking a run swaps that for
-        // the run's saves, newest first. Each list has a title saying what it is and what to pick, because runs and
-        // saves are both rows of buttons and colour alone didn't tell them apart.
-        class LoadMenu
-        {
-            // Rows are 1.4 buttons high, so 4 per page plus the page and Back buttons keep the list about as tall
-            // as the old one of 8 single-line saves.
-            const int RunsPerPage = 4;
-            const int SavesPerPage = 4;
-            // Tune the colours here.
-            internal static readonly Color TitleLine = new Color(0.85f, 0.5f, 0.05f, 1f);         // line under a title: amber
-            static readonly Color RunFill = new Color(0.17f, 0.24f, 0.34f, 1f);          // a run: dark slate
-            static readonly Color PagerFill = new Color(0.22f, 0.22f, 0.25f, 1f);        // Newer / Older: grey
-
-            readonly GameObject template;
-            GameObject loadButton;
-
-            public LoadMenu(GameObject template) { this.template = template; }
-
-            public GameObject Add()
-            {
-                loadButton = MakeButton(template, LoadLabel(), () => Open(null, 0, 0));
-                return loadButton;
-            }
-
-            static string LoadLabel()
-            {
-                return Loader.Session == null ? "Load" : "Load: " + Names.StagePlace(Loader.Session);
-            }
-
-            // openRun null: the list of runs at runPage. Otherwise that run's saves at savePage.
-            void Open(string openRun, int runPage, int savePage)
-            {
-                Submenu menu = null;
-                menu = new Submenu(template, () => SetLabel(loadButton, LoadLabel()));
-                // Moving between views closes this list and opens another in the same frame, so nothing flickers.
-                Action<string, int, int> go = (run, rp, sp) => { menu.CloseQuietly(); Open(run, rp, sp); };
-
-                bool multi = !RoR2Application.isInSinglePlayer;
-                List<SaveFile> saves;
-                try { saves = Store.List(multi); }
-                catch (Exception e) { Plugin.Log.LogError("Listing saves failed: " + e); saves = new List<SaveFile>(); }
-                // Newest save first within each run, and runs ordered by their newest save.
-                var runs = saves.GroupBy(f => f.RunId ?? f.Id).Select(g => g.ToList()).ToList();
-
-                if (runs.Count == 0)
-                    menu.AddTitle("Saved Runs", "No " + (multi ? "multiplayer" : "solo") + " saves yet", TitleLine);
-                else if (openRun == null)
-                {
-                    menu.AddTitle("Saved Runs", "Pick a run to see its saves", TitleLine);
-                    int pages = (runs.Count + RunsPerPage - 1) / RunsPerPage;
-                    runPage = Mathf.Clamp(runPage, 0, pages - 1);
-                    if (runPage > 0) menu.AddPager("Newer Runs", PagerFill, () => go(null, runPage - 1, 0));
-                    foreach (var r in runs.Skip(runPage * RunsPerPage).Take(RunsPerPage))
-                    {
-                        var run = r;
-                        AddRun(menu, run, () => go(run[0].RunId ?? run[0].Id, runPage, 0));
-                    }
-                    if (runPage < pages - 1)
-                        menu.AddPager("Older Runs (" + (runs.Count - (runPage + 1) * RunsPerPage) + ")", PagerFill, () => go(null, runPage + 1, 0));
-                }
-                else
-                {
-                    var run = runs.FirstOrDefault(r => (r[0].RunId ?? r[0].Id) == openRun);
-                    if (run == null) { go(null, runPage, 0); return; }     // its saves were archived meanwhile
-                    string who = Names.Who(run[0]);
-                    // The instruction comes first, so a long list of players cuts off names and not it.
-                    menu.AddTitle(Names.RunStarted(run[0].RunId, run[0].SavedAt), "Pick a save to load" + (who.Length > 0 ? Names.Sep + who : ""), TitleLine);
-                    int pages = (run.Count + SavesPerPage - 1) / SavesPerPage;
-                    savePage = Mathf.Clamp(savePage, 0, pages - 1);
-                    if (savePage > 0) menu.AddPager("Newer Saves", PagerFill, () => go(openRun, runPage, savePage - 1));
-                    foreach (var f in run.Skip(savePage * SavesPerPage).Take(SavesPerPage))
-                    {
-                        var save = f;
-                        GameObject b = null;
-                        string top = Names.StagePlace(save) + (Loader.Session != null && Loader.Session.Id == save.Id ? "  (Selected)" : "");
-                        b = menu.AddRow(top, Names.Kind(save) + Names.Sep + Names.Clock(save.Run.Stopwatch) + Names.Sep + Names.When(save.SavedAt),
-                            null, () => Choose(save, b, menu));
-                    }
-                    if (savePage < pages - 1)
-                        menu.AddPager("Older Saves (" + (run.Count - (savePage + 1) * SavesPerPage) + ")", PagerFill, () => go(openRun, runPage, savePage + 1));
-                }
-
-                if (Loader.Session != null)
-                    menu.Add("Clear Selected Save", () => { Loader.Cancel(); Chat.Say("Loading cancelled; " + Loader.NextRunText() + "."); menu.Close(); });
-                if (openRun == null && saves.Count > 0) AddArchive(menu, multi, saves.Count);
-                // One step at a time: from a run's saves back to the runs, and from there back to the menu.
-                if (openRun != null && runs.Count > 0) menu.AddBack("Back To Runs", () => go(null, runPage, 0));
-                else menu.AddBack();
-            }
-
-            // "14 Nov Run · Stage 22" over "Chroma, Player 2 · 9 Saves". Clicking opens the run.
-            static void AddRun(Submenu menu, List<SaveFile> run, Action onClick)
-            {
-                var newest = run[0];
-                string top = Names.RunStarted(newest.RunId, newest.SavedAt) + Names.Sep + Names.Stage(newest);
-                string who = Names.Who(newest);
-                string bottom = (who.Length > 0 ? who + Names.Sep : "") + run.Count + (run.Count == 1 ? " Save" : " Saves");
-                menu.AddRow(top, bottom, RunFill, onClick);
-            }
-
-            // Two presses, so one stray click can't empty the list. The first only changes the label.
-            static void AddArchive(Submenu menu, bool multi, int count)
-            {
-                bool armed = false;
-                GameObject b = null;
-                b = menu.Add("Archive All Saves", () =>
-                {
-                    if (!armed)
-                    {
-                        armed = true;
-                        SetLabel(b, "Archive " + count + (count == 1 ? " Save" : " Saves") + "? Press Again");
-                        return;
-                    }
-                    int moved;
-                    try { moved = Store.ArchiveAll(multi); }
-                    catch (Exception e)
-                    {
-                        Plugin.Log.LogError("Archiving saves failed: " + e);
-                        SetLabel(b, "Archive Failed: See Log");
-                        return;
-                    }
-                    // The picked save is held in memory, so it would still load after its file moved.
-                    if (Loader.Session != null && Loader.Session.Multiplayer == multi) Loader.Cancel();
-                    Chat.Say("Archived " + moved + " " + (multi ? "multiplayer" : "solo") + (moved == 1 ? " save" : " saves") +
-                             " to BepInEx/RainCheck/Archive. The next run starts fresh.");
-                    menu.Close();
-                });
-            }
-
-            static void Choose(SaveFile f, GameObject b, Submenu menu)
-            {
-                try
-                {
-                    Loader.Choose(f);
-                    Chat.Say("Selected " + Names.OneLine(f) + ". Start the run to continue it.");
-                    menu.Close();
-                }
-                catch (UserError e) { Chat.Say(e.Message); SetRow(b, "Can't Load: See Chat", null); }
-            }
-        }
-
-        // "Stage 22, Wetland Aspect" for the lobby strip.
-        internal static string StagePlace(SaveFile f) { return Names.StagePlace(f); }
 
         // Added at the end of the menu's list; Place moves it.
         static GameObject MakeButton(GameObject template, string label, Action onClick)

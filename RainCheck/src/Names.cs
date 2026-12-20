@@ -1,4 +1,4 @@
-// How saves and runs are named everywhere they are shown: the Load list, the lobby strip, chat and the console.
+// How saves and runs are named everywhere they are shown: the saves screen, the lobby strip, chat and the console.
 using System;
 using System.Globalization;
 using System.Linq;
@@ -38,8 +38,8 @@ namespace RainCheck
 
         public static string When(DateTime at) { return at.ToString("d MMM HH:mm", CultureInfo.InvariantCulture); }
 
-        // "Autosave" or "Save", for the second line of a save in the Load list.
-        public static string Kind(SaveFile f) { return f.IsAutosave ? "Autosave" : "Save"; }
+        // For a save on the saves screen.
+        public static string Kind(SaveFile f) { return f.IsAutosave ? "Autosave" : "Manual Save"; }
 
         // One line for chat and the console: "Stage 22, Wetland Aspect, 2:41:00, 9 Dec 18:20", "Autosave: " first for an autosave.
         public static string OneLine(SaveFile f)
@@ -47,26 +47,36 @@ namespace RainCheck
             return (f.IsAutosave ? "Autosave: " : "") + StagePlace(f) + ", " + Clock(f.Run.Stopwatch) + ", " + When(f.SavedAt);
         }
 
-        // When the run started, read from its id ("20261114-221547-29d617"): "14 Nov Run". The newest save's date
-        // stands in for an id in another form.
-        public static string RunStarted(string runId, DateTime fallback)
+        // How long ago a save was made, in days: what a player remembers, where a date alone has to be worked out.
+        public static string Ago(DateTime at)
         {
-            DateTime started;
-            if (runId != null && runId.Length >= 15 &&
-                DateTime.TryParseExact(runId.Substring(0, 15), "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out started))
-                return started.ToString("d MMM", CultureInfo.InvariantCulture) + " Run";
-            return fallback.ToString("d MMM", CultureInfo.InvariantCulture) + " Run";
+            int days = (DateTime.Now.Date - at.Date).Days;
+            return days <= 0 ? "Today" : days == 1 ? "Yesterday" : days + " Days Ago";
         }
 
-        // Who played: player names in multiplayer, the survivor in solo.
-        public static string Who(SaveFile f)
+        // "Yesterday, 23:23" or "Wed 16 Dec, 22:10", with the year in place of the time once it is another one.
+        public static string Played(DateTime at)
         {
-            if (f.Multiplayer) return string.Join(", ", f.Players.Select(p => p.Name).ToArray());
-            var p0 = f.Players.FirstOrDefault();
-            if (p0 == null) return "";
-            var prefab = BodyCatalog.FindBodyPrefab(p0.Body);
+            if ((DateTime.Now.Date - at.Date).Days <= 1) return Ago(at) + at.ToString(", HH:mm", CultureInfo.InvariantCulture);
+            return at.ToString(at.Year == DateTime.Now.Year ? "ddd d MMM, HH:mm" : "ddd d MMM yyyy", CultureInfo.InvariantCulture);
+        }
+
+        // The survivor's own name, or the game's internal one when its mod is gone.
+        public static string Survivor(string bodyName)
+        {
+            var prefab = BodyCatalog.FindBodyPrefab(bodyName);
             var body = prefab ? prefab.GetComponent<CharacterBody>() : null;
-            return body ? Language.GetString(body.baseNameToken) : p0.Body;
+            return body ? Language.GetString(body.baseNameToken) : bodyName;
+        }
+
+        // "162.7M", since a long run's damage has too many digits to compare.
+        public static string Number(ulong n)
+        {
+            string[] units = { "", "K", "M", "B", "T" };
+            double v = n;
+            int unit = 0;
+            while (v >= 999.95 && unit < units.Length - 1) { v /= 1000; unit++; }
+            return v.ToString(unit == 0 ? "0" : "0.0", CultureInfo.InvariantCulture) + units[unit];
         }
     }
 }
