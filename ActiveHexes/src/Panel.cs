@@ -1,7 +1,8 @@
-// The Hexes on screen: a small bar of icons during play, which opens into the full list while the scoreboard (Tab) is up.
-// A child of the HUD's money box, so it has the box's left edge, width and tilt, and hides when the HUD does. It sits lower
-// than the box, under the ally cards.
-// Both shapes are the same objects. Each icon, heading and the background knows its place in the bar and in the list,
+// The Hexes on screen: a row of icons under the health bar during play, which opens into the full list under the scoreboard
+// while that (Tab) is up.
+// The HUD's corners are tilted into the screen and the scoreboard is flat, so the panel belongs to neither. It is a child of
+// the part of the HUD that holds both, and takes its place and tilt from whichever it is at.
+// Both shapes are the same objects. Each icon, heading and background knows its place in the row and in the list,
 // and `progress` slides them between the two.
 using System.Collections.Generic;
 using System.Linq;
@@ -24,10 +25,11 @@ namespace ActiveHexes
         const string WhoColour = "#FFC857";
         const string EffectColour = "#DCDCE6";
 
-        const float Pad = 8f, HeadingHeight = 22f, Icon = 32f, RowGap = 6f, Gap = 10f;
-        const float BarIcon = 36f, BarCell = 40f, BarEdge = 5f;   // the bar: icon size, room per icon, coloured left edge
-        const int BarSlots = 7;         // icons that fill the money box's width; there are 7 Hexes of each kind
-        const float ListScale = 0.8f;   // the list's text size. Smaller fits more on a line and makes the list shorter
+        const float Pad = 8f, HeadingHeight = 24f, Icon = 34f, RowGap = 6f, ColumnGap = 8f;
+        const float BarIcon = 29f, BarCell = 32f, BarEdge = 4f, BarGap = 8f;   // the row: icon size, room per icon, coloured left edge, space between the two kinds
+        const float BarFull = 2f * (BarEdge + 7f * BarCell) + BarGap;          // both kinds with all 7 Hexes, which fills the health bar's width
+        const float ListFull = 1000f;   // the scoreboard's width in the list's own units. More makes the text smaller
+        const float UnderHealth = 8f, UnderBoard = 10f;   // space left under the health bar and the scoreboard
         const float MorphSeconds = 0.18f;
         const float MinShrink = 0.5f;
         const float RefreshSeconds = 0.25f;
@@ -36,11 +38,13 @@ namespace ActiveHexes
         static GameObject root;
         static TMP_FontAsset font;
         static string shown;
-        static float nextRefresh, progress;   // progress: 0 is the bar, 1 is the list
+        static float nextRefresh, progress;   // progress: 0 is the row, 1 is the list
         static Vector2 barSize, listSize;
-        static Transform space;         // the money box's part of the HUD
-        static Rect box;                // the money box, in that space
-        static float listWidth;             // the list's, before scaling
+        static Transform space;         // the part of the HUD that holds the health bar and the scoreboard
+        static Vector3 boardAt;         // where the list goes, in that space. Kept for the slide back, when the scoreboard is already gone
+        static Quaternion boardTurn;
+        static float boardWidth;        // 0 until the scoreboard has been seen
+        static readonly Vector3[] corners = new Vector3[4];
         static CanvasGroup listText, barText;
         static readonly List<Piece> pieces = new List<Piece>();
         static bool layoutLogged;
@@ -71,29 +75,39 @@ namespace ActiveHexes
         public static void Update()
         {
             var hud = HUD.readOnlyInstanceList.Count > 0 ? HUD.readOnlyInstanceList[0] : null;
-            if (!Run.instance || !hud || !hud.allyCardManager || !Plugin.ShowPanel.Value) { Destroy(); progress = 0f; return; }
+            if (!Run.instance || !hud || !hud.healthBar || !hud.scoreboardPanel || !Plugin.ShowPanel.Value) { Destroy(); progress = 0f; return; }
 
-            float target = hud.scoreboardPanel && hud.scoreboardPanel.activeInHierarchy ? 1f : 0f;
+            if (Time.unscaledTime >= nextRefresh)
+            {
+                nextRefresh = Time.unscaledTime + RefreshSeconds;
+                Refresh(hud, Hexes.Read());
+            }
+            Animate(hud);
+        }
+
+        static void Refresh(HUD hud, List<Row> rows)
+        {
+            if (rows.Count == 0) { Destroy(); return; }
+            string key = Key(rows);
+            if (root && hud == builtFor && key == shown) return;
+            Destroy();
+            var holder = Common(hud.healthBar.transform, hud.scoreboardPanel.transform);
+            if (holder != space) { space = holder; boardWidth = 0f; }
+            Build(hud, rows);
+            builtFor = hud;
+            shown = key;
+            Morph();
+        }
+
+        // Every frame, because the HUD's parts move and the scoreboard grows with the number of players.
+        static void Animate(HUD hud)
+        {
+            if (!root || hud != builtFor) return;
+            float target = hud.scoreboardPanel.activeInHierarchy && FindBoard(hud) ? 1f : 0f;
             if (progress != target)
             {
                 // Unscaled, so it still moves while the game is paused.
                 progress = Mathf.MoveTowards(progress, target, Time.unscaledDeltaTime / MorphSeconds);
-                if (root && hud == builtFor) { Morph(); Place(hud); }
-            }
-
-            if (Time.unscaledTime < nextRefresh) return;
-            nextRefresh = Time.unscaledTime + RefreshSeconds;
-            var rows = Hexes.Read();
-            if (rows.Count == 0) { Destroy(); return; }
-
-            FindBox(hud);
-            string key = Key(rows) + space.GetInstanceID() + "|" + Mathf.RoundToInt(box.width);
-            if (!root || hud != builtFor || key != shown)
-            {
-                Destroy();
-                Build(hud, rows);
-                builtFor = hud;
-                shown = key;
                 Morph();
             }
             Place(hud);
@@ -102,7 +116,7 @@ namespace ActiveHexes
         // Everything that changes what is drawn, so the list is rebuilt only when something did.
         static string Key(List<Row> rows)
         {
-            var sb = new StringBuilder(Plugin.ShowEffects.Value ? "1" : "0");
+            var sb = new StringBuilder(Plugin.ShowEffects.Value ? "1" : "0").Append(Plugin.PanelSize.Value);
             foreach (var r in rows)
                 sb.Append('|').Append(r.Def.name).Append(r.Stacks).Append(r.Who).Append(r.InBar ? 1 : 0).Append(r.Effect).Append(IconFor(r.Def) ? 1 : 0);
             return sb.ToString();
@@ -115,69 +129,69 @@ namespace ActiveHexes
                 var any = hud.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.font);
                 font = any ? any.font : HGTextMeshProUGUI.defaultLanguageFont;
             }
-            root = new GameObject("ActiveHexesPanel", typeof(RectTransform), typeof(LayoutElement), typeof(Image));
+            root = new GameObject("ActiveHexesPanel", typeof(RectTransform), typeof(LayoutElement));
             root.transform.SetParent(space, false);
-            root.layer = hud.allyCardManager.gameObject.layer;
-            root.GetComponent<LayoutElement>().ignoreLayout = true;   // in case the HUD lays out this column itself
-            var back = root.GetComponent<Image>();
-            back.color = BackColour;
-            back.raycastTarget = false;
+            root.layer = hud.healthBar.gameObject.layer;
+            root.GetComponent<LayoutElement>().ignoreLayout = true;   // in case the HUD lays out this part itself
+            var rt = (RectTransform)root.transform;
+            rt.pivot = new Vector2(0f, 1f);
 
-            listWidth = box.width / ListScale;
             listText = Layer("ListText");
             barText = Layer("BarText");
 
-            var global = rows.Where(r => r.Everyone).ToList();
-            var personal = rows.Where(r => !r.Everyone).ToList();
-            barSize = Vector2.zero;
-            float y = 0f;
-            y = Section(global, "Global Effects", GlobalColour, y);
-            y = Section(personal, "Personal Effects", PersonalColour, y);
-            listSize = new Vector2(listWidth, y);
-            ((RectTransform)root.transform).pivot = new Vector2(0f, 1f);
+            barSize = listSize = Vector2.zero;
+            Section(rows.Where(r => r.Everyone).ToList(), "Global Effects", GlobalColour);
+            Section(rows.Where(r => !r.Everyone).ToList(), "Personal Effects", PersonalColour);
         }
 
-        // One kind of effect: a row of the bar, and a heading with its rows in the list. Returns the list's new height.
-        static float Section(List<Row> rows, string title, Color colour, float y)
+        // One kind of effect: a stretch of the row, and half the list's width with a heading over its Hexes.
+        static void Section(List<Row> rows, string title, Color colour)
         {
-            if (rows.Count == 0) return y;
-            float barTop = barSize.y;
+            if (rows.Count == 0) return;
+            // The list is always as wide as the scoreboard, so a bigger Panel Size means bigger text on shorter lines.
+            float width = (ListFull / Plugin.PanelSize.Value - ColumnGap) / 2f;
+            float x = listSize.x > 0f ? listSize.x + ColumnGap : 0f, y = HeadingHeight + RowGap;
+            float barLeft = barSize.x > 0f ? barSize.x + BarGap : 0f;
             bool inBar = rows.Any(r => r.InBar);
 
-            var edge = Image("Heading", colour);
+            var back = new Piece { Rect = Image("Back", BackColour).rectTransform, BarAt = new Vector2(barLeft, 0f), ListAt = new Vector2(x, 0f) };
+            pieces.Add(back);
             pieces.Add(new Piece
             {
-                Rect = edge.rectTransform,
-                BarAt = new Vector2(0f, barTop), BarSize = inBar ? new Vector2(BarEdge, BarCell) : Vector2.zero,
-                ListAt = new Vector2(0f, y), ListSize = new Vector2(listWidth, HeadingHeight)
+                Rect = Image("Heading", colour).rectTransform,
+                BarAt = new Vector2(barLeft, 0f), BarSize = inBar ? new Vector2(BarEdge, BarCell) : Vector2.zero,
+                ListAt = new Vector2(x, 0f), ListSize = new Vector2(width, HeadingHeight)
             });
-            var heading = Text(listText.transform, Pad, y, listWidth - Pad * 2f, HeadingHeight, 14f);
+            var heading = Text(listText.transform, x + Pad, 0f, width - Pad * 2f, HeadingHeight, 15f);
             heading.alignment = TextAlignmentOptions.MidlineLeft;
             heading.text = "<b>" + title + "</b>";
-            y += HeadingHeight + RowGap;
 
-            // The bar has one icon per Hex. In the list a Hex can have a row per holder, and they all slide out of that icon.
+            // The row has one icon per Hex. In the list a Hex can have a row per holder, and they all slide out of that icon.
             var slots = new Dictionary<ItemDef, Vector2>();
             foreach (var row in rows.Where(r => r.InBar))
             {
                 if (slots.ContainsKey(row.Def)) continue;
                 float inset = (BarCell - BarIcon) / 2f;
-                var slot = new Vector2(BarEdge + inset + slots.Count * BarCell, barTop + inset);
+                var slot = new Vector2(barLeft + BarEdge + inset + slots.Count * BarCell, inset);
                 slots[row.Def] = slot;
                 int stacks = rows.Where(r => r.InBar && r.Def == row.Def).Sum(r => r.Stacks);
                 if (stacks < 2) continue;
-                var count = Text(barText.transform, slot.x, slot.y - 2f, BarIcon + 2f, 16f, 15f);
+                var count = Text(barText.transform, slot.x, slot.y - 3f, BarIcon + 2f, 16f, 14f);
                 count.alignment = TextAlignmentOptions.TopRight;
                 count.enableWordWrapping = false;
                 count.text = "<b>x" + stacks + "</b>";
             }
-            if (inBar) barSize = new Vector2(Mathf.Max(barSize.x, BarEdge + slots.Count * BarCell + 2f), barTop + BarCell);
+            if (inBar)
+            {
+                back.BarSize = new Vector2(BarEdge + slots.Count * BarCell, BarCell);
+                barSize = new Vector2(barLeft + back.BarSize.x, BarCell);
+            }
 
             var placed = new HashSet<ItemDef>();
             foreach (var row in rows)
             {
-                float left = Pad + Icon + Pad, textWidth = listWidth - left - Pad;
-                var text = Text(listText.transform, left, y, textWidth, 0f, 14f);
+                float left = Pad + Icon + Pad, textWidth = width - left - Pad;
+                var text = Text(listText.transform, x + left, y, textWidth, 0f, 15f);
                 text.enableWordWrapping = true;
                 text.alignment = TextAlignmentOptions.TopLeft;
                 text.text = "<b>" + Language.GetString(row.Def.nameToken) + "</b>" + (row.Stacks > 1 ? " x" + row.Stacks : "") +
@@ -194,25 +208,26 @@ namespace ActiveHexes
                     image.preserveAspect = true;
                     Vector2 slot;
                     bool hasSlot = slots.TryGetValue(row.Def, out slot);
-                    var at = new Vector2(Pad, y);
+                    var at = new Vector2(x + Pad, y);
                     pieces.Add(new Piece
                     {
                         Rect = image.rectTransform,
-                        BarAt = hasSlot ? slot : at, BarSize = new Vector2(BarIcon, BarIcon),
+                        // An icon that is only in the list grows out of the corner its section opens from.
+                        BarAt = hasSlot ? slot : back.BarAt, BarSize = hasSlot ? new Vector2(BarIcon, BarIcon) : Vector2.zero,
                         ListAt = at, ListSize = new Vector2(Icon, Icon),
                         FadeIn = hasSlot && placed.Add(row.Def) ? null : image
                     });
                 }
                 y += Mathf.Max(Icon, textHeight) + RowGap;
             }
-            return y;
+            back.ListSize = new Vector2(width, y);
+            listSize = new Vector2(x + width, Mathf.Max(listSize.y, y));
         }
 
-        // Puts everything where `progress` says, between the bar and the list.
+        // Puts everything where `progress` says, between the row and the list.
         static void Morph()
         {
             float t = Mathf.SmoothStep(0f, 1f, progress);
-            ((RectTransform)root.transform).sizeDelta = Vector2.Lerp(barSize, listSize, t);
             foreach (var p in pieces)
             {
                 var at = Vector2.Lerp(p.BarAt, p.ListAt, t);
@@ -220,7 +235,7 @@ namespace ActiveHexes
                 p.Rect.sizeDelta = Vector2.Lerp(p.BarSize, p.ListSize, t);
                 if (p.FadeIn) p.FadeIn.color = new Color(1f, 1f, 1f, t);
             }
-            // The list's text waits until the background has nearly opened, so it doesn't spill over the edge.
+            // The list's text waits until the backgrounds have nearly opened, so it doesn't spill over their edges.
             listText.alpha = Mathf.Clamp01((t - 0.6f) / 0.4f);
             barText.alpha = Mathf.Clamp01(1f - t * 2.5f);
         }
@@ -266,91 +281,88 @@ namespace ActiveHexes
             return text;
         }
 
-        // The money box is whichever part of the HUD holds the money but not the ally cards, so this doesn't depend on the
-        // names the game gives its parts. Its edges come from its pictures, since its own size may not match what is drawn.
-        static void FindBox(HUD hud)
+        // The nearest part of the HUD that both are in.
+        static Transform Common(Transform a, Transform b)
         {
-            var cards = (RectTransform)hud.allyCardManager.transform;
-            var part = hud.moneyText ? hud.moneyText.transform : null;
-            while (part && part.parent && !cards.IsChildOf(part.parent)) part = part.parent;
-            if (part && part.parent && part.gameObject.activeInHierarchy)
-            {
-                float left = float.MaxValue, right = float.MinValue;
-                foreach (var image in part.GetComponentsInChildren<Image>())
-                {
-                    if (!image.enabled || image.color.a < 0.01f || root && image.transform.IsChildOf(root.transform)) continue;
-                    Rect r = Bounds(image.rectTransform, part);
-                    left = Mathf.Min(left, r.xMin);
-                    right = Mathf.Max(right, r.xMax);
-                }
-                if (right - left > 100f && right - left < 500f)
-                {
-                    space = part;
-                    box = Rect.MinMaxRect(left, 0f, right, 0f);
-                    return;
-                }
-            }
-            // Not found, or not laid out yet: the ally column, which is about as wide.
-            space = cards.parent;
-            Rect column = Bounds(cards, space);
-            box = Rect.MinMaxRect(column.xMin, 0f, column.xMin + (column.width > 100f ? column.width : 207f), 0f);
+            while (a.parent && !b.IsChildOf(a)) a = a.parent;
+            return a;
         }
 
-        // Under the last ally card. When the cards leave too little room (many drones), right of them instead, and only
-        // then smaller than asked. Measured from the cards each time, since they come and go during a run.
+        // Where the scoreboard ends: its lowest row, or what the game shows under the rows. Measured from the rows because its
+        // own size leaves room for more than is drawn.
+        // False while it has no rows laid out, which is so for a moment after it first opens.
+        static bool FindBoard(HUD hud)
+        {
+            var board = hud.scoreboardPanel.GetComponentInChildren<ScoreboardController>();
+            if (!board || !board.container) return false;
+            float left = float.MaxValue, right = float.MinValue, bottom = float.MaxValue;
+            for (int i = 0; i < board.container.childCount; i++)
+            {
+                var strip = board.container.GetChild(i) as RectTransform;
+                if (!strip || !strip.gameObject.activeInHierarchy) continue;
+                strip.GetWorldCorners(corners);
+                Vector3 low = board.container.InverseTransformPoint(corners[0]), high = board.container.InverseTransformPoint(corners[2]);
+                left = Mathf.Min(left, low.x);
+                right = Mathf.Max(right, high.x);
+                bottom = Mathf.Min(bottom, low.y);
+            }
+            if (right - left < 100f) return false;
+            // Clicking an item opens its description under the rows, and the game can list suppressed items there too.
+            // Measured from what is inside each part, because the space for a description is kept while there is none.
+            foreach (Transform part in board.container.parent)
+            {
+                if (part == board.container || !part.gameObject.activeInHierarchy) continue;
+                foreach (Transform inside in part)
+                    if (inside.gameObject.activeSelf) bottom = Mathf.Min(bottom, Low(inside, board.container));
+            }
+            boardAt = space.InverseTransformPoint(board.container.TransformPoint(left, bottom - UnderBoard, 0f));
+            boardWidth = (space.InverseTransformPoint(board.container.TransformPoint(right, bottom - UnderBoard, 0f)) - boardAt).magnitude;
+            boardTurn = Quaternion.Inverse(space.rotation) * board.container.rotation;
+            return true;
+        }
+
+        // The bottom edge of a part of the HUD, in another part's local space.
+        static float Low(Transform part, Transform within)
+        {
+            var rt = part as RectTransform;
+            if (!rt) return float.MaxValue;
+            rt.GetWorldCorners(corners);
+            return within.InverseTransformPoint(corners[0]).y;
+        }
+
+        // Under the health bar with its tilt, under the scoreboard without, and in between while it slides.
         static void Place(HUD hud)
         {
-            var cards = (RectTransform)hud.allyCardManager.transform;
-            Rect area = Bounds(cards, space);
-            float bottom = area.yMax, right = area.xMin;
-            int count = 0;
-            for (int i = 0; i < cards.childCount; i++)
+            var health = (RectTransform)hud.healthBar.transform;
+            health.GetWorldCorners(corners);   // bottom left, top left, top right, bottom right
+            Vector3 at = space.InverseTransformPoint(corners[0]), top = space.InverseTransformPoint(corners[1]);
+            Vector3 across = space.InverseTransformPoint(corners[3]) - at, up = (top - at).normalized;
+            // The top of the level row, which is about as tall as the bar, at the end the tilt raises.
+            float ceiling = Mathf.Max(top.y, space.InverseTransformPoint(corners[2]).y) + (top - at).magnitude;
+            if (across.magnitude < 10f) return;   // not laid out yet
+
+            // Hexes from other mods can make the row longer than the health bar, so it shrinks to fit.
+            float scale = across.magnitude / Mathf.Max(BarFull, barSize.x) * Plugin.PanelSize.Value;
+            at += across.normalized * Plugin.MoveRight.Value - up * (UnderHealth + Plugin.MoveDown.Value);
+            var turn = Quaternion.Inverse(space.rotation) * health.rotation;
+
+            if (boardWidth > 0f)
             {
-                var card = cards.GetChild(i) as RectTransform;
-                if (!card || !card.gameObject.activeInHierarchy) continue;
-                Rect r = Bounds(card, space);
-                bottom = Mathf.Min(bottom, r.yMin);
-                right = Mathf.Max(right, r.xMax);
-                count++;
+                // A long list may reach down to the level row, and gets smaller past that.
+                float t = Mathf.SmoothStep(0f, 1f, progress), listScale = boardWidth / ListFull * Plugin.PanelSize.Value;
+                listScale *= Mathf.Clamp((boardAt.y - ceiling) / (listSize.y * listScale), MinShrink, 1f);
+                at = Vector3.Lerp(at, boardAt, t);
+                turn = Quaternion.Slerp(turn, boardTurn, t);
+                scale = Mathf.Lerp(scale, listScale, t);
             }
-            float full = area.height < 100f ? 500f : area.height;   // the column has no height of its own
-            float gap = count > 0 ? Gap : 0f;
-            float below = full - (area.yMax - bottom) - gap;
-            var under = new Vector2(box.xMin, bottom - gap);
-            var beside = new Vector2(right + Gap, area.yMax);
-
-            // The HUD is empty for a while under the ally column, so a long list may run past its end a little.
-            float spare = full * 0.15f;
-            Vector3 bar = Fit(barSize.y, box.width / (BarEdge + BarSlots * BarCell + 2f), count > 0, under, below, beside, full);
-            Vector3 list = Fit(listSize.y, ListScale, count > 0, under, below + spare, beside, full + spare);
-            Vector3 at = Vector3.Lerp(bar, list, Mathf.SmoothStep(0f, 1f, progress));   // z carries the scale
-
             var rt = (RectTransform)root.transform;
-            rt.localScale = new Vector3(at.z, at.z, 1f);
-            rt.localPosition = new Vector3(at.x + Plugin.MoveRight.Value, at.y - Plugin.MoveDown.Value, 0f);
+            rt.localPosition = at;
+            rt.localRotation = turn;
+            rt.localScale = new Vector3(scale, scale, scale);
 
             if (layoutLogged) return;
             layoutLogged = true;
-            Plugin.Log.LogInfo("Panel placed in " + space.name + ": box " + box.xMin + " to " + box.xMax + ", ally column " + area + ", " + count + " cards, bar " +
-                               barSize + " at " + bar + ", list " + listSize + " at " + list + " (x, y, scale)");
-        }
-
-        static Vector3 Fit(float height, float scale, bool cards, Vector2 under, float below, Vector2 beside, float full)
-        {
-            float size = Plugin.PanelSize.Value * scale;
-            if (height <= 0f) return new Vector3(under.x, under.y, size);   // nothing in the bar
-            bool moved = cards && height * size > below;
-            var at = moved ? beside : under;
-            return new Vector3(at.x, at.y, size * Mathf.Clamp((moved ? full : below) / (height * size), MinShrink, 1f));
-        }
-
-        // A rect's corners in another transform's local space.
-        static Rect Bounds(RectTransform rt, Transform space)
-        {
-            var corners = new Vector3[4];
-            rt.GetWorldCorners(corners);
-            Vector3 a = space.InverseTransformPoint(corners[0]), b = space.InverseTransformPoint(corners[2]);
-            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+            Plugin.Log.LogInfo("Panel placed in " + space.name + " at " + at + ", turned " + turn.eulerAngles + ", scale " + scale + ", under a health bar " + across.magnitude + " wide.");
         }
 
         // Newer items carry only an address for their icon, so it is loaded once and the list redraws when it arrives.

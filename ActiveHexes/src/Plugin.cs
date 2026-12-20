@@ -1,4 +1,4 @@
-// ActiveHexes: shows every Hex in play on the left of the HUD, whoever holds it. Icons during play; Tab opens the full
+// ActiveHexes: shows every Hex in play, whoever holds it. Icons under the health bar during play; Tab opens the full
 // list with what each one is doing right now.
 // Reads only what the game already sends every player, so it works in anyone's lobby. Client-side only.
 // Written in C# 5 (built with the .NET Framework csc.exe).
@@ -16,7 +16,7 @@ namespace ActiveHexes
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.activehexes";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> ShowPanel, ShowEffects, ShowPersonal, ShowOthersOwn;
@@ -28,21 +28,23 @@ namespace ActiveHexes
         void Awake()
         {
             Log = Logger;
-            ShowPanel = Config.Bind("Panel", "Show Panel", true, "Show the Hex icons during a run, and the full list while the scoreboard (Tab) is open. Panel Key switches this.");
-            PanelKey = Config.Bind("Panel", "Panel Key", new KeyboardShortcut(KeyCode.F8), "Shows or hides the Hexes during a run.");
+            ShowPanel = Config.Bind("Panel", "Show Panel", true, "Show the Hex icons during a run, and the full list while the scoreboard (Tab) is open.");
+            // Was "Panel Key", on F8. A new name, because BepInEx would keep the F8 saved by 1.0.0.
+            PanelKey = Config.Bind("Panel", "Toggle Key", new KeyboardShortcut(KeyCode.None),
+                "Switches Show Panel during a run. Not set by default, so it can't be pressed by accident.");
             ShowEffects = Config.Bind("Panel", "Show Effects", true,
-                "In the full list, show what each Hex does under its name. Off leaves only names and holders, which makes the list about half as tall.");
+                "In the full list, show what each Hex does under its name. Off leaves only names and holders, for a shorter list.");
             ShowPersonal = Config.Bind("Panel", "Show Personal Effects", true,
-                "Show Hexes that only hurt their holder, such as reduced health: the second row of icons and the Personal Effects list. " +
+                "Show Hexes that only hurt their holder, such as reduced health: the purple icons and the Personal Effects list. " +
                 "Off leaves only the global effects, which reach everyone.");
             ShowOthersOwn = Config.Bind("Panel", "Show Hexes On Other Players", true,
                 "In the full list, also show other players' personal effects. They never get an icon during play. Needs Show Personal Effects.");
             PanelSize = Config.Bind("Layout", "Panel Size", 1f,
-                new ConfigDescription("Size of the icons and the list. 1 makes them as wide as the money box above. A long list shrinks below this to fit the screen.",
+                new ConfigDescription("Size of the icons and of the text in the list. At 1, all 14 Hexes fit the health bar's width. A long list shrinks below this to fit the screen.",
                     new AcceptableValueRange<float>(0.5f, 2f)));
-            MoveRight = Config.Bind("Layout", "Move Right", 0f, new ConfigDescription("Moves the icons and the list right, in HUD units. Negative moves it left.",
+            MoveRight = Config.Bind("Layout", "Move Right", 0f, new ConfigDescription("Moves the icons right, in HUD units. Negative moves them left. The list stays under the scoreboard.",
                 new AcceptableValueRange<float>(-500f, 1500f)));
-            MoveDown = Config.Bind("Layout", "Move Down", 0f, new ConfigDescription("Moves the icons and the list down, in HUD units. Negative moves it up.",
+            MoveDown = Config.Bind("Layout", "Move Down", 0f, new ConfigDescription("Moves the icons down, in HUD units. Negative moves them up. The list stays under the scoreboard.",
                 new AcceptableValueRange<float>(-800f, 800f)));
             SettingsPage.Add(this, Config, Log, "Every player's active Hexes, and what each is doing to the run.");
             Log.LogInfo("ActiveHexes loaded.");

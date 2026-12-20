@@ -16,6 +16,10 @@ check *mods:
 release mod: (check mod) (build mod)
     explorer.exe "$(cygpath -w '{{mod}}/build')" || true
 
+# Upload a mod's new version to Thunderstore: just publish RainCheck, or add -DryRun to only check it
+publish mod *args:
+    pwsh -NoProfile -File scripts/publish.ps1 {{mod}} {{args}}
+
 # Start the game with BepInExPack and one mod at a time, to prove each loads alone
 clean-test *args:
     pwsh -NoProfile -File scripts/clean-test.ps1 {{args}}

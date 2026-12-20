@@ -36,9 +36,11 @@ The result is `<Mod>/build/Chroma-<Mod>.zip`: the Thunderstore package, also imp
 ## Releasing
 
 1. Raise the version in `manifest.json` and `src/Plugin.cs`, and add it to the top of `CHANGELOG.md`. r2modman reads the first, BepInEx logs the second, and **an uploaded version can never be changed**, so a mismatch is there for good.
-2. `just release RainCheck` checks the package, builds it and opens its folder.
-3. Upload the zip at thunderstore.io for Risk of Rain 2, with the **AI Generated** category. Mods made with AI tools may be removed without it.
+2. Commit and push, so GitHub has what players get.
+3. `just publish RainCheck` checks the package, builds it, shows the changelog entry and uploads it once you answer `y`. Add `-DryRun` to stop before the upload. The first time, it asks for a Thunderstore service account token, which Windows encrypts into `~/.thunderstore-token`, outside the repo.
 4. Once it is live, put the new version in `ChromaPack/manifest.json`, then release `ChromaPack` the same way. The pack goes last because Thunderstore rejects one that lists a version it doesn't have.
+
+A mod's first version is uploaded on the website instead, which is where its categories are chosen. `just release RainCheck` builds it and opens the folder with the zip. It needs the **AI Generated** category, because mods made with AI tools may be removed without it.
 
 ## How It Was Made
 
