@@ -1,12 +1,10 @@
-// FreeMouse: stops the game locking the mouse to its window while it loads and in menus. Aiming in a run still locks it.
+// FreeMouse: stops the game taking the mouse after launch until the player clicks into its window. From then on the game locks it as normal.
 // Written in C# 5 (built with the .NET Framework csc.exe).
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx;
-using BepInEx.Configuration;
 using BepInEx.Logging;
-using ChromaShared;
 using HarmonyLib;
 using RoR2;
 using RoR2.UI.MainMenu;
@@ -14,7 +12,6 @@ using UnityEngine;
 
 namespace FreeMouse
 {
-    [BepInDependency(SettingsPage.Guid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInPlugin(Guid, "FreeMouse", Version)]
     public class Plugin : BaseUnityPlugin
     {
@@ -22,18 +19,10 @@ namespace FreeMouse
         public const string Version = "1.0.0";
 
         internal static ManualLogSource Log;
-        internal static ConfigEntry<bool> WhileLoading;
-        internal static ConfigEntry<bool> InMenus;
 
         void Awake()
         {
             Log = Logger;
-            WhileLoading = Config.Bind("General", "Free Mouse While Loading", true,
-                "On leaves the mouse free to move while the game starts up and loads outside a run. Off lets the game hide it and hold it in the middle of the window.");
-            InMenus = Config.Bind("General", "Free Mouse In Menus", true,
-                "On lets the mouse leave the window in any menu, including menus opened during a run, so it can slip onto another monitor. Off keeps it inside the window.");
-            SettingsPage.Add(this, Config, Log, "Stops the game locking the mouse while it loads and in menus.");
-
             var harmony = new Harmony(Guid);
             try
             {
@@ -81,25 +70,37 @@ namespace FreeMouse
         // player switches to another window. A value it never wants makes it call every frame.
         static CursorLockMode CurrentLock() { return (CursorLockMode)(-1); }
 
-        // The game asks for Confined when a menu is open and Locked when none is, which includes the whole of startup. Only a run
-        // has anything to aim at, so outside one Locked means loading. RoR2Application.loadFinished is no use for this: it turns
-        // true about six seconds before the main menu appears.
+        // The game asks for Confined when a menu is open and Locked when none is, which includes the whole of startup.
         static void SetLock(CursorLockMode wanted)
         {
-            var mode = wanted;
-            if (!Application.isFocused) mode = CursorLockMode.None;
-            else if (wanted == CursorLockMode.Confined && InMenus.Value) mode = CursorLockMode.None;
-            else if (wanted == CursorLockMode.Locked && WhileLoading.Value && !Run.instance) mode = CursorLockMode.None;
+            var mode = ClickedIn() && Application.isFocused ? wanted : CursorLockMode.None;
             if (Cursor.lockState != mode) Cursor.lockState = mode;
         }
 
-        // The game draws its own pointer in menus, and none for a controller, so the Windows one shows only until the first menu.
+        // The game draws its own pointer in menus, so before the click the Windows one shows only until the first menu.
         static void SetVisible(bool wanted)
         {
             if (!menuReached && MainMenuController.instance) menuReached = true;
-            Cursor.visible = wanted || !Application.isFocused || (!menuReached && WhileLoading.Value);
+            Cursor.visible = wanted || !Application.isFocused || (!ClickedIn() && !menuReached);
         }
 
+        // Being in front isn't enough, because the game's window puts itself there when it opens. A click on another monitor can
+        // reach the game before it loses focus, so the pointer has to be over the window too. A run counts as a click, since
+        // aiming needs the lock and a controller can start one without the mouse.
+        static bool ClickedIn()
+        {
+            if (clickedIn) return true;
+            if (Run.instance) clickedIn = true;
+            else if (Application.isFocused && (Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2)))
+            {
+                var p = Input.mousePosition;
+                clickedIn = p.x >= 0f && p.y >= 0f && p.x < Screen.width && p.y < Screen.height;
+            }
+            if (clickedIn) Log.LogInfo("The game has the mouse from here on.");
+            return clickedIn;
+        }
+
+        static bool clickedIn;
         static bool menuReached;
     }
 }
