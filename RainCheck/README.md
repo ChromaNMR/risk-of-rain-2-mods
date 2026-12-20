@@ -78,9 +78,8 @@ Loading a save of a finished or abandoned run puts it back in progress once you 
 
 **New Run** returns to the lobby with the next run set to start from scratch, and clears a save you picked. It lasts for one run: Auto Resume stays on and works again once that run has started. To undo it before starting, pick a save. The old run's saves are kept.
 
-Four buttons sit over the survivors, and act on the whole run:
+Three buttons sit over the survivors, and act on the whole run:
 
-- **Edit** does nothing yet.
 - **Archive** or **Restore**: see below.
 - **Mark Abandoned** or **Mark In Progress**: see above.
 - **Delete** removes the run and all its saves from your disk. It asks first: press again to go ahead. This can't be undone, so use Archive if you might want it back.

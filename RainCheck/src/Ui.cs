@@ -350,20 +350,48 @@ namespace RainCheck
     {
         public enum Side { Left, Top, Right }
         public Side Towards;
+        public float Curve = 1f;        // above 1, it stays faint for longer before it comes in
 
         public override void ModifyMesh(VertexHelper mesh)
         {
             if (!IsActive()) return;
             var area = graphic.rectTransform.rect;
+            // A plain picture is one quad, which fades in a straight line from corner to corner. A curve needs it cut into strips.
+            if (Curve != 1f && Towards != Side.Top && mesh.currentVertCount == 4) Strips(mesh);
             var v = new UIVertex();
             for (int i = 0; i < mesh.currentVertCount; i++)
             {
                 mesh.PopulateUIVertex(ref v, i);
                 float share = Towards == Side.Top ? (area.yMax - v.position.y) / area.height
                     : Towards == Side.Right ? (area.xMax - v.position.x) / area.width : (v.position.x - area.xMin) / area.width;
-                v.color.a = (byte)(v.color.a * Mathf.Clamp01(share));
+                v.color.a = (byte)(v.color.a * Mathf.Pow(Mathf.Clamp01(share), Curve));
                 mesh.SetUIVertex(v, i);
             }
+        }
+
+        // Corners in the order a quad is drawn: bottom left, top left, top right, bottom right.
+        static void Strips(VertexHelper mesh)
+        {
+            const int count = 24;
+            var c = new UIVertex[4];
+            for (int i = 0; i < 4; i++) mesh.PopulateUIVertex(ref c[i], i);
+            mesh.Clear();
+            for (int i = 0; i <= count; i++)
+            {
+                float k = (float)i / count;
+                mesh.AddVert(Between(c[0], c[3], k));
+                mesh.AddVert(Between(c[1], c[2], k));
+                if (i > 0) { int at = i * 2; mesh.AddTriangle(at - 2, at - 1, at + 1); mesh.AddTriangle(at + 1, at, at - 2); }
+            }
+        }
+
+        static UIVertex Between(UIVertex a, UIVertex b, float k)
+        {
+            var v = a;
+            v.position = Vector3.Lerp(a.position, b.position, k);
+            v.uv0 = Vector2.Lerp(a.uv0, b.uv0, k);
+            v.color = Color32.Lerp(a.color, b.color, k);
+            return v;
         }
     }
 

@@ -21,9 +21,12 @@ namespace RainCheck
         const float ScreenWidth = 2000f, ScreenHeight = 1125f;      // the size everything here is measured for
         const float PageWidth = 1860f, PageHeight = 1078f, Margin = 32f, Inside = PageWidth - 2f * Margin;
         const float Top = 92f;              // where both sides start, under the tabs
-        const float ListWidth = 830f, PictureAt = 498f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
+        const float ListWidth = 830f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
+        // A run's survivors, from the right edge of its row. The stage picture fills the row behind them.
+        const float IconSize = 76f, IconStep = 82f, TextAt = 18f;
+        const float ArtStrength = 0.95f, ArtCurve = 1.6f;   // higher curve: fainter under the words, for the brightest stages
         // Where the teal of the selected row has faded out, and over what distance.
-        const float RunClearBy = 512f, RunFade = 150f, SaveClearBy = 600f, SaveFade = 410f;
+        const float RunClearBy = 400f, RunFade = 300f, SaveClearBy = 600f, SaveFade = 410f;
         const float ListHeight = 8f * (RunHeight + RowGap) - RowGap;
         const float DetailsLeft = Margin + ListWidth + 26f, DetailsWidth = PageWidth - Margin - DetailsLeft;
         const float PictureHeight = 230f, ActionsTop = PictureHeight + 14f, ActionHeight = 46f, PlayersTop = ActionsTop + ActionHeight + 18f, SavesTop = PlayersTop + 178f;
@@ -419,7 +422,8 @@ namespace RainCheck
 
         static MPButton Button(Ui.Row row) { return row == null ? null : row.Button; }
 
-        // A run in the list: its survivors, then how far it got, where it stands and when it was last played.
+        // A run in the list: how far it got, where it stands and when it was last played, with its survivors on the right and
+        // the stage's picture behind it all.
         static void DrawRun(int index)
         {
             var run = runs[index];
@@ -430,20 +434,20 @@ namespace RainCheck
             runRows[index] = row;
             var area = row.Area;
 
-            var picture = Picture(area, newest, PictureAt, 2f, ListWidth - 2f - PictureAt, RunHeight - 4f);
-            picture.color = new Color(1f, 1f, 1f, 0.5f);
-            picture.gameObject.AddComponent<Fade>();
+            // Fades in from the left, so the words sit on the row's own dark colour.
+            var picture = Picture(area, newest, 2f, 2f, ListWidth - 4f, RunHeight - 4f);
+            picture.color = new Color(1f, 1f, 1f, ArtStrength);
+            picture.gameObject.AddComponent<Fade>().Curve = ArtCurve;
 
-            float x = 12f;
+            // Right-aligned, so the words start in the same place whatever the player count.
             int shown = newest.Players.Count > MostInList ? MostInList - 1 : newest.Players.Count;
-            foreach (var p in Players(newest).Take(shown)) { Portrait(area, p.Body, x, 13f, 72f); x += 80f; }
+            float top = (RunHeight - IconSize) / 2f, x = ListWidth - 11f - (shown < newest.Players.Count ? shown + 1 : shown) * IconStep;
+            float iconsAt = x;
+            foreach (var p in Players(newest).Take(shown)) { Portrait(area, p.Body, x, top, IconSize); x += IconStep; }
             if (shown < newest.Players.Count)
-            {
-                Ui.Words(area, "+" + (newest.Players.Count - shown), x, 13f, 72f, 72f, 26f, Ui.Grey, TextAlignmentOptions.Center);
-                x += 80f;
-            }
-            x += 12f;
-            float width = ListWidth - x - 14f;
+                Ui.Words(area, "+" + (newest.Players.Count - shown), x, top, IconSize, IconSize, 28f, Ui.White, TextAlignmentOptions.Center);
+            x = TextAt;
+            float width = iconsAt - x - 12f;
             Ui.Words(area, Title(newest), x, 6f, width, 32f, 25f, Ui.White);
             DrawStatus(area, run.Status, x, 36f, width, 28f, 20f);
             Ui.Words(area, Ui.Tint(Names.Ago(newest.SavedAt), Ui.Accent) + Names.Sep + Names.Clock(newest.Run.Stopwatch) + Names.Sep + Count(run.Saves.Count, "Save") +
@@ -490,15 +494,15 @@ namespace RainCheck
             Ui.Box(details, "Line", 0f, SavesTop, DetailsWidth, 2f, Ui.RowEdge);
             Ui.Words(details, "Saves In This Run", 0f, SavesTop + 10f, 400f, 36f, 24f, Ui.White);
 
-            // What can be done with the run. Always the same four places, so Delete is never where another one was.
+            // What can be done with the run. Always the same places, so Delete is never where another one was.
+            // An Edit button goes first here once there is a save editor.
             actions.Clear();
-            AddAction(0, "Edit", null);         // TODO: a save editor. Dimmed until there is one.
-            if (tab == Tab.Archive) AddAction(1, "Restore", () => Restored(Store.Unarchive(run.Saves, Multi), run.Saves.Count));
-            else AddAction(1, "Archive", () => Archive(new List<SavedRun> { run }));
-            if (run.Status.Abandoned) AddAction(2, "Mark In Progress", () => Abandon(run, false));
+            if (tab == Tab.Archive) AddAction(0, "Restore", () => Restored(Store.Unarchive(run.Saves, Multi), run.Saves.Count));
+            else AddAction(0, "Archive", () => Archive(new List<SavedRun> { run }));
+            if (run.Status.Abandoned) AddAction(1, "Mark In Progress", () => Abandon(run, false));
             // A run the game ended already says how. Loading one of its saves is what takes it back up.
-            else AddAction(2, "Mark Abandoned", run.Status.Open ? () => Abandon(run, true) : (Action)null);
-            Twice(AddAction(3, "Delete", () => { }), "Delete For Good?", () => Delete(run), true);
+            else AddAction(1, "Mark Abandoned", run.Status.Open ? () => Abandon(run, true) : (Action)null);
+            Twice(AddAction(2, "Delete", () => { }), "Delete For Good?", () => Delete(run), true);
 
             float top = SavesTop + 54f;
             saveRows = new Ui.Row[run.Saves.Count];
@@ -511,7 +515,7 @@ namespace RainCheck
         // onClick: null for one that can't be used on this run, which is dimmed.
         static MPButton AddAction(int place, string label, Action onClick)
         {
-            const float gap = 10f, width = (DetailsWidth - 3f * gap) / 4f;
+            const float gap = 10f, width = (DetailsWidth - 2f * gap) / 3f;
             var button = Ui.Button(details, label, place * (width + gap), ActionsTop, width, ActionHeight, onClick ?? (() => { }));
             if (onClick == null) Ui.Disable(button); else actions.Add(button);
             return button;
@@ -590,8 +594,8 @@ namespace RainCheck
                 for (int i = 0; i < players.Count && i < MostSmall; i++) DrawSmallPlayer(area, players[i], i % 4 * small, PlayersTop + i / 4 * 86f, small - 12f);
                 return;
             }
-            // Three across even for one or two, so a player looks the same size from run to run.
-            float column = DetailsWidth / Mathf.Max(3, players.Count), size = players.Count > 3 ? 88f : 112f;
+            // Four across even for one, so a player looks the same size from run to run.
+            float column = DetailsWidth / MostLarge, size = 88f;
             for (int i = 0; i < players.Count; i++) DrawPlayer(area, players[i], i * column, column - 18f, size, most);
         }
 
