@@ -1,6 +1,6 @@
 # RainCheck
 
-Save a Risk of Rain 2 run and pick it up later, solo or multiplayer. Every save is kept, and the end screen shows the whole run, not only the last session.
+RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, so you can go back to any of them. Stats are kept across sessions, so the end screen shows the whole run, not just the session you played.
 
 **Who needs it:** only the host.
 
@@ -10,7 +10,7 @@ The runs in these pictures are made up to show what the mod can do.
 
 ## Back Up Your Profile
 
-RainCheck hands a loaded run's stats to your player profile, and Mark All Seen clears its NEW tags, so back the profile up before you first use it. With the game closed, copy this folder somewhere safe:
+RainCheck changes how a loaded run's stats reach your player profile, and Mark All Seen clears the NEW tags on it. Back up the profile before you first use the mod. With the game closed, copy this folder somewhere safe:
 
 ```
 <Steam folder>\userdata\<Steam ID>\632360\remote\UserProfiles
@@ -18,9 +18,9 @@ RainCheck hands a loaded run's stats to your player profile, and Mark All Seen c
 
 ## Quick Start
 
-1. During a run, open the pause menu and press **Save**. The run also saves itself at the start of every stage.
+1. During a run, open the pause menu and press **Save**. The run also autosaves at the start of every stage.
 2. Later, open a lobby and click the RainCheck strip under Ready. Pick a run and press **Load** on the save you want.
-3. Start the run. You are at the start of the saved stage, with everything you had.
+3. Start the run. You're at the start of the saved stage, with everything you had.
 
 ## In The Lobby
 
@@ -34,7 +34,7 @@ The strip under Ready tells the host what starting the run will do: grey **New R
 
 ![The Runs tab, with runs of one to four players on the left and the chosen run on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/2-saves-screen.jpg)
 
-Pick a run to see each player's survivor, items, allies and damage, and every save in it. Press **Load** on a save, or double-click a run to load its newest. **Loads Next** marks the run that will load when you start.
+Pick a run to see each player's survivor, items, allies and damage, and every save in it. Press **Load** on a save, or double-click a run to load its newest save. **Loads Next** marks the run that will load when you start.
 
 Each run is **In Progress**, **Abandoned**, or shows how the game ended it. Press **Mark Abandoned** on a run you won't finish, so Auto Resume leaves it alone. **New Run** skips Auto Resume for one run.
 
@@ -48,18 +48,18 @@ The Archive tab keeps runs out of the way without deleting them. **Archive Finis
 
 ## Checkpoint & End
 
-Ends a session on the end screen instead of quitting, so everyone sees the run's stats and the save is checked before anyone leaves. For the host during a classic or Eclipse run.
+Ends the session on the end screen instead of quitting, so everyone sees the run's stats and the save is checked before anyone leaves. Host only, in classic or Eclipse runs.
 
 ![End Now: the run is saved, counts down from 5, everyone vanishes and the Fate Unknown end screen shows](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-checkpoint-and-end.webp)
 
-- **End After Stage (F4):** the next teleporter or portal saves the run at the new stage and ends it there. Teammates can turn it on or off by typing `raincheck` in chat, unless you turn that off.
-- **End Now (F1, then F4):** F1 turns the safety off, then F4 saves and ends the run after a 5-second warning. The safety is back on at the start of every run, so a stray F4 can't end one at once.
+- **End After Stage (F4):** the next teleporter or portal saves the run at the new stage and ends it there. Teammates can type `raincheck` in chat to turn it on or off, unless you turn that off.
+- **End Now (F1, then F4):** F1 turns the safety off, then F4 saves and ends the run after a 5-second warning. The safety is back on at the start of every run, so a stray F4 won't end one on the spot.
 
 An orange **RC** square left of the health bar means End After Stage is on. A red **SAFE OFF** box means the safety is off.
 
 ![The orange RC square, and the red SAFE OFF box, left of the health bar](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/7-status-boxes.jpg)
 
-If the save fails its check, the run carries on, so a bad save never ends it. An ended run counts as no win or loss, and kills in End Now's last 5 seconds aren't saved.
+If a save fails its check, the run carries on, so a bad save never ends it. An ended run counts as no win or loss, and kills in End Now's last 5 seconds aren't saved.
 
 ## With Another Save Mod
 
@@ -75,7 +75,7 @@ If an update to the other mod stops RainCheck telling what it is doing, RainChec
 
 ![The Settings tab, with what each setting does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/5-settings.jpg)
 
-They are on RainCheck's Settings tab, with the keys in your mod manager's config editor. [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) shows them all too, but RainCheck doesn't need it.
+They're on RainCheck's Settings tab, with the keys in your mod manager's config editor. [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) shows them all too, but RainCheck doesn't need it.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
