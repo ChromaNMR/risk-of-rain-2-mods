@@ -9,7 +9,8 @@
 - The settings moved onto the same screen, each with what it does and what turning it off costs. They are also under RainCheck in the pause menu.
 - Opening the saves no longer freezes the game. They are read in the background as the lobby opens.
 - Dates are now when you last played a run. They used to be when it started.
-- Start Fresh Run moved from the RainCheck menu to the saves screen.
+- Start Fresh Run is now New Run, on the saves screen. It goes straight back to the lobby.
+- Delete a run you no longer want. It asks first, and can't be undone.
 - Your existing saves work as they are.
 
 ## 0.9.0

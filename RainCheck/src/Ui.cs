@@ -25,7 +25,7 @@ namespace RainCheck
         public static readonly Color ButtonFill = new Color(0.145f, 0.165f, 0.21f, 1f);     // every button: neutral slate
         public static readonly Color ButtonEdge = new Color(0.545f, 0.59f, 0.66f, 1f);
         public static readonly Color ButtonHover = new Color(0.27f, 0.31f, 0.39f, 1f);
-        public static readonly Color FreshChosenFill = new Color(0.15f, 0.6f, 0.2f, 1f);    // Fresh Run Selected: green
+        public static readonly Color DangerFill = new Color(0.6f, 0.11f, 0.1f, 1f);         // Delete, once it is asking
         public static readonly Color OnFill = new Color(0.66f, 0.38f, 0.04f, 1f);           // a setting's switch: on, then off
         public static readonly Color OffFill = new Color(0.07f, 0.08f, 0.105f, 1f);
         public static readonly Color White = Color.white;
@@ -34,6 +34,9 @@ namespace RainCheck
         public static readonly Color Amber = new Color(1f, 0.705f, 0.35f, 1f);              // when it was played, and damage
         public static readonly Color Problem = new Color(1f, 0.5f, 0.45f, 1f);
         public static readonly Color BarBack = new Color(0.17f, 0.19f, 0.23f, 1f);
+
+        // How tall a button's words are against the button: measured off the game's main menu, so these look like they belong.
+        const float ButtonText = 0.54f;
 
         static int layer;
         static TMP_FontAsset font;
@@ -147,17 +150,24 @@ namespace RainCheck
             return row;
         }
 
-        public static MPButton Button(Transform parent, string label, float x, float y, float width, float height, Action onClick, Color? fill = null, float size = 24f)
+        public static MPButton Button(Transform parent, string label, float x, float y, float width, float height, Action onClick, Color? fill = null)
         {
             var edge = Box(parent, "Button", x, y, width, height, ButtonEdge);
             Box(edge.transform, "Fill", 2f, 2f, width - 4f, height - 4f, fill ?? ButtonFill);
             var hover = Box(edge.transform, "Hover", 2f, 2f, width - 4f, height - 4f, ButtonHover);
-            Shrink(Words(edge.transform, label, 8f, 0f, width - 16f, height, size, White, TextAlignmentOptions.Center));
+            Shrink(Words(edge.transform, label, 8f, 0f, width - 16f, height, height * ButtonText, White, TextAlignmentOptions.Center));
             return Clickable(edge, hover, onClick);
         }
 
         // Changes the words on a button in place: making it again would take a controller's selection away from it.
         public static void Relabel(MPButton button, string label) { button.GetComponentInChildren<TMP_Text>().text = label; }
+
+        // Fills it red, pointed at or not, or puts it back.
+        public static void Warn(MPButton button, bool on)
+        {
+            button.transform.Find("Fill").GetComponent<Image>().color = on ? DangerFill : ButtonFill;
+            button.transform.Find("Hover").GetComponent<Image>().color = on ? DangerFill : ButtonHover;
+        }
 
         // A button with nothing to do, dimmed so it doesn't look like it can be pressed.
         public static void Disable(MPButton button)

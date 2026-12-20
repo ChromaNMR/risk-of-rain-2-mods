@@ -40,7 +40,7 @@ namespace RainCheck
                 Add("Autosave", "Saves the run at the start of every stage.\nOff: only Save and Checkpoint & End write saves.", Plugin.Autosave);
                 Add("Keep Every Stage", "Keeps every stage's autosave, so you can go back to any of them.\nCosts up to 1 MB a stage late in a run. Off: each run keeps the newest.", Plugin.KeepEveryStage, () => Plugin.Autosave.Value);
                 Add("Save Items At Stage Start", "A save holds what you had when the stage began.\nOff: it holds what you have now, so loading lets you loot the stage twice.", Plugin.ItemsAtStageStart);
-                // Changing the setting itself replaces the one-run choice, Start Fresh Run.
+                // Changing the setting itself replaces the one-run choice, New Run.
                 Add("Auto Resume", "Starting a run carries on your last unfinished one.\nOff: every run starts fresh unless you pick a save.",
                     () => Plugin.AutoResume.Value, () => { Plugin.AutoResume.Value = !Plugin.AutoResume.Value; Loader.FreshOnce = false; });
                 // Changes whether Auto Resume acts. Only shown when it does something.

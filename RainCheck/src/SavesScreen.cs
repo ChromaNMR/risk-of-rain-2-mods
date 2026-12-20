@@ -21,12 +21,14 @@ namespace RainCheck
         const float ScreenWidth = 2000f, ScreenHeight = 1125f;      // the size everything here is measured for
         const float PageWidth = 1860f, PageHeight = 1078f, Margin = 32f, Inside = PageWidth - 2f * Margin;
         const float Top = 92f;              // where both sides start, under the tabs
-        const float ListWidth = 830f, RunHeight = 98f, SaveHeight = 62f, RowGap = 8f;
+        const float ListWidth = 830f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
         const float ListHeight = 8f * (RunHeight + RowGap) - RowGap;
         const float DetailsLeft = Margin + ListWidth + 26f, DetailsWidth = PageWidth - Margin - DetailsLeft;
-        const float PictureHeight = 230f, PlayersTop = PictureHeight + 20f, SavesTop = PlayersTop + 190f;
-        const float FootHeight = 56f;
-        const int MostPlayers = 4;          // shown one by one; the rest are only counted
+        const float PictureHeight = 230f, ActionsTop = PictureHeight + 14f, ActionHeight = 46f, PlayersTop = ActionsTop + ActionHeight + 18f, SavesTop = PlayersTop + 178f;
+        const float FootHeight = 50f, LoadWidth = 130f;
+        // The game's own lobbies hold four. Mods allow more: a run in the list then shows three and counts the rest, and the
+        // details show them smaller.
+        const int MostInList = 4, MostLarge = 4, MostSmall = 8;
         const float DoubleClickSeconds = 0.4f;
 
         class SavedRun
@@ -54,6 +56,7 @@ namespace RainCheck
         static float lastClick;
         static MPButton armed;                  // the button waiting for its second press
         static string armedLabel;
+        static bool armedDanger;
         static List<SaveFile> lastArchived;     // what Undo Archive brings back
 
         // leaveOnBack: Back returns to the lobby instead of the pause menu.
@@ -110,6 +113,13 @@ namespace RainCheck
         {
             Close();
             if (fromLobby) PauseManager.ClosePauseScreen(true);
+        }
+
+        // Straight back to the lobby, where the strip under Ready shows what the next run will be.
+        static void Leave()
+        {
+            Close();
+            PauseManager.ClosePauseScreen(true);
         }
 
         static string RunOf(SaveFile f) { return f.RunId ?? f.Id; }
@@ -201,13 +211,13 @@ namespace RainCheck
                 label += Names.Sep + count;
             }
             const float width = 178f;
-            var button = Ui.Button(page, label, x, 22f, width, 50f, () =>
+            var button = Ui.Button(page, label, x, 24f, width, 46f, () =>
             {
                 if (tab == which) return;
                 tab = which;
                 chosenRun = chosenSave = null;
                 Draw(false);
-            }, which == tab ? Ui.ChosenFill : Ui.ButtonFill, 23f);
+            }, which == tab ? Ui.ChosenFill : Ui.ButtonFill);
             if (which == tab) button.GetComponent<Image>().color = Ui.ChosenEdge;
             tabs.Add(button);
             return x + width + 8f;
@@ -226,7 +236,7 @@ namespace RainCheck
             string kind = Multi ? "multiplayer" : "solo";
             bool putAway = tab == Tab.Runs && Read(Tab.Archive).Count > 0;
             Ui.Words(page, putAway ? "No " + kind + " runs here.\nYour archived ones are on the Archive tab, and can be restored."
-                    : tab == Tab.Archive ? "No archived " + kind + " runs.\nArchive Run puts a run here, off the Runs tab, with its saves kept."
+                    : tab == Tab.Archive ? "No archived " + kind + " runs.\nArchive puts a run here, off the Runs tab, with its saves kept."
                     : "No " + kind + " saves yet.\n" + (Plugin.Autosave.Value ? "A run is saved at the start of every stage, or with Save in the pause menu." : "Save a run with Save in the pause menu."),
                 Margin, 420f, Inside, 100f, 26f, Ui.Grey, TextAlignmentOptions.Center);
         }
@@ -236,43 +246,40 @@ namespace RainCheck
             float x = Margin;
             if (tab == Tab.Runs && !OtherSaveMod.Blocked)
             {
-                // What the next run would load if nothing is changed.
-                bool loads = Menu.NextSave() != null;
-                string label = Loader.FreshOnce ? "Fresh Run Selected" : loads ? "Start Fresh Run" : "Next Run Starts Fresh";
-                var fresh = AddFoot(label, ref x, 310f, () =>
+                AddFoot("New Run", ref x, 170f, () =>
                 {
-                    if (Loader.FreshOnce) Loader.FreshOnce = false; else Loader.StartFresh();
-                    Draw(true);
-                }, Loader.FreshOnce ? Ui.FreshChosenFill : Ui.ButtonFill);
-                if (!Loader.FreshOnce && !loads) Ui.Disable(fresh);
+                    Loader.StartFresh();
+                    Leave();
+                });
 
                 // The picked run is about to be played again, so it is not cleared away with the finished ones.
                 var finished = runs.Where(r => !r.Status.Open && !r.Picked).ToList();
                 if (runs.Count > 0)
                 {
-                    var button = AddFoot("Archive Finished" + (finished.Count > 0 ? Names.Sep + finished.Count : ""), ref x, 300f, null);
+                    var button = AddFoot("Archive Finished" + (finished.Count > 0 ? Names.Sep + finished.Count : ""), ref x, 280f, null);
                     if (finished.Count == 0) Ui.Disable(button);
-                    else Twice(button, "Archive " + Count(finished.Count, "Run") + "? Press Again", () => Archive(finished));
-                    Twice(AddFoot("Archive All", ref x, 300f, null), "Archive " + Count(runs.Count, "Run") + "? Press Again", () => Archive(runs));
+                    else Twice(button, "Archive " + Count(finished.Count, "Run") + "?", () => Archive(finished));
+                    Twice(AddFoot("Archive All", ref x, 230f, null), "Archive " + Count(runs.Count, "Run") + "?", () => Archive(runs));
                 }
             }
             if (lastArchived != null && tab != Tab.Settings) AddFoot("Undo Archive", ref x, 200f, UndoArchive);
 
-            float back = PageWidth - Margin - 160f;
-            backButton = AddFoot("Back", ref back, 160f, Back);
+            float back = PageWidth - Margin - LoadWidth;
+            backButton = AddFoot("Back", ref back, LoadWidth, Back);
             if (runs.Count == 0 && tab != Tab.Settings) backButton.defaultFallbackButton = true;
         }
 
-        static MPButton AddFoot(string label, ref float x, float width, Action onClick, Color? fill = null)
+        static MPButton AddFoot(string label, ref float x, float width, Action onClick)
         {
-            var button = Ui.Button(page, label, x, PageHeight - 24f - FootHeight, width, FootHeight, onClick ?? (() => { }), fill);
+            var button = Ui.Button(page, label, x, PageHeight - 28f - FootHeight, width, FootHeight, onClick ?? (() => { }));
             foot.Add(button);
             x += width + 14f;
             return button;
         }
 
         // Asks on the first press and acts on the second, so one stray click can't clear the list.
-        static void Twice(MPButton button, string ask, Action act)
+        // danger: turns red while it asks, for what can't be undone.
+        static void Twice(MPButton button, string ask, Action act, bool danger = false)
         {
             button.onClick.AddListener(() =>
             {
@@ -280,13 +287,19 @@ namespace RainCheck
                 Disarm();
                 armed = button;
                 armedLabel = button.GetComponentInChildren<TMP_Text>().text;
+                armedDanger = danger;
                 Ui.Relabel(button, ask);
+                if (danger) Ui.Warn(button, true);
             });
         }
 
         static void Disarm()
         {
-            if (armed) Ui.Relabel(armed, armedLabel);
+            if (armed)
+            {
+                Ui.Relabel(armed, armedLabel);
+                if (armedDanger) Ui.Warn(armed, false);
+            }
             armed = null;
         }
 
@@ -324,6 +337,17 @@ namespace RainCheck
                 chosenSave = null;
             }
             Draw(false);
+        }
+
+        static void Delete(SavedRun run)
+        {
+            bool picked = run.Picked;
+            int deleted = Store.Delete(run.Saves);
+            if (picked) Loader.Cancel();
+            lastArchived = null;        // some of it may be gone
+            if (deleted < run.Saves.Count) Say(Count(run.Saves.Count - deleted, "save") + " could not be deleted. See the log.", true);
+            else Say("Deleted " + Title(run.Newest) + " and its " + Count(deleted, "save") + ".");
+            Draw(true);
         }
 
         static void Abandon(SavedRun run, bool abandoned)
@@ -404,7 +428,7 @@ namespace RainCheck
             picture.gameObject.AddComponent<Fade>();
 
             float x = 12f;
-            int shown = newest.Players.Count > MostPlayers ? MostPlayers - 1 : newest.Players.Count;
+            int shown = newest.Players.Count > MostInList ? MostInList - 1 : newest.Players.Count;
             foreach (var p in Players(newest).Take(shown)) { Portrait(area, p.Body, x, 13f, 72f); x += 80f; }
             if (shown < newest.Players.Count)
             {
@@ -457,21 +481,19 @@ namespace RainCheck
 
             Ui.Part(details, "Save", 0f, 0f, DetailsWidth, SavesTop);
             Ui.Box(details, "Line", 0f, SavesTop, DetailsWidth, 2f, Ui.RowEdge);
-            Ui.Words(details, "Saves In This Run", 0f, SavesTop + 16f, 400f, 44f, 24f, Ui.White);
+            Ui.Words(details, "Saves In This Run", 0f, SavesTop + 10f, 400f, 36f, 24f, Ui.White);
 
+            // What can be done with the run. Always the same four places, so Delete is never where another one was.
             actions.Clear();
-            float right = DetailsWidth;
-            if (tab == Tab.Archive) AddAction("Restore Run", ref right, 200f, () => Restored(Store.Unarchive(run.Saves, Multi), run.Saves.Count));
-            else
-            {
-                AddAction("Archive Run", ref right, 190f, () => Archive(new List<SavedRun> { run }));
-                // A run the game ended already says how. Loading one of its saves is what takes it back up.
-                if (run.Status.Open) AddAction("Mark Abandoned", ref right, 220f, () => Abandon(run, true));
-                else if (run.Status.Abandoned) AddAction("Mark In Progress", ref right, 220f, () => Abandon(run, false));
-            }
-            actions.Reverse();      // left to right
+            AddAction(0, "Edit", null);         // TODO: a save editor. Dimmed until there is one.
+            if (tab == Tab.Archive) AddAction(1, "Restore", () => Restored(Store.Unarchive(run.Saves, Multi), run.Saves.Count));
+            else AddAction(1, "Archive", () => Archive(new List<SavedRun> { run }));
+            if (run.Status.Abandoned) AddAction(2, "Mark In Progress", () => Abandon(run, false));
+            // A run the game ended already says how. Loading one of its saves is what takes it back up.
+            else AddAction(2, "Mark Abandoned", run.Status.Open ? () => Abandon(run, true) : (Action)null);
+            Twice(AddAction(3, "Delete", () => { }), "Delete For Good?", () => Delete(run), true);
 
-            float top = SavesTop + 74f;
+            float top = SavesTop + 54f;
             saveRows = new Ui.Row[run.Saves.Count];
             LazyRows list = null;
             list = Ui.List(details, "Saves", 0f, top, DetailsWidth, ListHeight - top, run.Saves.Count, SaveHeight, RowGap, i => DrawSave(list.transform.GetChild(0), run, i));
@@ -479,19 +501,20 @@ namespace RainCheck
             ShowSave(run);
         }
 
-        static void AddAction(string label, ref float right, float width, Action onClick)
+        // onClick: null for one that can't be used on this run, which is dimmed.
+        static MPButton AddAction(int place, string label, Action onClick)
         {
-            right -= width;
-            actions.Add(Ui.Button(details, label, right, SavesTop + 16f, width, 44f, onClick, null, 21f));
-            right -= 10f;
+            const float gap = 10f, width = (DetailsWidth - 3f * gap) / 4f;
+            var button = Ui.Button(details, label, place * (width + gap), ActionsTop, width, ActionHeight, onClick ?? (() => { }));
+            if (onClick == null) Ui.Disable(button); else actions.Add(button);
+            return button;
         }
 
         // Load sits beside the row and not inside it: the row only shows what is in the save.
         static void DrawSave(Transform parent, SavedRun run, int index)
         {
-            const float load = 130f;
             var f = run.Saves[index];
-            float y = index * (SaveHeight + RowGap), width = tab == Tab.Archive ? DetailsWidth : DetailsWidth - load - 8f;
+            float y = index * (SaveHeight + RowGap), width = tab == Tab.Archive ? DetailsWidth : DetailsWidth - LoadWidth - 8f;
             var row = Ui.MakeRow(parent, f.FilePath, 0f, y, width, SaveHeight, () =>
             {
                 Disarm();
@@ -510,7 +533,7 @@ namespace RainCheck
             if (tab == Tab.Runs)
             {
                 bool picked = IsPicked(f);
-                row.Load = Ui.Button(parent, picked ? "Clear" : "Load", width + 8f, y, load, SaveHeight, () =>
+                row.Load = Ui.Button(parent, picked ? "Clear" : "Load", width + 8f, y, LoadWidth, SaveHeight, () =>
                 {
                     if (!picked) { Load(f); return; }
                     Loader.Cancel();
@@ -547,27 +570,43 @@ namespace RainCheck
             Ui.Words(area, (difficulty != null ? Language.GetString(difficulty.nameToken) + Names.Sep : "") +
                 (f.Run.LoopClearCount > 0 ? "Loop " + f.Run.LoopClearCount : "First Loop") + Names.Sep + Names.Clock(f.Run.Stopwatch) +
                 (f.Players.Count > 1 ? Names.Sep + Names.Number(team) + " Team Damage" : "") +
-                (f.Players.Count > MostPlayers ? Names.Sep + "+" + (f.Players.Count - MostPlayers) + " More Players" : ""),
+                (f.Players.Count > MostSmall ? Names.Sep + "+" + (f.Players.Count - MostSmall) + " More Players" : ""),
                 x, 182f, DetailsWidth - x - 22f, 34f, 23f, Ui.White);
 
             var tag = Ui.Box(area, "Status", 14f, 14f, 0f, 44f, new Color(0.03f, 0.035f, 0.05f, 0.85f)).rectTransform;
             tag.sizeDelta = new Vector2(DrawStatus(tag, run.Status, 8f, 4f, 560f, 36f, 25f) + 22f, 44f);
 
-            int count = Mathf.Min(f.Players.Count, MostPlayers);
-            float column = DetailsWidth / Mathf.Max(3, count), size = count > 3 ? 88f : 112f;
             var players = Players(f);
-            for (int i = 0; i < count; i++) DrawPlayer(area, players[i], i * column, column - 18f, size, most);
+            if (players.Count > MostLarge)
+            {
+                const float small = DetailsWidth / 4f;
+                for (int i = 0; i < players.Count && i < MostSmall; i++) DrawSmallPlayer(area, players[i], i % 4 * small, PlayersTop + i / 4 * 86f, small - 12f);
+                return;
+            }
+            // Three across even for one or two, so a player looks the same size from run to run.
+            float column = DetailsWidth / Mathf.Max(3, players.Count), size = players.Count > 3 ? 88f : 112f;
+            for (int i = 0; i < players.Count; i++) DrawPlayer(area, players[i], i * column, column - 18f, size, most);
         }
+
+        static void DrawSmallPlayer(Transform parent, PlayerState p, float x, float y, float width)
+        {
+            Portrait(parent, p.Body, x, y, 74f);
+            float left = x + 84f, w = width - 84f;
+            Ui.Shrink(Ui.Words(parent, Clean(p.Name), left, y - 3f, w, 28f, 21f, Ui.White));
+            Ui.Shrink(Ui.Words(parent, Names.Survivor(p.Body), left, y + 23f, w, 26f, 18f, Ui.Grey));
+            Ui.Shrink(Ui.Words(parent, Ui.Tint(Names.Number(p.Damage), Ui.Amber) + Names.Sep + Count(Items(p), "Item"), left, y + 49f, w, 26f, 18f, Ui.Grey));
+        }
+
+        static int Items(PlayerState p) { return p.Inventory.Items.Where(i => Counts(i.Name)).Sum(i => i.Permanent); }
 
         static void DrawPlayer(Transform parent, PlayerState p, float x, float width, float size, ulong most)
         {
             var area = Ui.Part(parent, "Player", x, PlayersTop, width, 180f);
             Portrait(area, p.Body, 0f, 0f, size);
             float left = size + 14f, w = width - left;
-            int items = p.Inventory.Items.Where(i => Counts(i.Name)).Sum(i => i.Permanent);
             Ui.Shrink(Ui.Words(area, Clean(p.Name), left, -4f, w, 32f, 25f, Ui.White));
             Ui.Shrink(Ui.Words(area, Names.Survivor(p.Body), left, 26f, w, 28f, 20f, Ui.Grey));
-            Ui.Words(area, Count(items, "Item"), left, 53f, w, 28f, 20f, Ui.Grey);
+            Ui.Words(area, Count(Items(p), "Item"), left, 53f, w, 28f, 20f, Ui.Grey);
             Ui.Words(area, p.Minions.Count + (p.Minions.Count == 1 ? " Ally" : " Allies"), left, 80f, w, 28f, 20f, Ui.Grey);
 
             Ui.Words(area, "Damage", 0f, 122f, width, 30f, 21f, Ui.Grey);
@@ -608,9 +647,7 @@ namespace RainCheck
             {
                 Loader.Choose(f);
                 Chat.Say("Selected " + Names.OneLine(f) + ". Start the run to continue it.");
-                // Straight back to the lobby, where the strip under Ready shows what was picked.
-                Close();
-                PauseManager.ClosePauseScreen(true);
+                Leave();
             }
             catch (UserError e) { Say("Can't load that save. " + e.Message, true); Draw(true); }
         }

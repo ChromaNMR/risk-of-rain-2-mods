@@ -184,7 +184,7 @@ namespace RainCheck
     {
         public static SaveFile Session;     // chosen in the lobby, waiting for the run to start
         public static SaveFile Restoring;   // the save the current run was loaded from
-        // Start Fresh Run: the next run ignores Auto Resume, once. Never written to the config, so the setting itself
+        // New Run: the next run ignores Auto Resume, once. Never written to the config, so the setting itself
         // stays on and the run after that resumes as usual.
         public static bool FreshOnce;
         // True while the current run was loaded by another save mod.
@@ -293,12 +293,12 @@ namespace RainCheck
             bool fresh = FreshOnce;
             FreshOnce = false;
             // A save picked in the lobby wins; otherwise a run that was left unfinished is picked up again, unless
-            // the host chose Start Fresh Run.
+            // the host chose New Run.
             if (Session == null && !fresh)
             {
                 Session = Resumable(GameModeCatalog.GetGameModeName(run.gameModeIndex), true);
                 if (Session != null)
-                    Chat.Say("Continuing your last run from stage " + (Session.Run.StageClearCount + 1) + ". To start over instead, click the strip under Ready before starting and use Start Fresh Run.");
+                    Chat.Say("Continuing your last run from stage " + (Session.Run.StageClearCount + 1) + ". To start over instead, click the strip under Ready before starting and press New Run.");
             }
             if (Session == null) return;
             var f = Session;
@@ -534,6 +534,33 @@ namespace RainCheck
 
         public static List<SaveFile> Unarchive(IEnumerable<SaveFile> saves, bool multiplayer) { return Move(saves, Dir(multiplayer), "Restored"); }
 
+        // For good. Returns how many went; one that can't be deleted is logged and left.
+        public static int Delete(IEnumerable<SaveFile> saves)
+        {
+            Changes++;
+            int deleted = 0;
+            foreach (var f in saves)
+            {
+                try
+                {
+                    File.Delete(f.FilePath);
+                    deleted++;
+                    lock (read) read.Remove(f.FilePath);
+                    RemoveIfEmpty(f.FilePath);
+                }
+                catch (Exception e) { Plugin.Log.LogError("Could not delete " + f.FilePath + ": " + e); }
+            }
+            Plugin.Log.LogInfo("Deleted " + deleted + " saves.");
+            return deleted;
+        }
+
+        // The last save out of one of the archive's dated folders takes the folder with it.
+        static void RemoveIfEmpty(string savePath)
+        {
+            var folder = new DirectoryInfo(Path.GetDirectoryName(savePath));
+            if (folder.Parent.Parent.Name == "Archive" && !folder.EnumerateFileSystemInfos().Any()) folder.Delete();
+        }
+
         static List<SaveFile> Move(IEnumerable<SaveFile> saves, string to, string what)
         {
             Changes++;
@@ -556,9 +583,7 @@ namespace RainCheck
                         Read known;
                         if (read.TryGetValue(from, out known)) { read.Remove(from); read[path] = known; }
                     }
-                    // The last save out of a dated folder takes the folder with it.
-                    var left = new DirectoryInfo(Path.GetDirectoryName(from));
-                    if (left.Parent.Parent.Name == "Archive" && !left.EnumerateFileSystemInfos().Any()) left.Delete();
+                    RemoveIfEmpty(from);
                 }
                 catch (Exception e) { Plugin.Log.LogError("Could not move " + f.FilePath + ": " + e); }
             }

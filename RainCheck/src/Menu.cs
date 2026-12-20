@@ -180,13 +180,6 @@ namespace RainCheck
             }
         }
 
-        // What the next run would load without Start Fresh Run: the picked save or Auto Resume's, or null.
-        internal static SaveFile NextSave()
-        {
-            var pgc = PreGameController.instance;
-            return Loader.Session ?? (pgc ? Loader.Resumable(GameModeCatalog.GetGameModeName(pgc.gameModeIndex)) : null);
-        }
-
         // Added at the end of the menu's list; Place moves it.
         static GameObject MakeButton(GameObject template, string label, Action onClick)
         {

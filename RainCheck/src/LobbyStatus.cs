@@ -18,7 +18,7 @@ namespace RainCheck
 {
     static class LobbyStatus
     {
-        // Tune the colours here. A save that will load is orange throughout; a fresh run is the lobby's dark grey.
+        // Tune the colours here. A save that will load is orange throughout; a new run is the lobby's dark grey.
         static readonly Color SaveBorder = new Color(1f, 0.55f, 0f, 1f);
         static readonly Color SavePanel = new Color(0.45f, 0.24f, 0.02f, 0.96f);
         static readonly Color SaveTitle = new Color(1f, 0.86f, 0.62f, 1f);
@@ -103,7 +103,7 @@ namespace RainCheck
             button.interactable = !PauseManager.PauseScreenIsOpen();
         }
 
-        // "Loading Save" over "Stage 22 · Wetland Aspect · 2:41:00", and the same for Auto Resume. A fresh run says
+        // "Loading Save" over "Stage 22 · Wetland Aspect · 2:41:00", and the same for Auto Resume. A new run says
         // why there is nothing to load.
         static void Show(string mode, string other)
         {
@@ -129,7 +129,7 @@ namespace RainCheck
             else if (loading) detail = Names.Stage(f) + Names.Sep + Names.Place(f) + Names.Sep + Names.Clock(f.Run.Stopwatch);
             else
             {
-                title = "Fresh Run";
+                title = "New Run";
                 detail = Loader.FreshOnce ? "Next run only" + Names.Sep + "Auto Resume stays on"
                     : Loader.AutoResumes ? "No save picked or run to continue"
                     : "No save picked" + Names.Sep + (Plugin.AutoResume.Value ? "Auto Resume off beside " + OtherSaveMod.Name : "Auto Resume off");

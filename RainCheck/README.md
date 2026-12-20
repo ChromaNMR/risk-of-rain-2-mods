@@ -58,19 +58,28 @@ Loading a save of a finished or abandoned run puts it back in progress once you 
 
 **Clear** on the picked save undoes the pick.
 
+Four buttons sit over the survivors, and act on the whole run:
+
+- **Edit** does nothing yet.
+- **Archive** or **Restore**: see below.
+- **Mark Abandoned** or **Mark In Progress**: see above.
+- **Delete** removes the run and all its saves from your disk. It asks first: press again to go ahead. This can't be undone, so use Archive if you might want it back.
+
+Runs with more than four players, which needs another mod, show up to eight of them.
+
 ### Archive
 
 The archive keeps runs off the Runs tab without deleting them. Auto Resume can't pick an archived run.
 
-- **Archive Run** puts away the run you are looking at.
+- **Archive** puts away the run you are looking at.
 - **Archive Finished** puts away every run that has ended or been abandoned, except one you picked to load.
 - **Archive All** puts away everything on the tab. This one and Archive Finished ask first: press again to go ahead.
 - **Undo Archive** brings back what you just archived. It is there until you close the screen.
-- **Restore Run**, on the Archive tab, puts a run back among your runs so you can load it.
+- **Restore**, on the Archive tab, puts a run back among your runs so you can load it.
 
-In the lobby, a strip under the green box below Ready (the one showing who is ready) says what starting the run will do: orange **Loading Save** for a save you picked, orange **Continuing Last Run** when Auto Resume will carry on, or grey **Fresh Run**. Click it to open the saves screen; Back returns to the lobby. Only the host sees it.
+In the lobby, a strip under the green box below Ready (the one showing who is ready) says what starting the run will do: orange **Loading Save** for a save you picked, orange **Continuing Last Run** when Auto Resume will carry on, or grey **New Run**. Click it to open the saves screen; Back returns to the lobby. Only the host sees it.
 
-**Start Fresh Run**, on the saves screen, makes the next run start from scratch instead of loading a save. It lasts for one run: Auto Resume stays on and works again once that run has started. It also clears a save you picked. Click it again before starting to undo it; a cleared pick has to be picked again. The old run's saves are kept.
+**New Run**, on the saves screen, returns to the lobby with the next run set to start from scratch. It lasts for one run: Auto Resume stays on and works again once that run has started. It also clears a save you picked. To undo it before starting, pick a save. The old run's saves are kept.
 
 ## Autosave And Other Options
 
@@ -78,7 +87,7 @@ With **Autosave** on, the run is saved at the start of every stage. Each run kee
 
 With **Keep Every Stage** on as well, each stage's autosave is kept as its own file instead, so you can go back to any earlier stage. The folder grows by one file per stage, usually under 100 KB each and up to about 1 MB late in a long run. They sit inside their run on the saves screen, so they don't crowd out other runs. It is off by default.
 
-With **Auto Resume** on (it is off by default), starting a run loads the last run's newest save if that run did not end in a defeat or an ending. A run you quit, or ended with Checkpoint & End, carries on. After a defeat or an ending, or if the last run never reached a save, the next run starts fresh. A save you pick is used instead. Use Start Fresh Run to skip it once, or turn Auto Resume off to always start fresh.
+With **Auto Resume** on (it is off by default), starting a run loads the last run's newest save if that run did not end in a defeat or an ending. A run you quit, or ended with Checkpoint & End, carries on. After a defeat or an ending, or if the last run never reached a save, the next run starts fresh. A save you pick is used instead. Use New Run to skip it once, or turn Auto Resume off to always start fresh.
 
 Gaps split the menu into three groups: Resume and Save, the game's own menus, and the two Quit buttons.
 

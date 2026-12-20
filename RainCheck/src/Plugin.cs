@@ -51,7 +51,7 @@ namespace RainCheck
             AutoResume = Config.Bind("Saving", "Auto Resume", false,
                 "Host only. On: starting a run loads the last run's newest save if that run did not end in a defeat or an ending and you did not abandon it, " +
                 "so a run you quit or ended with Checkpoint & End carries on. A save you pick is used instead. " +
-                "Start Fresh Run, on the saves screen, skips it for one run. " +
+                "New Run, on the saves screen, skips it for one run. " +
                 "Off: every run starts fresh unless you pick a save.");
             PreferRainCheck = Config.Bind("Saving", "Prefer RainCheck", false,
                 "Only matters with another save mod installed, such as ProperSave or CheepSave. " +
