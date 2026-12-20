@@ -2,7 +2,9 @@
 // Written in C# 5 (built with the .NET Framework csc.exe).
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -63,10 +65,10 @@ namespace FreeMouse
         // key: an Enter meant for another window started a lobby. Checked every frame, because Rewired starts over when it resets.
         void Update()
         {
-            if (inputThinksFocused == null || !ReInput.isReady || inputThinksFocused() == Application.isFocused) return;
+            if (inputThinksFocused == null || !ReInput.isReady || inputThinksFocused() == InFront()) return;
             var input = FindObjectOfType<InputManager_Base>();
             if (!input) return;
-            try { setInputFocus.Invoke(input, new object[] { Application.isFocused }); }
+            try { setInputFocus.Invoke(input, new object[] { InFront() }); }
             catch (Exception e)
             {
                 inputThinksFocused = null;
@@ -104,7 +106,7 @@ namespace FreeMouse
         // The game asks for Confined when a menu is open and Locked when none is, which includes the whole of startup.
         static void SetLock(CursorLockMode wanted)
         {
-            var mode = ClickedIn() && Application.isFocused ? wanted : CursorLockMode.None;
+            var mode = ClickedIn() && InFront() ? wanted : CursorLockMode.None;
             if (Cursor.lockState != mode) Cursor.lockState = mode;
         }
 
@@ -112,7 +114,7 @@ namespace FreeMouse
         static void SetVisible(bool wanted)
         {
             if (!menuReached && MainMenuController.instance) menuReached = true;
-            Cursor.visible = wanted || !Application.isFocused || (!ClickedIn() && !menuReached);
+            Cursor.visible = wanted || !InFront() || (!ClickedIn() && !menuReached);
         }
 
         // Being in front isn't enough, because the game's window puts itself there when it opens. A click on another monitor can
@@ -122,7 +124,7 @@ namespace FreeMouse
         {
             if (clickedIn) return true;
             if (Run.instance) clickedIn = true;
-            else if (Application.isFocused && (Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2)))
+            else if (InFront() && (Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2)))
             {
                 var p = Input.mousePosition;
                 clickedIn = p.x >= 0f && p.y >= 0f && p.x < Screen.width && p.y < Screen.height;
@@ -131,6 +133,22 @@ namespace FreeMouse
             return clickedIn;
         }
 
+        // Asks Windows, because Application.isFocused is wrong at launch: if the player keeps typing elsewhere, Windows refuses to
+        // bring the game forward, but Unity still reports that it has focus.
+        static bool InFront()
+        {
+            uint process;
+            GetWindowThreadProcessId(GetForegroundWindow(), out process);
+            return process == ownProcess;
+        }
+
+        [DllImport("user32.dll")]
+        static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+        static readonly uint ownProcess = (uint)Process.GetCurrentProcess().Id;
         static bool clickedIn;
         static bool menuReached;
     }
