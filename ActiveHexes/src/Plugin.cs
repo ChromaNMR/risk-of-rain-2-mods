@@ -1,4 +1,4 @@
-// ActiveHexes: shows every Hex in play, whoever holds it. Icons under the health bar during play; Tab opens the full
+// ActiveHexes: shows every Hex in play, whoever holds it. Icons under the health bar; Tab drops down the full
 // list with what each one is doing right now.
 // Reads only what the game already sends every player, so it works in anyone's lobby. Client-side only.
 // Written in C# 5 (built with the .NET Framework csc.exe).

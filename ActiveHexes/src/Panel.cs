@@ -1,9 +1,7 @@
-// The Hexes on screen: a row of icons under the health bar during play, which opens into the full list under the scoreboard
-// while that (Tab) is up.
-// The HUD's corners are tilted into the screen and the scoreboard is flat, so the panel belongs to neither. It is a child of
-// the part of the HUD that holds both, and takes its place and tilt from whichever it is at.
-// Both shapes are the same objects. Each icon, heading and background knows its place in the row and in the list,
-// and `progress` slides them between the two.
+// The Hexes on screen: a row of icons under the health bar, and the full list, which drops down from the scoreboard while that
+// (Tab) is up.
+// The HUD's corners are tilted into the screen and the scoreboard is flat. Both the row and the list are children of the part
+// of the HUD that holds the two, and each copies the place and tilt of what it sits under.
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -30,34 +28,25 @@ namespace ActiveHexes
         const float BarFull = 2f * (BarEdge + 7f * BarCell) + BarGap;          // both kinds with all 7 Hexes, which fills the health bar's width
         const float ListFull = 1000f;   // the scoreboard's width in the list's own units. More makes the text smaller
         const float UnderHealth = 8f, UnderBoard = 10f;   // space left under the health bar and the scoreboard
-        const float MorphSeconds = 0.18f;
+        const float DropSeconds = 0.09f;   // how long the list takes to drop down or fold away
         const float MinShrink = 0.5f;
         const float RefreshSeconds = 0.25f;
 
         static HUD builtFor;
         static GameObject root;
+        static RectTransform bar, list;   // the row of icons and the list
         static TMP_FontAsset font;
         static string shown;
-        static float nextRefresh, progress;   // progress: 0 is the row, 1 is the list
+        static float nextRefresh, progress;   // progress: how far the list has dropped down, 0 to 1
         static Vector2 barSize, listSize;
         static Transform space;         // the part of the HUD that holds the health bar and the scoreboard
-        static Vector3 boardAt;         // where the list goes, in that space. Kept for the slide back, when the scoreboard is already gone
+        static Vector3 boardAt;         // where the list goes, in that space. Kept for folding away, when the scoreboard is already gone
         static Quaternion boardTurn;
         static float boardWidth;        // 0 until the scoreboard has been seen
         static readonly Vector3[] corners = new Vector3[4];
-        static CanvasGroup listText, barText;
-        static readonly List<Piece> pieces = new List<Piece>();
         static bool layoutLogged;
         static readonly Dictionary<ItemDef, Sprite> icons = new Dictionary<ItemDef, Sprite>();
         static readonly HashSet<ItemDef> iconsAsked = new HashSet<ItemDef>();
-
-        // Positions are from the panel's top left corner, y counted downwards.
-        class Piece
-        {
-            public RectTransform Rect;
-            public Vector2 BarAt, BarSize, ListAt, ListSize;
-            public Image FadeIn;   // set for an icon that is only in the list
-        }
 
         public static void Destroy()
         {
@@ -69,7 +58,6 @@ namespace ActiveHexes
             root = null;
             builtFor = null;
             shown = null;
-            pieces.Clear();
         }
 
         public static void Update()
@@ -96,7 +84,6 @@ namespace ActiveHexes
             Build(hud, rows);
             builtFor = hud;
             shown = key;
-            Morph();
         }
 
         // Every frame, because the HUD's parts move and the scoreboard grows with the number of players.
@@ -104,12 +91,8 @@ namespace ActiveHexes
         {
             if (!root || hud != builtFor) return;
             float target = hud.scoreboardPanel.activeInHierarchy && FindBoard(hud) ? 1f : 0f;
-            if (progress != target)
-            {
-                // Unscaled, so it still moves while the game is paused.
-                progress = Mathf.MoveTowards(progress, target, Time.unscaledDeltaTime / MorphSeconds);
-                Morph();
-            }
+            // Unscaled, so it still moves while the game is paused.
+            progress = Mathf.MoveTowards(progress, target, Time.unscaledDeltaTime / DropSeconds);
             Place(hud);
         }
 
@@ -133,11 +116,9 @@ namespace ActiveHexes
             root.transform.SetParent(space, false);
             root.layer = hud.healthBar.gameObject.layer;
             root.GetComponent<LayoutElement>().ignoreLayout = true;   // in case the HUD lays out this part itself
-            var rt = (RectTransform)root.transform;
-            rt.pivot = new Vector2(0f, 1f);
-
-            listText = Layer("ListText");
-            barText = Layer("BarText");
+            bar = Child(root.transform, "Icons", 0f, 0f, 0f, 0f);
+            list = Child(root.transform, "List", 0f, 0f, 0f, 0f);
+            list.gameObject.AddComponent<RectMask2D>();   // hides what is below the list's edge while it drops down
 
             barSize = listSize = Vector2.zero;
             Section(rows.Where(r => r.Everyone).ToList(), "Global Effects", GlobalColour);
@@ -152,46 +133,39 @@ namespace ActiveHexes
             float width = (ListFull / Plugin.PanelSize.Value - ColumnGap) / 2f;
             float x = listSize.x > 0f ? listSize.x + ColumnGap : 0f, y = HeadingHeight + RowGap;
             float barLeft = barSize.x > 0f ? barSize.x + BarGap : 0f;
-            bool inBar = rows.Any(r => r.InBar);
 
-            var back = new Piece { Rect = Image("Back", BackColour).rectTransform, BarAt = new Vector2(barLeft, 0f), ListAt = new Vector2(x, 0f) };
-            pieces.Add(back);
-            pieces.Add(new Piece
-            {
-                Rect = Image("Heading", colour).rectTransform,
-                BarAt = new Vector2(barLeft, 0f), BarSize = inBar ? new Vector2(BarEdge, BarCell) : Vector2.zero,
-                ListAt = new Vector2(x, 0f), ListSize = new Vector2(width, HeadingHeight)
-            });
-            var heading = Text(listText.transform, x + Pad, 0f, width - Pad * 2f, HeadingHeight, 15f);
+            // Its height is set once the rows are in.
+            var back = Image(list, "Back", BackColour, x, 0f, width, 0f);
+            Image(list, "Heading", colour, x, 0f, width, HeadingHeight);
+            var heading = Text(list, x + Pad, 0f, width - Pad * 2f, HeadingHeight, 15f);
             heading.alignment = TextAlignmentOptions.MidlineLeft;
             heading.text = "<b>" + title + "</b>";
 
-            // The row has one icon per Hex. In the list a Hex can have a row per holder, and they all slide out of that icon.
-            var slots = new Dictionary<ItemDef, Vector2>();
-            foreach (var row in rows.Where(r => r.InBar))
+            // The row has one icon per Hex, where the list can have a line per holder.
+            var inBar = rows.Where(r => r.InBar).GroupBy(r => r.Def).ToList();
+            if (inBar.Count > 0)
             {
-                if (slots.ContainsKey(row.Def)) continue;
-                float inset = (BarCell - BarIcon) / 2f;
-                var slot = new Vector2(barLeft + BarEdge + inset + slots.Count * BarCell, inset);
-                slots[row.Def] = slot;
-                int stacks = rows.Where(r => r.InBar && r.Def == row.Def).Sum(r => r.Stacks);
-                if (stacks < 2) continue;
-                var count = Text(barText.transform, slot.x, slot.y - 3f, BarIcon + 2f, 16f, 14f);
-                count.alignment = TextAlignmentOptions.TopRight;
-                count.enableWordWrapping = false;
-                count.text = "<b>x" + stacks + "</b>";
-            }
-            if (inBar)
-            {
-                back.BarSize = new Vector2(BarEdge + slots.Count * BarCell, BarCell);
-                barSize = new Vector2(barLeft + back.BarSize.x, BarCell);
+                float barWidth = BarEdge + inBar.Count * BarCell, inset = (BarCell - BarIcon) / 2f;
+                Image(bar, "Back", BackColour, barLeft, 0f, barWidth, BarCell);
+                Image(bar, "Edge", colour, barLeft, 0f, BarEdge, BarCell);
+                for (int i = 0; i < inBar.Count; i++)
+                {
+                    float at = barLeft + BarEdge + inset + i * BarCell;
+                    HexIcon(bar, inBar[i].Key, at, inset, BarIcon);
+                    int stacks = inBar[i].Sum(r => r.Stacks);
+                    if (stacks < 2) continue;
+                    var count = Text(bar, at, inset - 3f, BarIcon + 2f, 16f, 14f);
+                    count.alignment = TextAlignmentOptions.TopRight;
+                    count.enableWordWrapping = false;
+                    count.text = "<b>x" + stacks + "</b>";
+                }
+                barSize = new Vector2(barLeft + barWidth, BarCell);
             }
 
-            var placed = new HashSet<ItemDef>();
             foreach (var row in rows)
             {
                 float left = Pad + Icon + Pad, textWidth = width - left - Pad;
-                var text = Text(listText.transform, x + left, y, textWidth, 0f, 15f);
+                var text = Text(list, x + left, y, textWidth, 0f, 15f);
                 text.enableWordWrapping = true;
                 text.alignment = TextAlignmentOptions.TopLeft;
                 text.text = "<b>" + Language.GetString(row.Def.nameToken) + "</b>" + (row.Stacks > 1 ? " x" + row.Stacks : "") +
@@ -200,65 +174,32 @@ namespace ActiveHexes
                 float textHeight = text.GetPreferredValues(text.text, textWidth, 0f).y;
                 text.rectTransform.sizeDelta = new Vector2(textWidth, textHeight);
 
-                var sprite = IconFor(row.Def);
-                if (sprite)
-                {
-                    var image = Image("Icon", Color.white);
-                    image.sprite = sprite;
-                    image.preserveAspect = true;
-                    Vector2 slot;
-                    bool hasSlot = slots.TryGetValue(row.Def, out slot);
-                    var at = new Vector2(x + Pad, y);
-                    pieces.Add(new Piece
-                    {
-                        Rect = image.rectTransform,
-                        // An icon that is only in the list grows out of the corner its section opens from.
-                        BarAt = hasSlot ? slot : back.BarAt, BarSize = hasSlot ? new Vector2(BarIcon, BarIcon) : Vector2.zero,
-                        ListAt = at, ListSize = new Vector2(Icon, Icon),
-                        FadeIn = hasSlot && placed.Add(row.Def) ? null : image
-                    });
-                }
+                HexIcon(list, row.Def, x + Pad, y, Icon);
                 y += Mathf.Max(Icon, textHeight) + RowGap;
             }
-            back.ListSize = new Vector2(width, y);
+            back.rectTransform.sizeDelta = new Vector2(width, y);
             listSize = new Vector2(x + width, Mathf.Max(listSize.y, y));
         }
 
-        // Puts everything where `progress` says, between the row and the list.
-        static void Morph()
+        // Nothing until the icon has loaded, after which the panel is rebuilt.
+        static void HexIcon(Transform parent, ItemDef def, float x, float y, float size)
         {
-            float t = Mathf.SmoothStep(0f, 1f, progress);
-            foreach (var p in pieces)
-            {
-                var at = Vector2.Lerp(p.BarAt, p.ListAt, t);
-                p.Rect.anchoredPosition = new Vector2(at.x, -at.y);
-                p.Rect.sizeDelta = Vector2.Lerp(p.BarSize, p.ListSize, t);
-                if (p.FadeIn) p.FadeIn.color = new Color(1f, 1f, 1f, t);
-            }
-            // The list's text waits until the backgrounds have nearly opened, so it doesn't spill over their edges.
-            listText.alpha = Mathf.Clamp01((t - 0.6f) / 0.4f);
-            barText.alpha = Mathf.Clamp01(1f - t * 2.5f);
+            var sprite = IconFor(def);
+            if (!sprite) return;
+            var image = Image(parent, "Icon", Color.white, x, y, size, size);
+            image.sprite = sprite;
+            image.preserveAspect = true;
         }
 
-        // Holds text that fades together. Always in front of the icons, which are put behind it.
-        static CanvasGroup Layer(string name)
+        static Image Image(Transform parent, string name, Color colour, float x, float y, float width, float height)
         {
-            var group = Child(root.transform, name, 0f, 0f, 0f, 0f).gameObject.AddComponent<CanvasGroup>();
-            group.blocksRaycasts = group.interactable = false;
-            return group;
-        }
-
-        static Image Image(string name, Color colour)
-        {
-            var rt = Child(root.transform, name, 0f, 0f, 0f, 0f);
-            rt.SetSiblingIndex(pieces.Count);
-            var image = rt.gameObject.AddComponent<Image>();
+            var image = Child(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
             image.color = colour;
             image.raycastTarget = false;
             return image;
         }
 
-        // Positioned from the panel's top left corner, y counted downwards.
+        // Positioned from its parent's top left corner, y counted downwards.
         static RectTransform Child(Transform parent, string name, float x, float y, float width, float height)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -330,7 +271,7 @@ namespace ActiveHexes
             return within.InverseTransformPoint(corners[0]).y;
         }
 
-        // Under the health bar with its tilt, under the scoreboard without, and in between while it slides.
+        // The row goes under the health bar with its tilt, the list under the scoreboard.
         static void Place(HUD hud)
         {
             var health = (RectTransform)hud.healthBar.transform;
@@ -346,23 +287,30 @@ namespace ActiveHexes
             at += across.normalized * Plugin.MoveRight.Value - up * (UnderHealth + Plugin.MoveDown.Value);
             var turn = Quaternion.Inverse(space.rotation) * health.rotation;
 
-            if (boardWidth > 0f)
+            root.transform.localPosition = Vector3.zero;   // so places in `space` are places in root too
+            Put(bar, at, turn, scale);
+
+            bool open = progress > 0f && boardWidth > 0f;
+            if (list.gameObject.activeSelf != open) list.gameObject.SetActive(open);
+            if (open)
             {
                 // A long list may reach down to the level row, and gets smaller past that.
-                float t = Mathf.SmoothStep(0f, 1f, progress), listScale = boardWidth / ListFull * Plugin.PanelSize.Value;
+                float listScale = boardWidth / ListFull * Plugin.PanelSize.Value;
                 listScale *= Mathf.Clamp((boardAt.y - ceiling) / (listSize.y * listScale), MinShrink, 1f);
-                at = Vector3.Lerp(at, boardAt, t);
-                turn = Quaternion.Slerp(turn, boardTurn, t);
-                scale = Mathf.Lerp(scale, listScale, t);
+                Put(list, boardAt, boardTurn, listScale);
+                list.sizeDelta = new Vector2(listSize.x, listSize.y * Mathf.SmoothStep(0f, 1f, progress));
             }
-            var rt = (RectTransform)root.transform;
-            rt.localPosition = at;
-            rt.localRotation = turn;
-            rt.localScale = new Vector3(scale, scale, scale);
 
             if (layoutLogged) return;
             layoutLogged = true;
-            Plugin.Log.LogInfo("Panel placed in " + space.name + " at " + at + ", turned " + turn.eulerAngles + ", scale " + scale + ", under a health bar " + across.magnitude + " wide.");
+            Plugin.Log.LogInfo("Icons placed in " + space.name + " at " + at + ", turned " + turn.eulerAngles + ", scale " + scale + ", under a health bar " + across.magnitude + " wide.");
+        }
+
+        static void Put(RectTransform rt, Vector3 at, Quaternion turn, float scale)
+        {
+            rt.localPosition = at;
+            rt.localRotation = turn;
+            rt.localScale = new Vector3(scale, scale, scale);
         }
 
         // Newer items carry only an address for their icon, so it is loaded once and the list redraws when it arrives.
