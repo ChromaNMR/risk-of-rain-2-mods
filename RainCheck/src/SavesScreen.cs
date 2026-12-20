@@ -23,7 +23,7 @@ namespace RainCheck
         const float Top = 92f;              // where both sides start, under the tabs
         const float ListWidth = 830f, PictureAt = 498f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
         // Where the teal of the selected row has faded out, and over what distance.
-        const float RunClearBy = 512f, RunFade = 150f, SaveClearBy = 720f, SaveFade = 420f;
+        const float RunClearBy = 512f, RunFade = 150f, SaveClearBy = 600f, SaveFade = 410f;
         const float ListHeight = 8f * (RunHeight + RowGap) - RowGap;
         const float DetailsLeft = Margin + ListWidth + 26f, DetailsWidth = PageWidth - Margin - DetailsLeft;
         const float PictureHeight = 230f, ActionsTop = PictureHeight + 14f, ActionHeight = 46f, PlayersTop = ActionsTop + ActionHeight + 18f, SavesTop = PlayersTop + 178f;
