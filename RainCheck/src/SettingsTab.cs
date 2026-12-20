@@ -86,7 +86,7 @@ namespace RainCheck
         static void Add(string name, string what, Func<bool> get, Action flip, Func<bool> works = null)
         {
             var row = Ui.MakeRow(area, name, x, y, width, RowHeight, () => { flip(); Refresh(); });
-            var inside = row.Edge.transform;
+            var inside = row.Area;
             var title = Ui.Words(inside, name, 18f, 11f, width - SwitchWidth - 56f, 32f, 24f, Ui.White);
             var text = Ui.Words(inside, what, 18f, 44f, width - SwitchWidth - 56f, 52f, 18f, Ui.Grey, TextAlignmentOptions.TopLeft);
             float at = width - SwitchWidth - 18f;

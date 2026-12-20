@@ -21,7 +21,9 @@ namespace RainCheck
         const float ScreenWidth = 2000f, ScreenHeight = 1125f;      // the size everything here is measured for
         const float PageWidth = 1860f, PageHeight = 1078f, Margin = 32f, Inside = PageWidth - 2f * Margin;
         const float Top = 92f;              // where both sides start, under the tabs
-        const float ListWidth = 830f, PictureAt = 498f, ClearBy = 512f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
+        const float ListWidth = 830f, PictureAt = 498f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
+        // Where the teal of the selected row has faded out, and over what distance.
+        const float RunClearBy = 512f, RunFade = 150f, SaveClearBy = 720f, SaveFade = 420f;
         const float ListHeight = 8f * (RunHeight + RowGap) - RowGap;
         const float DetailsLeft = Margin + ListWidth + 26f, DetailsWidth = PageWidth - Margin - DetailsLeft;
         const float PictureHeight = 230f, ActionsTop = PictureHeight + 14f, ActionHeight = 46f, PlayersTop = ActionsTop + ActionHeight + 18f, SavesTop = PlayersTop + 178f;
@@ -417,11 +419,11 @@ namespace RainCheck
         {
             var run = runs[index];
             var newest = run.Newest;
-            var row = Ui.MakeRow(runList.transform.GetChild(0), run.Id, 0f, index * (RunHeight + RowGap), ListWidth, RunHeight, () => ClickRun(run), ClearBy);
+            var row = Ui.MakeRow(runList.transform.GetChild(0), run.Id, 0f, index * (RunHeight + RowGap), ListWidth, RunHeight, () => ClickRun(run), RunClearBy, RunFade);
             row.Button.defaultFallbackButton = run.Id == chosenRun;      // where a controller starts
             row.Show(run.Id == chosenRun);
             runRows[index] = row;
-            var area = row.Edge.transform;
+            var area = row.Area;
 
             var picture = Picture(area, newest, PictureAt, 2f, ListWidth - 2f - PictureAt, RunHeight - 4f);
             picture.color = new Color(1f, 1f, 1f, 0.5f);
@@ -440,7 +442,7 @@ namespace RainCheck
             Ui.Words(area, Title(newest), x, 6f, width, 32f, 25f, Ui.White);
             DrawStatus(area, run.Status, x, 36f, width, 28f, 20f);
             Ui.Words(area, Ui.Tint(Names.Ago(newest.SavedAt), Ui.Accent) + Names.Sep + Names.Clock(newest.Run.Stopwatch) + Names.Sep + Count(run.Saves.Count, "Save") +
-                (run.Picked ? Names.Sep + Ui.Tint("Selected", Ui.Accent) : ""), x, 65f, width, 26f, 18f, Ui.Grey);
+                (run.Picked ? Names.Sep + Ui.Tint("Loads Next", Ui.Accent) : ""), x, 65f, width, 26f, 18f, Ui.Grey);
 
             for (int i = index - 1; i <= index + 1; i++) LinkRun(i);
         }
@@ -521,14 +523,14 @@ namespace RainCheck
                 chosenSave = f.FilePath;
                 ShowSave(run);
                 Link();
-            });
+            }, SaveClearBy, SaveFade);
             saveRows[index] = row;
             row.Show(f.FilePath == chosenSave);
-            var area = row.Edge.transform;
+            var area = row.Area;
             Ui.Words(area, Title(f), 16f, 0f, 330f, SaveHeight, 22f, Ui.White);
             Ui.Words(area, Names.Clock(f.Run.Stopwatch), 352f, 0f, 90f, SaveHeight, 20f, Ui.Grey);
             Ui.Words(area, Names.Kind(f), 440f, 0f, 124f, SaveHeight, 20f, Ui.Grey);
-            Ui.Words(area, Names.Played(f.SavedAt), 568f, 0f, width - 584f, SaveHeight, 20f, Ui.Accent, TextAlignmentOptions.Right);
+            Ui.Words(area, Names.Played(f.SavedAt), 568f, 0f, width - 584f, SaveHeight, 20f, Ui.Grey, TextAlignmentOptions.Right);
 
             if (tab == Tab.Runs)
             {

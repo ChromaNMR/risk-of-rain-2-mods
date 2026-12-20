@@ -19,9 +19,9 @@ namespace RainCheck
         public static readonly Color RowFill = new Color(0.114f, 0.13f, 0.17f, 1f);         // a run, a save or a setting
         public static readonly Color RowEdge = new Color(0.24f, 0.275f, 0.34f, 1f);
         public static readonly Color RowHover = new Color(0.19f, 0.22f, 0.285f, 1f);
-        public static readonly Color ChosenFill = new Color(0.03f, 0.21f, 0.21f, 1f);       // what is shown: a tab, a run or a save
-        public static readonly Color ChosenEdge = new Color(0.82f, 0.98f, 0.95f, 1f);       // its outline: nearly white, with a little teal
-        public static readonly Color ChosenHover = new Color(0.05f, 0.29f, 0.285f, 1f);
+        public static readonly Color ChosenFill = new Color(0.05f, 0.28f, 0.27f, 1f);       // what is shown: a tab, a run or a save
+        public static readonly Color ChosenEdge = new Color(0.41f, 0.81f, 0.8f, 1f);        // its outline
+        public static readonly Color ChosenHover = new Color(0.07f, 0.36f, 0.35f, 1f);
         public static readonly Color ButtonFill = new Color(0.2f, 0.255f, 0.31f, 1f);       // every button: the main menu's blue-grey, darker
         public static readonly Color ButtonEdge = new Color(0.52f, 0.54f, 0.575f, 1f);
         public static readonly Color ButtonHover = new Color(0.29f, 0.37f, 0.45f, 1f);
@@ -131,38 +131,42 @@ namespace RainCheck
         public class Row
         {
             public string Id;
-            public Image Edge;
-            public Image[] Fill, Hover;         // with a picture: the flat part, then the part that fades out over it
+            public Transform Area;              // what is in the row goes in here
+            public Image[] Edge, Fill, Hover;   // the flat part of each, then the part that fades out if it does
             public MPButton Button, Load;       // Load: only a save has one
 
             public void Show(bool chosen)
             {
-                Edge.color = chosen ? ChosenEdge : RowEdge;
+                foreach (var part in Edge) part.color = chosen ? ChosenEdge : RowEdge;
                 foreach (var part in Fill) part.color = chosen ? ChosenFill : RowFill;
                 foreach (var part in Hover) part.color = chosen ? ChosenHover : RowHover;
             }
         }
 
-        // clearBy: where the row's colour has faded out, for a row with a picture on its right, or 0 for one without. The picture
-        // of a chosen row then keeps its own colours.
-        public static Row MakeRow(Transform parent, string id, float x, float y, float width, float height, Action onClick, float clearBy = 0f)
+        // clearBy: where the colour and outline of a chosen row have faded back to those of any other row, or 0 for a row that keeps
+        // them to its end. In a row with a picture on its right, the picture then keeps its own colours.
+        // fade: how far they take to do it. Longer is softer, and starts further left.
+        public static Row MakeRow(Transform parent, string id, float x, float y, float width, float height, Action onClick, float clearBy = 0f, float fade = 0f)
         {
-            var row = new Row { Id = id, Edge = Box(parent, "Row", x, y, width, height, RowEdge) };
-            if (clearBy > 0f) Box(row.Edge.transform, "Under", 2f, 2f, width - 4f, height - 4f, RowFill);
-            row.Fill = Colouring(row.Edge.transform, "Fill", width, height, RowFill, clearBy);
-            row.Hover = Colouring(row.Edge.transform, "Hover", width, height, RowHover, clearBy);
-            row.Button = Clickable(row.Edge, row.Hover[0], onClick);
+            var all = Box(parent, "Row", x, y, width, height, RowEdge);
+            var row = new Row { Id = id, Area = all.transform };
+            // Each covers all but the rim of the one before it, which leaves an outline.
+            row.Edge = clearBy > 0f ? Colouring(row.Area, "Edge", 0f, width, height, RowEdge, clearBy, fade) : new[] { all };
+            if (clearBy > 0f) Box(row.Area, "Under", 2f, 2f, width - 4f, height - 4f, RowFill);
+            row.Fill = Colouring(row.Area, "Fill", 2f, width, height, RowFill, clearBy, fade);
+            row.Hover = Colouring(row.Area, "Hover", 2f, width, height, RowHover, clearBy, fade);
+            row.Button = Clickable(all, row.Hover[0], onClick);
             return row;
         }
 
-        static Image[] Colouring(Transform row, string name, float width, float height, Color colour, float clearBy)
+        static Image[] Colouring(Transform row, string name, float rim, float width, float height, Color colour, float clearBy, float fade)
         {
-            const float fade = 150f;        // how long it takes to fade; longer is softer, and starts further left
-            if (clearBy <= 0f) return new[] { Box(row, name, 2f, 2f, width - 4f, height - 4f, colour) };
-            float start = clearBy - fade;
-            var flat = Box(row, name, 2f, 2f, start - 2f, height - 4f, colour);
+            float high = height - 2f * rim;
+            if (clearBy <= 0f) return new[] { Box(row, name, rim, rim, width - 2f * rim, high, colour) };
+            float length = clearBy - fade - rim;
+            var flat = Box(row, name, rim, rim, length, high, colour);
             // Inside the flat part, so the two are shown and hidden together.
-            var end = Box(flat.transform, "End", start - 2f, 0f, fade, height - 4f, colour);
+            var end = Box(flat.transform, "End", length, 0f, fade, high, colour);
             end.gameObject.AddComponent<Fade>().Towards = Fade.Side.Right;
             return new[] { flat, end };
         }
