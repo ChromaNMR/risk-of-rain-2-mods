@@ -59,6 +59,6 @@ try {
 
     git push origin main:main
     if ($LASTEXITCODE) { Stop-Push 'The push failed. Nothing was forced.' }
-    Write-Host 'Pushed. Players get nothing until just publish.' -ForegroundColor Green
+    Write-Host 'Pushed to GitHub. Players only get an update from Thunderstore, when you run just publish.' -ForegroundColor Green
 }
 finally { Pop-Location }
