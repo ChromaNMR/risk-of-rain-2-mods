@@ -1,7 +1,8 @@
-// RainCheck's screen, in three tabs. Runs: the saved runs on the left, and what is in the chosen one on the right, so a save
-// can be told apart without loading it. Archive: the same for runs put away. Settings, which SettingsTab draws.
-// Opened from the strip under Ready, or from Load and RainCheck in the pause menu. During a run only Settings is there.
-// It is drawn over the pause screen, which already gives it the pointer, controller input and a blurred lobby behind it.
+// RainCheck's screen, in three tabs. Runs: the saved runs on the left panel, and what is in the chosen one on the right, so a
+// save can be told apart without loading it. Archive: the same for runs put away. Settings, which SettingsTab draws.
+// In the lobby it opens from the strip under Ready, or from Load and RainCheck in the pause menu, and sits over the lobby's own
+// two panels, turned the same few degrees towards the middle so it shares the lobby's lens. The chat, the strip and the game's
+// Back stay in sight and working under it. During a run only Settings is there, drawn flat over the pause screen.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,19 +19,21 @@ namespace RainCheck
     {
         public enum Tab { Runs, Archive, Settings }
 
-        const float ScreenWidth = 2000f, ScreenHeight = 1125f;      // the size everything here is measured for
-        const float PageWidth = 1860f, PageHeight = 1078f, Margin = 32f, Inside = PageWidth - 2f * Margin;
-        const float Top = 92f;              // where both sides start, under the tabs
+        const float ScreenHeight = 1125f;   // the height everything here is measured for, during a run
+        // Each panel, and the gap between them in the middle of the screen. Together they span the lobby's two panels.
+        const float PanelWidth = 896f, Seam = 8f, Margin = 32f, Inside = PanelWidth - 2f * Margin;
+        const float PanelCut = 26f;         // how far each cut corner of a panel reaches
+        const float Top = 92f;              // where both panels start, under the tabs
         const float ListWidth = 830f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
         // A run's survivors, from the right edge of its row. The stage picture fills the row behind them.
         const float IconSize = 76f, IconStep = 82f, TextAt = 18f;
         const float ArtStrength = 0.95f, ArtCurve = 1.6f;   // higher curve: fainter under the words, for the brightest stages
         // Where the teal of the selected row has faded out, and over what distance.
         const float RunClearBy = 400f, RunFade = 300f, SaveClearBy = 600f, SaveFade = 410f;
-        const float ListHeight = 8f * (RunHeight + RowGap) - RowGap;
-        const float DetailsLeft = Margin + ListWidth + 26f, DetailsWidth = PageWidth - Margin - DetailsLeft;
+        const float DetailsWidth = Inside;
         const float PictureHeight = 230f, ActionsTop = PictureHeight + 14f, ActionHeight = 46f, PlayersTop = ActionsTop + ActionHeight + 18f, SavesTop = PlayersTop + 178f;
-        const float FootHeight = 50f, LoadWidth = 130f;
+        const float FootHeight = 50f, FootBelow = 24f, LoadWidth = 130f;
+        const float RunHostHeight = 1000f;  // during a run, where there is no lobby to fit. Room for End After Stage above Back
         // The game's own lobbies hold four. Mods allow more: a run in the list then shows three and counts the rest, and the
         // details show them smaller.
         const int MostInList = 4, MostLarge = 4, MostSmall = 8;
@@ -46,15 +49,18 @@ namespace RainCheck
         }
 
         static GameObject root;
-        static bool fromLobby;
+        static bool inLobby;                    // over the lobby, rather than the pause screen of a run
         static readonly List<GameObject> hidden = new List<GameObject>();      // the pause menu's own buttons
-        static RectTransform page, details;
+        static readonly List<CanvasGroup> covered = new List<CanvasGroup>();  // the lobby's parts under the panels, hidden
+        static RectTransform left, right, details;
+        static float panelHeight, listHeight, footTop;
+        static int closedOn = -1;               // the frame it was closed by Escape or a controller's B
         static Tab tab;
         static LazyRows runList;
         static List<SavedRun> runs;             // the tab's, last played first
         static Ui.Row[] runRows, saveRows;      // null until the list has made them
         static readonly List<MPButton> tabs = new List<MPButton>(), actions = new List<MPButton>(), foot = new List<MPButton>();
-        static MPButton backButton;
+        static MPButton backButton, undoButton; // Back only during a run, where the screen sits in the pause menu
         static string chosenRun, chosenSave;    // a run id and a file
         static string nextRun;                  // the run the next one would load, by its id
         static string message;                  // what just happened, shown once in place of the hint
@@ -65,33 +71,81 @@ namespace RainCheck
         static bool armedDanger;
         static List<SaveFile> lastArchived;     // what Undo Archive brings back
 
-        // leaveOnBack: Back returns to the lobby instead of the pause menu.
-        public static void Open(GameObject button, bool leaveOnBack, Tab first)
+        public static bool InLobby { get { return root && inLobby; } }
+
+        // True for the rest of the frame in which Escape or B closed the screen, so that same press doesn't also open the pause
+        // menu or leave the lobby.
+        public static bool JustClosed { get { return closedOn == Time.frameCount; } }
+
+        // Escape or a controller's B: closes the screen in the lobby. The next press does what it always does.
+        public static bool CloseOnCancel()
+        {
+            if (JustClosed) return true;
+            if (!InLobby) return false;
+            Close();
+            closedOn = Time.frameCount;
+            return true;
+        }
+
+        // Over the lobby, next to the strip that opened it.
+        public static void OpenInLobby(Tab first)
+        {
+            var ready = LobbyStatus.Ready;
+            if (!ready) { Plugin.Log.LogWarning("Lobby: no Ready button found, so there are no saves to show"); return; }
+            Close();
+            inLobby = true;
+            tab = first;
+            Ui.Copy(ready.gameObject);
+            var safe = SafeArea(ready.transform);
+            root = MakeRoot(safe);
+
+            // The lobby's own panels say where its frame is and how far it turns each side towards the middle.
+            RectTransform gameLeft = Find(safe, "LeftHandPanel"), gameRight = Find(safe, "RightHandPanel");
+            // From the left panel's outer edge to the right one's, so ours cover theirs.
+            float outerLeft = gameLeft ? gameLeft.localPosition.x + gameLeft.rect.xMin * gameLeft.localScale.x : -safe.rect.width / 2f;
+            float outerRight = gameRight ? gameRight.localPosition.x + gameRight.rect.xMax * gameRight.localScale.x : safe.rect.width / 2f;
+            float scale = (outerRight - outerLeft) / (2f * PanelWidth + Seam);
+            float top = gameLeft ? gameLeft.localPosition.y + gameLeft.rect.yMax * gameLeft.localScale.y : safe.rect.height * 0.45f;
+            // Down to the bottom of the Ready button, which the panels cover, leaving the vote box and the strip in sight below.
+            var corners = new Vector3[4];
+            ((RectTransform)ready.transform).GetWorldCorners(corners);
+            float bottom = safe.InverseTransformPoint(corners[0]).y - 2f;
+            panelHeight = Mathf.Clamp((top - bottom) / scale, 700f, 1000f);
+            Plugin.Log.LogInfo("Saves screen: lobby frame " + outerLeft + " to " + outerRight + ", top " + top + ", Ready's bottom " + bottom + ", scale " + scale + ", panels " + panelHeight + " high");
+            left = MakePanel(safe, "Left", new Vector2(outerLeft, top), 0f, gameLeft ? gameLeft.localRotation : Quaternion.identity, scale);
+            right = MakePanel(safe, "Right", new Vector2(outerRight, top), 1f, gameRight ? gameRight.localRotation : Quaternion.identity, scale);
+
+            // Hidden rather than only covered, since the lobby draws its selection marks over everything. Ready is under the
+            // panels too, and can't be clicked to start the run while a save is being picked.
+            Cover(ready.gameObject);
+            if (gameLeft) Cover(gameLeft.gameObject);
+            if (gameRight) Cover(gameRight.gameObject);
+            Begin();
+        }
+
+        // During a run: over the pause screen, in place of its buttons, flat in the middle.
+        public static void OpenInPause(GameObject button, Tab first)
         {
             Close();
-            fromLobby = leaveOnBack;
+            inLobby = false;
             tab = first;
             foreach (Transform child in button.transform.parent)
                 if (child.gameObject.activeSelf) { hidden.Add(child.gameObject); child.gameObject.SetActive(false); }
-
             Ui.Copy(button);
             var canvas = (RectTransform)button.GetComponentInParent<Canvas>().transform;
-            root = new GameObject("RainCheckSaves", typeof(RectTransform));
-            root.layer = button.layer;
-            root.transform.SetParent(canvas, false);
-            var rt = (RectTransform)root.transform;
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
-            var dim = root.AddComponent<Image>();
-            dim.color = Ui.Dim;                 // also takes every click that misses the page
-            root.AddComponent<LayoutElement>().ignoreLayout = true;
+            root = MakeRoot(canvas);
+            panelHeight = RunHostHeight;
+            float scale = Mathf.Min(canvas.rect.width / (2f * PanelWidth + Seam + 100f), canvas.rect.height / ScreenHeight);
+            float top = panelHeight / 2f * scale, reach = (Seam / 2f + PanelWidth) * scale;
+            left = MakePanel(canvas, "Left", new Vector2(-reach, top), 0f, Quaternion.identity, scale);
+            right = MakePanel(canvas, "Right", new Vector2(reach, top), 1f, Quaternion.identity, scale);
+            Begin();
+        }
 
-            page = Ui.Part(root.transform, "Page", 0f, 0f, PageWidth, PageHeight);
-            page.anchorMin = page.anchorMax = page.pivot = new Vector2(0.5f, 0.5f);
-            page.anchoredPosition = Vector2.zero;
-            page.localScale = Vector3.one * Mathf.Min(canvas.rect.width / ScreenWidth, canvas.rect.height / ScreenHeight);
-
+        static void Begin()
+        {
+            footTop = panelHeight - FootBelow - FootHeight;
+            listHeight = footTop - 16f - Top;
             // Opens on the save that is already picked, if there is one.
             message = null;
             lastArchived = null;
@@ -99,11 +153,76 @@ namespace RainCheck
             chosenSave = Loader.Session == null ? null : Loader.Session.FilePath;
             Endings.ReadHistory();
             Draw(false);
+            // A controller is still on the strip that opened it, which isn't part of the screen. From the strip, up leads into
+            // the screen rather than to the hidden Ready button.
+            var start = left.GetComponentsInChildren<MPButton>().FirstOrDefault(b => b.defaultFallbackButton) ?? tabs.FirstOrDefault();
+            Select(start);
+            var strip = LobbyStatus.Button;
+            if (inLobby && strip) strip.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = start };
         }
 
-        // Puts the pause menu back as it was.
-        static void Close()
+        static void Cover(GameObject part)
         {
+            var group = part.GetComponent<CanvasGroup>();
+            if (!group) group = part.AddComponent<CanvasGroup>();
+            // Not switched off with interactable: some of the game's own buttons throw when their group does that.
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+            covered.Add(group);
+        }
+
+        // Takes no clicks itself, so the chat, the strip and the game's Back stay usable around the panels.
+        static GameObject MakeRoot(RectTransform parent)
+        {
+            var go = new GameObject("RainCheckSaves", typeof(RectTransform));
+            go.layer = parent.gameObject.layer;
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            go.AddComponent<LayoutElement>().ignoreLayout = true;
+            return go;
+        }
+
+        // A panel hung from its outer top corner, like the lobby's own, so turning it leaves that edge in place. It masks what is
+        // in it, which lets it open downward.
+        static RectTransform MakePanel(RectTransform space, string name, Vector2 corner, float side, Quaternion turn, float scale)
+        {
+            var panel = Ui.Part(root.transform, name, 0f, 0f, PanelWidth, panelHeight);
+            panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
+            panel.pivot = new Vector2(side, 1f);
+            panel.position = space.TransformPoint(new Vector3(corner.x, corner.y, 0f));
+            panel.localRotation = turn;
+            panel.localScale = Vector3.one * scale;
+            panel.gameObject.AddComponent<RectMask2D>();
+            panel.sizeDelta = new Vector2(PanelWidth, 0f);
+            panel.gameObject.AddComponent<Unfold>().Height = panelHeight;
+            return panel;
+        }
+
+        static RectTransform SafeArea(Transform from)
+        {
+            for (var t = from; t; t = t.parent) if (t.name == "SafeArea") return (RectTransform)t;
+            return (RectTransform)from.GetComponentInParent<Canvas>().transform;
+        }
+
+        static RectTransform Find(Transform parent, string start)
+        {
+            foreach (Transform child in parent) if (child.name.StartsWith(start)) return (RectTransform)child;
+            return null;
+        }
+
+        static void Select(MPButton button)
+        {
+            var events = MPEventSystemManager.primaryEventSystem;
+            if (button && events && events.currentInputSource == MPEventSystem.InputSource.Gamepad) events.SetSelectedGameObject(button.gameObject);
+        }
+
+        // Puts the lobby or the pause menu back as it was.
+        public static void Close()
+        {
+            bool wasLobby = InLobby;
             if (root)
             {
                 root.SetActive(false);      // Destroy only takes effect at the end of the frame
@@ -112,20 +231,31 @@ namespace RainCheck
             root = null;
             foreach (var g in hidden) if (g) g.SetActive(true);
             hidden.Clear();
+            foreach (var group in covered)
+                if (group)
+                {
+                    group.alpha = 1f;
+                    group.blocksRaycasts = true;
+                }
+            covered.Clear();
             Menu.RefreshLoad();
+            var strip = LobbyStatus.Button;
+            if (wasLobby && strip)
+            {
+                strip.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+                Select(strip);
+            }
         }
 
-        static void Back()
-        {
-            Close();
-            if (fromLobby) PauseManager.ClosePauseScreen(true);
-        }
+        // Back, during a run: to the pause menu.
+        static void Back() { Close(); }
 
-        // Straight back to the lobby, where the strip under Ready shows what the next run will be.
+        // After loading or New Run: in the lobby, where the strip under Ready shows what the next run will be.
         static void Leave()
         {
+            bool wasLobby = InLobby;
             Close();
-            PauseManager.ClosePauseScreen(true);
+            if (!wasLobby) PauseManager.ClosePauseScreen(true);
         }
 
         static string RunOf(SaveFile f) { return f.RunId ?? f.Id; }
@@ -167,45 +297,44 @@ namespace RainCheck
         static void Draw(bool keepPlace)
         {
             float? scrolled = keepPlace && runList ? runList.Scrolled : (float?)null;
-            Ui.Clear(page);
+            Ui.Clear(left);
+            Ui.Clear(right);
             tabs.Clear();
             actions.Clear();
             foot.Clear();
+            backButton = undoButton = null;
             armed = null;
             // When the chosen run has gone, the one that took its place is chosen instead of jumping to the top.
             int place = keepPlace ? Mathf.Max(0, runs.FindIndex(r => r.Id == chosenRun)) : 0;
             runRows = saveRows = new Ui.Row[0];
             runs = new List<SavedRun>();
-            bool inLobby = !Run.instance && !OtherSaveMod.Blocked;
-            if (inLobby && tab != Tab.Settings) runs = Read(tab);
-            var next = inLobby && tab == Tab.Runs ? Loader.Next() : null;
+            bool lobby = !Run.instance && !OtherSaveMod.Blocked;
+            if (lobby && tab != Tab.Settings) runs = Read(tab);
+            var next = lobby && tab == Tab.Runs ? Loader.Next() : null;
             nextRun = next == null ? null : RunOf(next);
 
-            Ui.Box(page, "Edge", 0f, 0f, PageWidth, PageHeight, Ui.PageEdge);
-            Ui.Box(page, "Fill", 2f, 2f, PageWidth - 4f, PageHeight - 4f, Ui.PageFill);
-            Ui.Words(page, "RainCheck", Margin, 22f, 220f, 50f, 38f, Ui.White);
+            // The outline takes the clicks that miss everything else, so they don't reach the lobby under the panels.
+            foreach (var panel in new[] { left, right })
+                Ui.CutFrame(panel, "Frame", 0f, 0f, PanelWidth, panelHeight, Ui.PageEdge, Ui.PageFill, PanelCut).transform.parent.GetComponent<Image>().raycastTarget = true;
+            Ui.Words(left, "RainCheck", Margin, 22f, 220f, 50f, 38f, Ui.White);
             float x = Margin + 214f;
-            if (inLobby)
-            {
-                foreach (Tab t in Enum.GetValues(typeof(Tab))) x = DrawTab(t, x);
-                x += 10f;
-            }
+            if (lobby) foreach (Tab t in Enum.GetValues(typeof(Tab))) x = DrawTab(t, x);
             if (OtherSaveMod.Blocked) Say("Saving is off: RainCheck can't work with this " + OtherSaveMod.BlockedBy + ". Update both.", true);
             string hint = message ?? Hint();
             if (hint != null)
-                Ui.Shrink(Ui.Words(page, hint, x, 26f, PageWidth - Margin - x, 44f, 20f, message == null ? Ui.Grey : problem ? Ui.Problem : Ui.Accent, TextAlignmentOptions.Right));
+                Ui.Shrink(Ui.Words(right, hint, Margin, 26f, Inside, 44f, 20f, message == null ? Ui.Grey : problem ? Ui.Problem : Ui.Accent, TextAlignmentOptions.Right));
             message = null;
             problem = false;
 
-            if (tab == Tab.Settings) SettingsTab.Draw(Ui.Part(page, "Settings", Margin, Top, Inside, ListHeight), Inside);
+            if (tab == Tab.Settings) SettingsTab.Draw(Ui.Part(left, "Settings", Margin, Top, Inside, listHeight), Ui.Part(right, "Settings", Margin, Top, Inside, listHeight), Inside);
             else if (runs.Count == 0) DrawEmpty();
             else
             {
                 if (runs.All(r => r.Id != chosenRun)) { chosenRun = runs[Mathf.Min(place, runs.Count - 1)].Id; chosenSave = null; }
                 runRows = new Ui.Row[runs.Count];
-                runList = Ui.List(page, "Runs", Margin, Top, ListWidth, ListHeight, runs.Count, RunHeight, RowGap, DrawRun);
+                runList = Ui.List(left, "Runs", Margin, Top, ListWidth, listHeight, runs.Count, RunHeight, RowGap, DrawRun);
                 runList.Show(scrolled, runs.FindIndex(r => r.Id == chosenRun));
-                details = Ui.Part(page, "Details", DetailsLeft, Top, DetailsWidth, ListHeight);
+                details = Ui.Part(right, "Details", Margin, Top, DetailsWidth, listHeight);
                 ShowRun();
             }
             DrawFoot();
@@ -221,7 +350,7 @@ namespace RainCheck
                 label += Names.Sep + count;
             }
             const float width = 178f;
-            var button = Ui.Button(page, label, x, 24f, width, 46f, () =>
+            var button = Ui.Button(left, label, x, 24f, width, 46f, () =>
             {
                 if (tab == which) return;
                 tab = which;
@@ -245,18 +374,19 @@ namespace RainCheck
         {
             string kind = Multi ? "multiplayer" : "solo";
             bool putAway = tab == Tab.Runs && Read(Tab.Archive).Count > 0;
-            Ui.Words(page, putAway ? "No " + kind + " runs here.\nYour archived ones are on the Archive tab, and can be restored."
+            Ui.Words(left, putAway ? "No " + kind + " runs here.\nYour archived ones are on the Archive tab, and can be restored."
                     : tab == Tab.Archive ? "No archived " + kind + " runs.\nArchive puts a run here, off the Runs tab, with its saves kept."
                     : "No " + kind + " saves yet.\n" + (Plugin.Autosave.Value ? "A run is saved at the start of every stage, or with Save in the pause menu." : "Save a run with Save in the pause menu."),
-                Margin, 420f, Inside, 100f, 26f, Ui.Grey, TextAlignmentOptions.Center);
+                Margin, Top + listHeight / 2f - 60f, Inside, 120f, 24f, Ui.Grey, TextAlignmentOptions.Center).enableWordWrapping = true;
         }
 
+        // New Run and the archive buttons under the runs; Undo Archive, and Back during a run, at the bottom right.
         static void DrawFoot()
         {
             float x = Margin;
             if (tab == Tab.Runs && !OtherSaveMod.Blocked)
             {
-                AddFoot("New Run", ref x, 170f, () =>
+                AddFoot(left, "New Run", ref x, 170f, () =>
                 {
                     Loader.StartFresh();
                     Leave();
@@ -266,22 +396,32 @@ namespace RainCheck
                 var finished = runs.Where(r => !r.Status.Open && !r.Picked).ToList();
                 if (runs.Count > 0)
                 {
-                    var button = AddFoot("Archive Finished" + (finished.Count > 0 ? Names.Sep + finished.Count : ""), ref x, 280f, null);
+                    var button = AddFoot(left, "Archive Finished" + (finished.Count > 0 ? Names.Sep + finished.Count : ""), ref x, 280f, null);
                     if (finished.Count == 0) Ui.Disable(button);
                     else Twice(button, "Archive " + Count(finished.Count, "Run") + "?", () => Archive(finished));
-                    Twice(AddFoot("Archive All", ref x, 230f, null), "Archive " + Count(runs.Count, "Run") + "?", () => Archive(runs));
+                    Twice(AddFoot(left, "Archive All", ref x, 230f, null), "Archive " + Count(runs.Count, "Run") + "?", () => Archive(runs));
                 }
             }
-            if (lastArchived != null && tab != Tab.Settings) AddFoot("Undo Archive", ref x, 200f, UndoArchive);
 
-            float back = PageWidth - Margin - LoadWidth;
-            backButton = AddFoot("Back", ref back, LoadWidth, Back);
-            if (runs.Count == 0 && tab != Tab.Settings) backButton.defaultFallbackButton = true;
+            float end = PanelWidth - Margin;
+            if (!inLobby)
+            {
+                end -= LoadWidth;
+                float at = end;
+                backButton = AddFoot(right, "Back", ref at, LoadWidth, Back);
+                if (runs.Count == 0 && tab != Tab.Settings) backButton.defaultFallbackButton = true;
+                end -= 14f;
+            }
+            if (lastArchived != null && tab != Tab.Settings)
+            {
+                float at = end - 200f;
+                undoButton = AddFoot(right, "Undo Archive", ref at, 200f, UndoArchive);
+            }
         }
 
-        static MPButton AddFoot(string label, ref float x, float width, Action onClick)
+        static MPButton AddFoot(Transform panel, string label, ref float x, float width, Action onClick)
         {
-            var button = Ui.Button(page, label, x, PageHeight - 28f - FootHeight, width, FootHeight, onClick ?? (() => { }));
+            var button = Ui.Button(panel, label, x, footTop, width, FootHeight, onClick ?? (() => { }));
             foot.Add(button);
             x += width + 14f;
             return button;
@@ -372,7 +512,7 @@ namespace RainCheck
         static void Link()
         {
             var bottom = foot.Where(b => b.interactable).ToList();
-            MPButton into = backButton, lastRow = null;
+            MPButton into = bottom.FirstOrDefault(), lastRow = null;
             if (tab == Tab.Settings)
             {
                 into = SettingsTab.Link(tabs.Count > 0 ? tabs[(int)tab] : null, backButton);
@@ -391,7 +531,7 @@ namespace RainCheck
             for (int i = 0; i < tabs.Count; i++) Ui.Link(tabs[i], null, into, i > 0 ? tabs[i - 1] : null, i < tabs.Count - 1 ? tabs[i + 1] : null);
             for (int i = 0; i < bottom.Count; i++)
             {
-                MPButton up = lastRow ?? (runs.Count == 0 ? (tabs.Count > 0 ? tabs[(int)tab] : null) : bottom[i] == backButton ? LastSave : ChosenRow.Button);
+                MPButton up = lastRow ?? (runs.Count == 0 ? (tabs.Count > 0 ? tabs[(int)tab] : null) : bottom[i] == backButton || bottom[i] == undoButton ? LastSave : ChosenRow.Button);
                 Ui.Link(bottom[i], up, null, i > 0 ? bottom[i - 1] : null, i < bottom.Count - 1 ? bottom[i + 1] : null);
             }
         }
@@ -416,8 +556,8 @@ namespace RainCheck
             var after = i < saveRows.Length - 1 ? saveRows[i + 1] : null;
             var run = runRows.FirstOrDefault(r => r != null && r.Id == chosenRun);
             bool last = i == saveRows.Length - 1;
-            Ui.Link(row.Button, i > 0 ? Button(before) : actions.FirstOrDefault(), last ? backButton : Button(after), Button(run), row.Load);
-            if (row.Load) Ui.Link(row.Load, i > 0 ? (before == null ? null : before.Load) : actions.LastOrDefault(), last ? backButton : after == null ? null : after.Load, row.Button, null);
+            Ui.Link(row.Button, i > 0 ? Button(before) : actions.FirstOrDefault(), last ? undoButton ?? backButton : Button(after), Button(run), row.Load);
+            if (row.Load) Ui.Link(row.Load, i > 0 ? (before == null ? null : before.Load) : actions.LastOrDefault(), last ? undoButton ?? backButton : after == null ? null : after.Load, row.Button, null);
         }
 
         static MPButton Button(Ui.Row row) { return row == null ? null : row.Button; }
@@ -508,7 +648,7 @@ namespace RainCheck
             float top = SavesTop + 54f;
             saveRows = new Ui.Row[run.Saves.Count];
             LazyRows list = null;
-            list = Ui.List(details, "Saves", 0f, top, DetailsWidth, ListHeight - top, run.Saves.Count, SaveHeight, RowGap, i => DrawSave(list.transform.GetChild(0), run, i));
+            list = Ui.List(details, "Saves", 0f, top, DetailsWidth, listHeight - top, run.Saves.Count, SaveHeight, RowGap, i => DrawSave(list.transform.GetChild(0), run, i));
             list.Show(null, run.Saves.FindIndex(f => f.FilePath == chosenSave));
             ShowSave(run);
         }
@@ -537,10 +677,10 @@ namespace RainCheck
             saveRows[index] = row;
             row.Show(f.FilePath == chosenSave);
             var area = row.Area;
-            Ui.Words(area, Title(f), 16f, 0f, 330f, SaveHeight, 22f, Ui.White);
-            Ui.Words(area, Names.Clock(f.Run.Stopwatch), 352f, 0f, 90f, SaveHeight, 20f, Ui.Grey);
-            Ui.Words(area, Names.Kind(f), 440f, 0f, 124f, SaveHeight, 20f, Ui.Grey);
-            Ui.Words(area, Names.Played(f.SavedAt), 568f, 0f, width - 584f, SaveHeight, 20f, Ui.Grey, TextAlignmentOptions.Right);
+            Ui.Shrink(Ui.Words(area, Title(f), 16f, 0f, 290f, SaveHeight, 22f, Ui.White));
+            Ui.Words(area, Names.Clock(f.Run.Stopwatch), 312f, 0f, 86f, SaveHeight, 20f, Ui.Grey);
+            Ui.Words(area, Names.Kind(f), 400f, 0f, 120f, SaveHeight, 20f, Ui.Grey);
+            Ui.Shrink(Ui.Words(area, Names.Played(f.SavedAt), 520f, 0f, width - 536f, SaveHeight, 20f, Ui.Grey, TextAlignmentOptions.Right));
 
             if (tab == Tab.Runs)
             {
@@ -596,7 +736,7 @@ namespace RainCheck
                 return;
             }
             // Four across even for one, so a player looks the same size from run to run.
-            float column = DetailsWidth / MostLarge, size = 88f;
+            float column = DetailsWidth / MostLarge, size = 80f;
             for (int i = 0; i < players.Count; i++) DrawPlayer(area, players[i], i * column, column - 18f, size, most);
         }
 
@@ -618,8 +758,8 @@ namespace RainCheck
             float left = size + 14f, w = width - left;
             Ui.Shrink(Ui.Words(area, Clean(p.Name), left, -4f, w, 32f, 25f, Ui.White));
             Ui.Shrink(Ui.Words(area, Names.Survivor(p.Body), left, 26f, w, 28f, 20f, Ui.Grey));
-            Ui.Words(area, Count(Items(p), "Item"), left, 53f, w, 28f, 20f, Ui.Grey);
-            Ui.Words(area, p.Minions.Count + (p.Minions.Count == 1 ? " Ally" : " Allies"), left, 80f, w, 28f, 20f, Ui.Grey);
+            Ui.Shrink(Ui.Words(area, Count(Items(p), "Item"), left, 53f, w, 28f, 20f, Ui.Grey));
+            Ui.Shrink(Ui.Words(area, p.Minions.Count + (p.Minions.Count == 1 ? " Ally" : " Allies"), left, 80f, w, 28f, 20f, Ui.Grey));
 
             Ui.Words(area, "Damage", 0f, 122f, width, 30f, 21f, Ui.Grey);
             Ui.Words(area, Names.Number(p.Damage), 0f, 122f, width, 30f, 21f, Ui.Accent, TextAlignmentOptions.Right);

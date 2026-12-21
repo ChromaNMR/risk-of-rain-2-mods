@@ -167,6 +167,38 @@ namespace RainCheck
                 foreach (var patch in camera) patch();
             }
             catch (Exception e) { Plugin.Log.LogWarning("The ending will not ease the camera view: " + e.Message); }
+
+            // Also only comfort: without them Escape opens the pause menu and B leaves the lobby while the saves screen is open.
+            try
+            {
+                var input = new List<Action>();
+                Find(input, h, typeof(PauseManager), "TogglePauseScreen", "BeforeTogglePause", null);
+                Find(input, h, typeof(RoR2.UI.HGGamepadInputEvent), "Update", "BeforeGamepadInput", null);
+                foreach (var patch in input) patch();
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Escape and B will not close the saves screen first: " + e.Message); }
+        }
+
+        // Escape, which in the lobby opens the pause menu.
+        static bool BeforeTogglePause()
+        {
+            bool runOriginal = true;
+            Safe("closing the saves screen", () => runOriginal = !SavesScreen.CloseOnCancel());
+            return runOriginal;
+        }
+
+        // A controller's B, which presses the lobby's Back. Every frame for every such button, so it returns at once when the
+        // screen is not open. While it is, the lobby's Back doesn't hear B at all, and the first B closes the screen.
+        static bool BeforeGamepadInput(RoR2.UI.HGGamepadInputEvent __instance)
+        {
+            if (!SavesScreen.InLobby && !SavesScreen.JustClosed) return true;
+            if (__instance.actionName != "UICancel") return true;
+            Safe("closing the saves screen", () =>
+            {
+                var events = Traverse.Create(__instance).Property("eventSystem").GetValue<RoR2.UI.MPEventSystem>();
+                if (events && events.player != null && events.player.GetButtonDown(__instance.actionName)) SavesScreen.CloseOnCancel();
+            });
+            return false;
         }
 
         // Every frame for every camera, so no Safe wrapper and its allocation.

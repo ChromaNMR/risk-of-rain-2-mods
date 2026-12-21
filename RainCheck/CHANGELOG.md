@@ -3,7 +3,8 @@
 ## 0.10.0
 
 - New saves screen. Each run shows its survivors, stage, run time, how it ended and when you last played it. Choose one to see every player's items, allies and damage before you load it.
-- The strip under Ready now opens the saves screen.
+- The strip under Ready is now called RainCheck, in the Ready button's shape. Press it to open the saves screen and again to close it. Its second line still says what will load, and scrolls when it is long.
+- The saves screen sits over the lobby in two panels at the lobby's own angle, and drops open. The chat and the game's Back still work beside it. Escape or B closes it first.
 - Mark a run as abandoned when you won't finish it. Auto Resume then leaves it alone.
 - The archive has its own tab. Archive one run, every finished run or all of them, undo it, and restore a run with one press. Runs you archived before show up there too.
 - The settings moved onto the same screen, each with what it does and what turning it off costs. They are also under RainCheck in the pause menu.

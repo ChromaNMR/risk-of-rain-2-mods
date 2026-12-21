@@ -13,7 +13,6 @@ namespace RainCheck
     static class Ui
     {
         // Tune the colours here.
-        public static readonly Color Dim = new Color(0f, 0f, 0f, 0.6f);                     // over the lobby
         public static readonly Color PageFill = new Color(0.05f, 0.055f, 0.08f, 0.97f);
         public static readonly Color PageEdge = new Color(0.34f, 0.38f, 0.46f, 1f);
         public static readonly Color RowFill = new Color(0.114f, 0.13f, 0.17f, 1f);         // a run, a save or a setting
@@ -126,6 +125,25 @@ namespace RainCheck
         }
 
         public static string Tint(string text, Color colour) { return "<color=#" + ColorUtility.ToHtmlStringRGB(colour) + ">" + text + "</color>"; }
+
+        // A box in the shape of the lobby's Ready button: three corners cut, the top left one square. cut: how far each cut reaches
+        // along the edge.
+        public static Image Cut(Transform parent, string name, float x, float y, float width, float height, Color colour, float cut)
+        {
+            var image = Box(parent, name, x, y, width, height, colour);
+            image.sprite = Shape.Sprite;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = Shape.CutPixels / cut;
+            return image;
+        }
+
+        // An outline of `rim` round a fill, both in that shape. Returns the fill. The fill's cuts are a little shorter, so the
+        // outline is as thick along a cut as along a side.
+        public static Image CutFrame(Transform parent, string name, float x, float y, float width, float height, Color edge, Color fill, float cut, float rim = 2f)
+        {
+            var outside = Cut(parent, name, x, y, width, height, edge, cut);
+            return Cut(outside.transform, "Fill", rim, rim, width - 2f * rim, height - 2f * rim, fill, cut - rim * (2f - Mathf.Sqrt(2f)));
+        }
 
         // A row that is either chosen or not.
         public class Row
@@ -392,6 +410,84 @@ namespace RainCheck
             v.uv0 = Vector2.Lerp(a.uv0, b.uv0, k);
             v.color = Color32.Lerp(a.color, b.color, k);
             return v;
+        }
+    }
+
+    // The lobby's Ready button shape, drawn here rather than borrowed, so it is there during a run too, when the lobby's own
+    // picture is not loaded. Cut at the top right, bottom right and bottom left.
+    static class Shape
+    {
+        const int Size = 64;
+        public const float CutPixels = 14f;     // how far each cut reaches, in the picture's own pixels
+        const float Border = 20f;               // the part of each side that is never stretched, which holds the cut
+        static Sprite sprite;
+
+        public static Sprite Sprite { get { return sprite ? sprite : sprite = Draw(); } }
+
+        static Sprite Draw()
+        {
+            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            var pixels = new Color32[Size * Size];
+            float diagonal = Mathf.Sqrt(2f);
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                // y counts up from the bottom of the picture.
+                float x = i % Size + 0.5f, y = i / Size + 0.5f, left = Size - x, below = Size - y;
+                // How far inside each cut's line a pixel is; the smallest decides, softened over a pixel at the edge.
+                float inside = Mathf.Min(Mathf.Min(left + below, left + y), x + y) - CutPixels;
+                byte a = (byte)(255f * Mathf.Clamp01(0.5f + inside / diagonal));
+                pixels[i] = new Color32(255, 255, 255, a);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            var made = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(Border, Border, Border, Border));
+            made.hideFlags = HideFlags.HideAndDontSave;
+            return made;
+        }
+    }
+
+    // Scrolls words that are too long for their space, there and back with a rest at each end, so they stay a size that
+    // reads. Words that fit sit still in the middle. `Moving` holds the words and their shadow, inside a masked space.
+    class Marquee : MonoBehaviour
+    {
+        public RectTransform Moving;
+        public TMP_Text Words;
+        const float Speed = 32f, Rest = 1.4f;   // units a second, and seconds at each end
+        float clock;
+        string last;
+
+        void LateUpdate()
+        {
+            if (!Moving || !Words) return;
+            var space = ((RectTransform)transform).rect.width;
+            if (Words.text != last) { last = Words.text; clock = 0f; }
+            float over = Words.preferredWidth - space;
+            float width = Mathf.Max(space, Words.preferredWidth);
+            Moving.sizeDelta = new Vector2(width, Moving.sizeDelta.y);
+            if (over <= 1f) { Moving.anchoredPosition = new Vector2(0f, Moving.anchoredPosition.y); return; }
+            clock += Time.unscaledDeltaTime;
+            float travel = over / Speed, round = 2f * (Rest + travel), t = clock % round;
+            float at = t < Rest ? 0f : t < Rest + travel ? (t - Rest) / travel : t < 2f * Rest + travel ? 1f : 1f - (t - 2f * Rest - travel) / travel;
+            Moving.anchoredPosition = new Vector2(-over * Mathf.SmoothStep(0f, 1f, at), Moving.anchoredPosition.y);
+        }
+    }
+
+    // Opens a panel downward from its top edge, like ActiveHexes' list. The panel masks what is in it, so the inside is
+    // uncovered rather than squashed.
+    class Unfold : MonoBehaviour
+    {
+        public float Height;
+        const float Seconds = 0.14f;
+        float done;
+
+        void Update()
+        {
+            // Unscaled, so it still moves while the game is paused. No step is longer than a frame at 30 a second: the first
+            // frame is a slow one while the screen is built, and would otherwise finish it before it was ever seen.
+            done = Mathf.MoveTowards(done, 1f, Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / Seconds);
+            var rt = (RectTransform)transform;
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, Height * Mathf.SmoothStep(0f, 1f, done));
+            if (done >= 1f) enabled = false;
         }
     }
 

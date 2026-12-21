@@ -24,13 +24,13 @@ RainCheck changes how a loaded run's stats reach your player profile, and Mark A
 
 ## In The Lobby
 
-The strip under Ready tells the host what starting the run will do: grey **New Run**, orange **Loading Save**, or orange **Continuing Last Run** when Auto Resume carries on your last run. Click it to open the saves screen.
+The **RainCheck** strip under Ready opens the saves screen, and closes it again. Its second line tells the host what starting the run will do: grey **New Run**, or teal **Loads** and the save's stage, or **Continues** when Auto Resume carries on your last run.
 
 ![The strip under Ready: grey New Run, and orange Loading Save with the stage and run time](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/3-lobby-strip.jpg)
 
 ## Saves Screen
 
-**Load** in the pause menu opens it too, and **RainCheck** opens its Settings tab.
+**Load** in the pause menu opens it too, and **RainCheck** opens its Settings tab. Escape or B closes it, so the next press does what it normally does. The chat and the game's Back still work while it is open.
 
 ![The Runs tab, with runs of one to four players on the left and the chosen run on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/2-saves-screen.jpg)
 
@@ -69,7 +69,7 @@ Each mod keeps its own saves.
 - **CheepSave:** if you pick a save in both, CheepSave's loads, and the lobby strip says so.
 - **Auto Resume** steps aside beside either. Turn on **Prefer RainCheck** to keep it.
 
-If an update to the other mod stops RainCheck telling what it is doing, RainCheck stops saving and loading rather than risk both mods loading at once. The strip says **RainCheck Saving Off**, and your saves are kept.
+If an update to the other mod stops RainCheck telling what it is doing, RainCheck stops saving and loading rather than risk both mods loading at once. The strip says **Saving Off**, and your saves are kept.
 
 ## Settings
 

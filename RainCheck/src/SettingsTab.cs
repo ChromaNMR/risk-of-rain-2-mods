@@ -13,7 +13,7 @@ namespace RainCheck
 {
     static class SettingsTab
     {
-        const float RowHeight = 102f, RowGap = 8f, HeadHeight = 44f, GroupGap = 18f, SwitchWidth = 96f, ColumnGap = 26f;
+        const float RowHeight = 102f, RowGap = 8f, HeadHeight = 44f, GroupGap = 18f, SwitchWidth = 96f;
 
         class Setting
         {
@@ -24,16 +24,16 @@ namespace RainCheck
         static readonly List<Setting> left = new List<Setting>(), right = new List<Setting>();
         static List<Setting> column;    // the one being filled
         static Transform area;
-        static float x, y, width;
+        static float y, width;
 
-        public static void Draw(Transform parent, float fullWidth)
+        // One column in each of the screen's two panels.
+        public static void Draw(Transform leftArea, Transform rightArea, float columnWidth)
         {
-            area = parent;
-            width = (fullWidth - ColumnGap) / 2f;
+            width = columnWidth;
             left.Clear();
             right.Clear();
 
-            Begin(left, 0f);
+            Begin(left, leftArea);
             if (!OtherSaveMod.Blocked)
             {
                 Head("Saving", null);
@@ -48,7 +48,7 @@ namespace RainCheck
                     Add("Prefer RainCheck", "Keeps Auto Resume working beside " + OtherSaveMod.Name + ".\nOff: Auto Resume steps aside for it.",
                         () => Plugin.PreferRainCheck.Value, () => { Plugin.PreferRainCheck.Value = !Plugin.PreferRainCheck.Value; Loader.FreshOnce = false; }, () => Plugin.AutoResume.Value);
 
-                Begin(right, width + ColumnGap);
+                Begin(right, rightArea);
                 Head("Checkpoint & End", "End " + Plugin.EndKey.Value + Names.Sep + "Safety " + Plugin.SafetyKey.Value);
                 if (Run.instance)
                     Add("End After Stage", "Saves and ends this run at the next stage exit.\nFor this run only.", () => CheckpointEnd.Armed, () => CheckpointEnd.ToggleFromMenu());
@@ -63,17 +63,17 @@ namespace RainCheck
             Add("Mark All Seen", "Clears every NEW tag on your profile and keeps them clear.\nTags already cleared don't come back.", () => Plugin.MarkAllSeen.Value, Seen.Toggle);
         }
 
-        static void Begin(List<Setting> into, float at)
+        static void Begin(List<Setting> into, Transform inside)
         {
             column = into;
-            x = at;
+            area = inside;
             y = 0f;
         }
 
         static void Head(string name, string keys)
         {
-            Ui.Words(area, name, x, y, width, HeadHeight - 10f, 26f, Ui.White);
-            if (keys != null) Ui.Words(area, keys, x, y, width, HeadHeight - 10f, 20f, Ui.Grey, TextAlignmentOptions.Right);
+            Ui.Words(area, name, 0f, y, width, HeadHeight - 10f, 26f, Ui.White);
+            if (keys != null) Ui.Words(area, keys, 0f, y, width, HeadHeight - 10f, 20f, Ui.Grey, TextAlignmentOptions.Right);
             y += HeadHeight;
         }
 
@@ -85,7 +85,7 @@ namespace RainCheck
         // works: false while another setting means this one does nothing, which dims it. It can still be changed.
         static void Add(string name, string what, Func<bool> get, Action flip, Func<bool> works = null)
         {
-            var row = Ui.MakeRow(area, name, x, y, width, RowHeight, () => { flip(); Refresh(); });
+            var row = Ui.MakeRow(area, name, 0f, y, width, RowHeight, () => { flip(); Refresh(); });
             var inside = row.Area;
             var title = Ui.Words(inside, name, 18f, 11f, width - SwitchWidth - 56f, 32f, 24f, Ui.White);
             var text = Ui.Words(inside, what, 18f, 44f, width - SwitchWidth - 56f, 52f, 18f, Ui.Grey, TextAlignmentOptions.TopLeft);
@@ -115,7 +115,7 @@ namespace RainCheck
             foreach (var s in right) s.Refresh();
         }
 
-        // Where a controller goes: down each column, across to the row beside it, up to the tabs and down to Back.
+        // Where a controller goes: down each column, across to the row beside it, up to the tabs and down to Back, during a run.
         // Returns the one to come down to from the tabs.
         public static MPButton Link(MPButton above, MPButton below)
         {

@@ -1,9 +1,9 @@
-// A strip under the lobby's vote box (the green box under Ready that shows who is ready) saying what starting the
-// run will do: load the save that was picked, continue the last run through Auto Resume, or start fresh.
-// Clicking it opens the saves screen, to pick another save or start fresh.
+// A strip under the lobby's vote box (the green box under Ready that shows who is ready), titled RainCheck, saying on its second
+// line what starting the run will do: load the save that was picked, continue the last run through Auto Resume, or start
+// fresh. It opens and closes the saves screen, so the menu always has the same name in the same place.
 // Only the host runs RainCheck, so only the host sees it; chat already tells everyone when a save is picked.
-// It is drawn like the vote box above it, a solid border round a panel, and its text copies the Ready button's font
-// and drop shadow, so it reads as part of the lobby rather than a pasted-on bar.
+// It has the Ready button's shape, and its text copies the Ready button's font and drop shadow, so it reads as part of the
+// lobby rather than a pasted-on bar.
 using System;
 using System.Linq;
 using HarmonyLib;
@@ -18,20 +18,15 @@ namespace RainCheck
 {
     static class LobbyStatus
     {
-        // Tune the colours here. A save that will load is orange throughout; a new run is the lobby's dark grey.
-        static readonly Color SaveBorder = new Color(1f, 0.55f, 0f, 1f);
-        static readonly Color SavePanel = new Color(0.45f, 0.24f, 0.02f, 0.96f);
-        static readonly Color SaveTitle = new Color(1f, 0.86f, 0.62f, 1f);
-        static readonly Color SaveDetail = Color.white;
+        // Tune the colours here. A save that will load is RainCheck's teal; a new run is the lobby's dark grey.
         static readonly Color FreshBorder = new Color(0.42f, 0.45f, 0.5f, 1f);
         static readonly Color FreshPanel = new Color(0.1f, 0.11f, 0.12f, 0.92f);
-        static readonly Color FreshTitle = new Color(0.9f, 0.92f, 0.95f, 1f);
+        static readonly Color FreshHover = new Color(0.22f, 0.25f, 0.29f, 1f);     // while the pointer or a controller is on it
         static readonly Color FreshDetail = new Color(0.62f, 0.66f, 0.71f, 1f);
-        // The panel while the pointer or a controller is on the strip.
-        static readonly Color SaveHover = new Color(0.68f, 0.37f, 0.03f, 1f);
-        static readonly Color FreshHover = new Color(0.22f, 0.25f, 0.29f, 1f);
-        static readonly Color ShadowColour = new Color(0f, 0f, 0f, 0.85f);  // drop shadow behind the text
+        static readonly Color OpenBorder = Color.white;                            // while the saves screen is open
+        static readonly Color ShadowColour = new Color(0f, 0f, 0f, 0.85f);        // drop shadow behind the text
         const float ShadowOffset = 0.035f;  // how far the shadow sits down and right, as a share of the strip's height
+        const float CutShare = 0.22f;       // how far each cut corner reaches, as a share of the strip's height
         const float Gap = 6f;       // the same gap HostReady leaves, so the stacked strips look even
 
         static CharacterSelectController lobby;
@@ -41,12 +36,16 @@ namespace RainCheck
         static GameObject strip;
         static HGButton button;
         static Image border, panel, hover;
-        static TextMeshProUGUI label, shadow;
-        static string title, detail;
-        static Color titleColour, detailColour;
+        static RectTransform titleArea, detailView, detailMoving;
+        static TextMeshProUGUI title, titleShadow, detail, detailShadow;
+        static Color fill, edge, glow, detailColour;
         static float shownHeight;
         static string shownKey;
-        static bool disabled;
+        static bool shownOpen, disabled;
+
+        // The lobby's Ready button and this strip, for the saves screen, which sits over the lobby.
+        public static MPButton Ready { get; private set; }
+        public static MPButton Button { get { return strip ? button : null; } }
 
         public static void Update()
         {
@@ -74,9 +73,9 @@ namespace RainCheck
             }
             // A fraction of a second. The strip needs the saves for Auto Resume, and opens the screen that shows them.
             if (Store.Warming && !strip) return;
-            var ready = Traverse.Create(lobby).Field("readyButton").GetValue<MPButton>();
-            if (!ready) return;
-            var readyRt = (RectTransform)ready.transform;
+            Ready = Traverse.Create(lobby).Field("readyButton").GetValue<MPButton>();
+            if (!Ready) return;
+            var readyRt = (RectTransform)Ready.transform;
             if (!votePanel && Time.unscaledTime >= nextVoteLookup)
             {
                 nextVoteLookup = Time.unscaledTime + 1f;
@@ -98,49 +97,57 @@ namespace RainCheck
                 shownKey = key;
                 Show(mode, other);
             }
+            if (SavesScreen.InLobby != shownOpen) Colour();
             Place(anchor, anchor != readyRt);
             // Otherwise a controller can wander from a menu onto the strip behind it.
             button.interactable = !PauseManager.PauseScreenIsOpen();
         }
 
-        // "Loading Save" over "Stage 22 · Wetland Aspect · 2:41:00", and the same for Auto Resume. A new run says
-        // why there is nothing to load.
+        // "RainCheck" over "Loads Stage 22 · Wetland Aspect · 2:41:00", or "New Run" and why there is nothing to load.
         static void Show(string mode, string other)
         {
             // Another mod's save goes first, so RainCheck's pick is not what starting the run will load.
             SaveFile f = other == null ? Loader.Session : null;
-            if (f != null) title = "Loading Save";
-            else if (other == null && !Loader.FreshOnce)
+            string verb = "Loads ";
+            if (f == null && other == null && !Loader.FreshOnce)
             {
                 f = Loader.Resumable(mode);
-                if (f != null) title = "Continuing Last Run";
+                verb = "Continues ";
             }
             bool loading = f != null;
+            string text;
+            detailColour = FreshDetail;
             if (OtherSaveMod.Blocked)
             {
-                title = "RainCheck Saving Off";
-                detail = "Can't work with this " + OtherSaveMod.BlockedBy;
+                text = "Saving Off" + Names.Sep + "Can't work with this " + OtherSaveMod.BlockedBy;
+                detailColour = Ui.Problem;
             }
-            else if (other != null)
+            else if (other != null) text = other + " Will Load" + (Loader.Session != null ? Names.Sep + "RainCheck's pick is skipped" : "");
+            else if (loading)
             {
-                title = other + " Will Load";
-                detail = Loader.Session != null ? "RainCheck's pick is skipped" : "Its save was picked";
+                text = verb + Names.Stage(f) + Names.Sep + Names.Place(f) + Names.Sep + Names.Clock(f.Run.Stopwatch);
+                detailColour = Ui.Accent;
             }
-            else if (loading) detail = Names.Stage(f) + Names.Sep + Names.Place(f) + Names.Sep + Names.Clock(f.Run.Stopwatch);
-            else
-            {
-                title = "New Run";
-                detail = Loader.FreshOnce ? "Next run only" + Names.Sep + "Auto Resume stays on"
-                    : Loader.AutoResumes ? "No save picked or run to continue"
-                    : "No save picked" + Names.Sep + (Plugin.AutoResume.Value ? "Auto Resume off beside " + OtherSaveMod.Name : "Auto Resume off");
-            }
-            border.color = loading ? SaveBorder : FreshBorder;
-            panel.color = loading ? SavePanel : FreshPanel;
-            hover.color = loading ? SaveHover : FreshHover;
-            titleColour = loading ? SaveTitle : FreshTitle;
-            detailColour = loading ? SaveDetail : FreshDetail;
-            shownHeight = -1f;      // redraw the text at the current size
-            Plugin.Log.LogInfo("Lobby: " + title + " (" + detail + ")");
+            else text = "New Run" + (Loader.FreshOnce ? Names.Sep + "Auto Resume skipped once"
+                : Loader.AutoResumes ? Names.Sep + "No run to continue"
+                : Plugin.AutoResume.Value ? Names.Sep + "Auto Resume off beside " + OtherSaveMod.Name : "");
+            fill = loading ? Ui.ChosenFill : FreshPanel;
+            edge = loading ? Ui.ChosenEdge : FreshBorder;
+            glow = loading ? Ui.ChosenHover : FreshHover;
+            detail.text = text;
+            detailShadow.text = text;
+            detail.color = detailColour;
+            Colour();
+            Plugin.Log.LogInfo("Lobby: " + text);
+        }
+
+        // The outline turns white while the saves screen is open, so the strip reads as the button that closes it.
+        static void Colour()
+        {
+            shownOpen = SavesScreen.InLobby;
+            border.color = shownOpen ? OpenBorder : edge;
+            panel.color = fill;
+            hover.color = glow;
         }
 
         // Under the anchor and as wide as it: as tall as the vote box, or a little over half the Ready button.
@@ -152,7 +159,7 @@ namespace RainCheck
             var parent = anchor.parent;
             Vector3 a = parent.InverseTransformPoint(corners[0]), b = parent.InverseTransformPoint(corners[2]);
             float h = Mathf.Abs(b.y - a.y);
-            float width = Mathf.Abs(b.x - a.x), height = Mathf.Max(40f, isVoteBox ? h : h * 0.7f);
+            float width = Mathf.Abs(b.x - a.x), height = Mathf.Max(44f, isVoteBox ? h : h * 0.7f);
             var rt = (RectTransform)strip.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 1f);
@@ -161,27 +168,41 @@ namespace RainCheck
             if (Mathf.Abs(height - shownHeight) > 0.5f) Draw(height);
         }
 
-        // Border width and text sizes follow the strip's height, so the HUD scale setting keeps it in proportion.
+        // Outline, cuts and text sizes follow the strip's height, so the HUD scale setting keeps it in proportion.
         static void Draw(float height)
         {
             shownHeight = height;
-            float edge = Mathf.Max(2f, Mathf.Round(height * 0.055f));
-            foreach (var prt in new[] { panel.rectTransform, hover.rectTransform })
+            float rim = Mathf.Max(2f, Mathf.Round(height * 0.055f)), cut = Mathf.Round(height * CutShare);
+            border.pixelsPerUnitMultiplier = Shape.CutPixels / cut;
+            float inner = cut - rim * (2f - Mathf.Sqrt(2f));
+            foreach (var image in new[] { panel, hover })
             {
-                prt.offsetMin = new Vector2(edge, edge);
-                prt.offsetMax = new Vector2(-edge, -edge);
+                image.pixelsPerUnitMultiplier = Shape.CutPixels / inner;
+                image.rectTransform.offsetMin = new Vector2(rim, rim);
+                image.rectTransform.offsetMax = new Vector2(-rim, -rim);
             }
-            // Text sizes: the title is this share of the strip's height, the detail line this share of the title.
-            label.fontSize = height * 0.4f;
-            label.text = "<color=#" + ColorUtility.ToHtmlStringRGB(titleColour) + ">" + title + "</color>\n" +
-                         "<size=75%><color=#" + ColorUtility.ToHtmlStringRGB(detailColour) + ">" + detail + "</color></size>";
-            // The same text in the shadow colour, nudged down and right behind the label.
-            shadow.fontSize = label.fontSize;
-            shadow.text = title + "\n<size=75%>" + detail + "</size>";
+            // The title takes the top half and the second line the bottom, inside the cut corners.
+            float side = cut * 0.6f + 4f, split = height * 0.52f;
+            Fit(titleArea, side, height - split, -side, -2f);
+            Fit(detailView, side, rim + 1f, -side, -(split - 3f));
+            title.fontSize = titleShadow.fontSize = height * 0.37f;
+            detail.fontSize = detailShadow.fontSize = height * 0.29f;
             float drop = Mathf.Max(1.5f, height * ShadowOffset);
-            var srt = shadow.rectTransform;
-            srt.offsetMin = label.rectTransform.offsetMin + new Vector2(drop, -drop);
-            srt.offsetMax = label.rectTransform.offsetMax + new Vector2(drop, -drop);
+            Nudge(titleShadow, drop);
+            Nudge(detailShadow, drop);
+        }
+
+        static void Fit(RectTransform rt, float left, float bottom, float right, float top)
+        {
+            rt.offsetMin = new Vector2(left, bottom);
+            rt.offsetMax = new Vector2(right, top);
+        }
+
+        // The shadow is the same text nudged down and right behind its label.
+        static void Nudge(TMP_Text shadow, float drop)
+        {
+            shadow.rectTransform.offsetMin = new Vector2(drop, -drop);
+            shadow.rectTransform.offsetMax = new Vector2(drop, -drop);
         }
 
         // Named so HostReady can find it and put its HAHAHA strip underneath.
@@ -193,27 +214,48 @@ namespace RainCheck
             strip = new GameObject("RainCheckLobbyStatus", typeof(RectTransform));
             strip.transform.SetParent(anchor.parent, false);
             strip.AddComponent<LayoutElement>().ignoreLayout = true;
-            border = strip.AddComponent<Image>();
+            border = Shaped(strip);
             border.raycastTarget = true;    // the border image spans the whole strip, so it takes the clicks
-            panel = Child(strip.transform, "Panel").gameObject.AddComponent<Image>();
-            panel.raycastTarget = false;
-            hover = Child(strip.transform, "Hover").gameObject.AddComponent<Image>();
-            hover.raycastTarget = false;
+            panel = Shaped(Child(strip.transform, "Panel").gameObject);
+            hover = Shaped(Child(strip.transform, "Hover").gameObject);
             hover.gameObject.SetActive(false);
             MakeClickable(ready);
 
-            // The shadow is made first, so it draws behind the label.
             var readyText = ready.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.font);
-            shadow = MakeText("Shadow", readyText);
-            shadow.color = ShadowColour;
-            label = MakeText("Text", readyText);
+            titleArea = Child(strip.transform, "Title");
+            // The shadow is made first, so it draws behind the label.
+            titleShadow = MakeText(titleArea, "Shadow", readyText, ShadowColour);
+            title = MakeText(titleArea, "Text", readyText, Color.white);
+            titleShadow.text = title.text = "RainCheck";
+
+            // The second line scrolls when it is too long, rather than shrinking to a size that can't be read.
+            detailView = Child(strip.transform, "Detail");
+            detailView.gameObject.AddComponent<RectMask2D>();
+            detailMoving = Child(detailView, "Moving");
+            detailMoving.anchorMin = new Vector2(0f, 0f);
+            detailMoving.anchorMax = new Vector2(0f, 1f);
+            detailMoving.pivot = new Vector2(0f, 0.5f);
+            detailShadow = MakeText(detailMoving, "Shadow", readyText, ShadowColour);
+            detail = MakeText(detailMoving, "Text", readyText, FreshDetail);
+            var marquee = detailView.gameObject.AddComponent<Marquee>();
+            marquee.Moving = detailMoving;
+            marquee.Words = detail;
             Plugin.Log.LogInfo("Lobby: save indicator built under " + (anchor == ready ? "the Ready button" : "the vote box") + " (" + anchor.rect.size + "), clickable " +
                 (bool)strip.GetComponentInParent<GraphicRaycaster>());
         }
 
+        static Image Shaped(GameObject go)
+        {
+            var image = go.AddComponent<Image>();
+            image.sprite = Shape.Sprite;
+            image.type = Image.Type.Sliced;
+            image.raycastTarget = false;
+            return image;
+        }
+
         // The game's own button type, so a controller can reach it and it makes the menu's hover and click sounds. It
         // finds the player's input through the locator, which has to be there first. The button shows and hides the
-        // hover panel itself.
+        // hover panel itself. A second press closes the screen the first one opened.
         static void MakeClickable(RectTransform ready)
         {
             strip.AddComponent<MPEventSystemLocator>();
@@ -224,28 +266,29 @@ namespace RainCheck
             if (readyButton) button.requiredTopLayer = readyButton.requiredTopLayer;
             button.onClick.AddListener(() =>
             {
-                try { Menu.OpenFromLobby(); }
+                try
+                {
+                    if (SavesScreen.InLobby) SavesScreen.Close();
+                    else Menu.OpenFromLobby();
+                }
                 catch (Exception e) { Plugin.Log.LogError("Opening the saves screen from the lobby failed: " + e); }
             });
         }
 
         // The Ready label's font and material, so the strip's text matches the lobby's.
-        static TextMeshProUGUI MakeText(string name, TMP_Text like)
+        static TextMeshProUGUI MakeText(RectTransform parent, string name, TMP_Text like, Color colour)
         {
-            var trt = Child(strip.transform, name);
-            trt.offsetMin = new Vector2(12f, 4f);
-            trt.offsetMax = new Vector2(-12f, -4f);
-            var t = trt.gameObject.AddComponent<TextMeshProUGUI>();
+            var t = Child(parent, name).gameObject.AddComponent<TextMeshProUGUI>();
             if (like)
             {
                 t.font = like.font;
                 t.fontSharedMaterial = like.fontSharedMaterial;
             }
+            t.color = colour;
             t.alignment = TextAlignmentOptions.Center;
             t.enableWordWrapping = false;
             t.enableAutoSizing = false;
-            t.overflowMode = TextOverflowModes.Ellipsis;
-            t.lineSpacing = -8f;
+            t.overflowMode = TextOverflowModes.Overflow;
             t.raycastTarget = false;
             return t;
         }
@@ -265,6 +308,7 @@ namespace RainCheck
         {
             lobby = null;
             votePanel = null;
+            Ready = null;
             shownKey = null;
             if (strip) UnityEngine.Object.Destroy(strip);
             strip = null;

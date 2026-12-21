@@ -1,6 +1,6 @@
 // RainCheck's buttons in the pause menu, laid out like a classic RPG pause menu: Save during a run or Load in the
 // lobby under Resume, and RainCheck for its settings under the game's Settings. Only the host gets them. Load and RainCheck
-// open SavesScreen, each on its own tab.
+// open SavesScreen, each on its own tab: over the lobby, or during a run in place of the pause menu.
 // Every button is a copy of the game's own menu button, so the menu keeps its look.
 using System;
 using System.Collections.Generic;
@@ -44,12 +44,16 @@ namespace RainCheck
                     save = MakeButton(template, "Save", () => OnSave(save));
                     first = save;
                 }
-                else first = loadButton = MakeButton(template, LoadLabel(), () => SavesScreen.Open(template, false, SavesScreen.Tab.Runs));
+                else first = loadButton = MakeButton(template, LoadLabel(), () => ToLobby(SavesScreen.Tab.Runs));
                 Place(first, afterResume, template);
                 Place(MakeSpacer(template), first.transform, template);
             }
 
-            var rc = MakeButton(template, "RainCheck", () => SavesScreen.Open(template, false, SavesScreen.Tab.Settings));
+            var rc = MakeButton(template, "RainCheck", () =>
+            {
+                if (Run.instance) SavesScreen.OpenInPause(template, SavesScreen.Tab.Settings);
+                else ToLobby(SavesScreen.Tab.Settings);
+            });
             Place(rc, settings, template);
             Place(MakeSpacer(template), rc.transform, template);
             Plugin.Log.LogInfo("Pause menu: RainCheck buttons added (after Resume " + (bool)afterResume + ", after Settings " + (bool)settings + ")");
@@ -71,24 +75,18 @@ namespace RainCheck
         // The pause menu is back on show after the saves screen, where the pick may have changed.
         public static void RefreshLoad() { SetLabel(loadButton, LoadLabel()); }
 
-        // The lobby strip's click: the pause screen, already on the saves screen. Back leaves the pause screen altogether, so it
-        // returns to the lobby the click came from.
+        // The lobby strip's click. The Settings tab is the one that says why saving is off beside another save mod.
         public static void OpenFromLobby()
         {
-            // The game's call is a toggle, so with a menu already up it would close that one.
             if (PauseManager.PauseScreenIsOpen()) return;
-            PauseManager.TogglePauseScreen();
-            var psc = PauseScreenController.instancesList.LastOrDefault();
-            var template = psc ? Template(psc) : null;
-            if (!template)
-            {
-                Plugin.Log.LogWarning("Lobby: the pause screen did not open, so there are no saves to show");
-                return;
-            }
-            // Normally added in the screen's Start, which would leave the list off centre for its first frame.
-            Recentre(psc);
-            // The Settings tab is the one that says why saving is off beside another save mod.
-            SavesScreen.Open(template, true, OtherSaveMod.Blocked ? SavesScreen.Tab.Settings : SavesScreen.Tab.Runs);
+            SavesScreen.OpenInLobby(OtherSaveMod.Blocked ? SavesScreen.Tab.Settings : SavesScreen.Tab.Runs);
+        }
+
+        // In the lobby the screen sits over the lobby itself, not the pause menu, so the pause menu closes first.
+        static void ToLobby(SavesScreen.Tab tab)
+        {
+            PauseManager.ClosePauseScreen(true);
+            SavesScreen.OpenInLobby(tab);
         }
 
         // The game's menu is pinned at its top and grows downward, so RainCheck's extra buttons pushed it below the
