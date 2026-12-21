@@ -37,6 +37,9 @@ namespace RainCheck
         internal static ConfigEntry<bool> HostLock;
         internal static ConfigEntry<bool> ExitLock;
         internal static ConfigEntry<bool> MarkAllSeen;
+        internal static ConfigEntry<bool> KeepDifficulty;
+        internal static ConfigEntry<bool> HideTutorialBox;
+        internal static ConfigEntry<bool> ConfirmLeaving;
         // False until everything is hooked in. Hooks does nothing while it is false, so a hook that could not be taken back
         // out after a failed start is harmless.
         internal static bool Started { get; private set; }
@@ -91,6 +94,15 @@ namespace RainCheck
                 "On: clears every NEW tag on your profile (logbook, characters, skills, skins, artifacts) and keeps them " +
                 "cleared, checking on the title screen, when the pause menu opens, on an unlock and at run end. " +
                 "Turning it off stops the clearing but can't bring back tags already cleared.");
+            KeepDifficulty = Config.Bind("Lobby", "Keep Difficulty", false,
+                "Host only. On: the difficulty you pick in a lobby, such as Monsoon, is picked again in every lobby after it. " +
+                "Off: each lobby starts on the game's own choice.");
+            HideTutorialBox = Config.Bind("Lobby", "Hide Tutorial Box", false,
+                "On: hides the Enable Tutorial box above the lobby's Ready button, and keeps the tutorial off. " +
+                "Off: the box is there, as in the game.");
+            ConfirmLeaving = Config.Bind("Lobby", "Confirm Leaving", true,
+                "Host only. On: Back in a multiplayer lobby asks before it leaves, since leaving ends the lobby for everyone in it. " +
+                "Off: one press of Back leaves at once.");
             OtherSaveMod.Find();
             SettingsPage.Add(this, Config, Log, "Save a run and pick it up later. For the host. Saving and loading are in the pause menu.");
             Started = TryStart();
@@ -135,6 +147,7 @@ namespace RainCheck
             try { StatusIcon.Update(); }
             catch (Exception e) { Log.LogError("RainCheck status icon failed: " + e); StatusIcon.Disable(); }
             LobbyStatus.Update();
+            Lobby.Update();
         }
     }
 
@@ -177,6 +190,21 @@ namespace RainCheck
                 foreach (var patch in input) patch();
             }
             catch (Exception e) { Plugin.Log.LogWarning("Escape and B will not close the saves screen first: " + e.Message); }
+
+            try
+            {
+                var lobby = new List<Action>();
+                Find(lobby, h, typeof(RoR2.UI.CharacterSelectController), "Update", null, "AfterLobbyUpdate");
+                foreach (var patch in lobby) patch();
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Hide Tutorial Box will not work: " + e.Message); }
+        }
+
+        // Every frame in the lobby, so it returns at once unless the box is to be hidden.
+        static void AfterLobbyUpdate(RoR2.UI.CharacterSelectController __instance)
+        {
+            if (!Plugin.HideTutorialBox.Value) return;
+            Safe("hiding the tutorial box", () => Lobby.AfterLobbyUpdate(__instance));
         }
 
         // Escape, which in the lobby opens the pause menu.

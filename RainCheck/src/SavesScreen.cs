@@ -51,7 +51,8 @@ namespace RainCheck
         static GameObject root;
         static bool inLobby;                    // over the lobby, rather than the pause screen of a run
         static readonly List<GameObject> hidden = new List<GameObject>();      // the pause menu's own buttons
-        static readonly List<CanvasGroup> covered = new List<CanvasGroup>();  // the lobby's parts under the panels, hidden
+        static GameObject readyFolded, tutorialFolded;   // the lobby's parts folded away under the panels
+        static RectTransform gameLeft, gameRight;          // the lobby's own panels, slid away to the sides
         static RectTransform left, right, details;
         static float panelHeight, listHeight, footTop;
         static int closedOn = -1;               // the frame it was closed by Escape or a controller's B
@@ -82,7 +83,7 @@ namespace RainCheck
         {
             if (JustClosed) return true;
             if (!InLobby) return false;
-            Close();
+            Close(true);
             closedOn = Time.frameCount;
             return true;
         }
@@ -100,7 +101,8 @@ namespace RainCheck
             root = MakeRoot(safe);
 
             // The lobby's own panels say where its frame is and how far it turns each side towards the middle.
-            RectTransform gameLeft = Find(safe, "LeftHandPanel"), gameRight = Find(safe, "RightHandPanel");
+            gameLeft = Find(safe, "LeftHandPanel");
+            gameRight = Find(safe, "RightHandPanel");
             // From the left panel's outer edge to the right one's, so ours cover theirs.
             float outerLeft = gameLeft ? gameLeft.localPosition.x + gameLeft.rect.xMin * gameLeft.localScale.x : -safe.rect.width / 2f;
             float outerRight = gameRight ? gameRight.localPosition.x + gameRight.rect.xMax * gameRight.localScale.x : safe.rect.width / 2f;
@@ -115,11 +117,14 @@ namespace RainCheck
             left = MakePanel(safe, "Left", new Vector2(outerLeft, top), 0f, gameLeft ? gameLeft.localRotation : Quaternion.identity, scale);
             right = MakePanel(safe, "Right", new Vector2(outerRight, top), 1f, gameRight ? gameRight.localRotation : Quaternion.identity, scale);
 
-            // Hidden rather than only covered, since the lobby draws its selection marks over everything. Ready is under the
-            // panels too, and can't be clicked to start the run while a save is being picked.
-            Cover(ready.gameObject);
-            if (gameLeft) Cover(gameLeft.gameObject);
-            if (gameRight) Cover(gameRight.gameObject);
+            // Moved away rather than only covered, since the lobby draws its selection marks over everything. Its panels slide
+            // out the way the game's own Back sends them; Ready, under the panels, folds flat and can't start the run while a
+            // save is being picked.
+            Slide(true);
+            readyFolded = ready.gameObject;
+            tutorialFolded = Lobby.TutorialBox;
+            Fold.Set(readyFolded, true);
+            Fold.Set(tutorialFolded, true);
             Begin();
         }
 
@@ -161,14 +166,18 @@ namespace RainCheck
             if (inLobby && strip) strip.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = start };
         }
 
-        static void Cover(GameObject part)
+        // The lobby's own panels, out to the sides and faded, or back. Their clicks are off while they are away.
+        static void Slide(bool away)
         {
-            var group = part.GetComponent<CanvasGroup>();
-            if (!group) group = part.AddComponent<CanvasGroup>();
-            // Not switched off with interactable: some of the game's own buttons throw when their group does that.
-            group.alpha = 0f;
-            group.blocksRaycasts = false;
-            covered.Add(group);
+            foreach (var panel in new[] { gameLeft, gameRight })
+            {
+                var juice = panel ? panel.GetComponent<UIJuice>() : null;
+                if (!juice) continue;
+                bool isLeft = panel == gameLeft;
+                if (away) { if (isLeft) juice.TransitionPanToLeft(); else juice.TransitionPanToRight(); juice.TransitionAlphaFadeOut(); }
+                else { if (isLeft) juice.TransitionPanFromLeft(); else juice.TransitionPanFromRight(); juice.TransitionAlphaFadeIn(); }
+                if (juice.canvasGroup) juice.canvasGroup.blocksRaycasts = !away;
+            }
         }
 
         // Takes no clicks itself, so the chat, the strip and the game's Back stay usable around the panels.
@@ -219,25 +228,38 @@ namespace RainCheck
             if (button && events && events.currentInputSource == MPEventSystem.InputSource.Gamepad) events.SetSelectedGameObject(button.gameObject);
         }
 
-        // Puts the lobby or the pause menu back as it was.
-        public static void Close()
+        // Puts the lobby or the pause menu back as it was. animate: the panels fold back up while the lobby's own parts come back,
+        // for a close the player asked for.
+        public static void Close(bool animate = false)
         {
             bool wasLobby = InLobby;
             if (root)
             {
-                root.SetActive(false);      // Destroy only takes effect at the end of the frame
-                UnityEngine.Object.Destroy(root);
+                var closing = root;
+                var folds = animate ? closing.GetComponentsInChildren<Unfold>(true) : new Unfold[0];
+                if (folds.Length > 0)
+                {
+                    // Takes no more clicks while it folds, and is gone once it has.
+                    var group = closing.AddComponent<CanvasGroup>();
+                    group.blocksRaycasts = false;
+                    foreach (var fold in folds) fold.Close(() => { if (closing) UnityEngine.Object.Destroy(closing); });
+                }
+                else
+                {
+                    closing.SetActive(false);      // Destroy only takes effect at the end of the frame
+                    UnityEngine.Object.Destroy(closing);
+                }
             }
             root = null;
             foreach (var g in hidden) if (g) g.SetActive(true);
             hidden.Clear();
-            foreach (var group in covered)
-                if (group)
-                {
-                    group.alpha = 1f;
-                    group.blocksRaycasts = true;
-                }
-            covered.Clear();
+            if (wasLobby)
+            {
+                Slide(false);
+                Fold.Set(readyFolded, false);
+                Fold.Set(tutorialFolded, false);
+            }
+            readyFolded = tutorialFolded = null;
             Menu.RefreshLoad();
             var strip = LobbyStatus.Button;
             if (wasLobby && strip)
@@ -254,7 +276,7 @@ namespace RainCheck
         static void Leave()
         {
             bool wasLobby = InLobby;
-            Close();
+            Close(wasLobby);
             if (!wasLobby) PauseManager.ClosePauseScreen(true);
         }
 

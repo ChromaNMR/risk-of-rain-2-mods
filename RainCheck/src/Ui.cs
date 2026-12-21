@@ -125,6 +125,11 @@ namespace RainCheck
             return words;
         }
 
+        // How far an animation of this many seconds moves in a frame. Unscaled, so it still moves while the game is paused, and no
+        // step is longer than a frame at 30 a second: the first frame is a slow one while a screen is built, and would otherwise
+        // finish it before it was ever seen.
+        public static float Step(float seconds) { return Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / seconds; }
+
         public static string Tint(string text, Color colour) { return "<color=#" + ColorUtility.ToHtmlStringRGB(colour) + ">" + text + "</color>"; }
 
         // A box in the shape of the lobby's Ready button: three corners cut, the top left one square. cut: how far each cut reaches
@@ -526,22 +531,68 @@ namespace RainCheck
         }
     }
 
-    // Opens a panel downward from its top edge, like ActiveHexes' list. The panel masks what is in it, so the inside is
-    // uncovered rather than squashed.
+    // Opens a panel downward from its top edge, like ActiveHexes' list, and folds it back up to close. The panel masks what is in
+    // it, so the inside is uncovered rather than squashed.
     class Unfold : MonoBehaviour
     {
+        public const float Seconds = 0.14f;
         public float Height;
-        const float Seconds = 0.14f;
+        Action closed;
         float done;
+        bool closing;
+
+        public void Close(Action whenClosed)
+        {
+            closing = true;
+            closed = whenClosed;
+            enabled = true;
+        }
 
         void Update()
         {
-            // Unscaled, so it still moves while the game is paused. No step is longer than a frame at 30 a second: the first
-            // frame is a slow one while the screen is built, and would otherwise finish it before it was ever seen.
-            done = Mathf.MoveTowards(done, 1f, Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / Seconds);
+            done = Mathf.MoveTowards(done, closing ? 0f : 1f, Ui.Step(Seconds));
             var rt = (RectTransform)transform;
             rt.sizeDelta = new Vector2(rt.sizeDelta.x, Height * Mathf.SmoothStep(0f, 1f, done));
-            if (done >= 1f) enabled = false;
+            if (done > 0f && done < 1f) return;
+            enabled = false;
+            if (closing && closed != null) closed();
+        }
+    }
+
+    // Folds one of the game's own lobby parts flat while RainCheck's screen is over it, and back out after, so it goes and comes
+    // back rather than blinking. It fades as it folds and takes no clicks while folded.
+    class Fold : MonoBehaviour
+    {
+        CanvasGroup group;
+        Vector3 scale;
+        float done = 1f;
+        bool away;
+
+        public static void Set(GameObject part, bool fold)
+        {
+            if (!part) return;
+            var f = part.GetComponent<Fold>();
+            if (!f)
+            {
+                if (!fold) return;
+                f = part.AddComponent<Fold>();
+                f.scale = part.transform.localScale;
+                f.group = part.GetComponent<CanvasGroup>();
+                if (!f.group) f.group = part.AddComponent<CanvasGroup>();
+            }
+            f.away = fold;
+            // Not switched off with interactable: some of the game's own buttons throw when their group does that.
+            f.group.blocksRaycasts = !fold;
+            f.enabled = true;
+        }
+
+        void Update()
+        {
+            done = Mathf.MoveTowards(done, away ? 0f : 1f, Ui.Step(Unfold.Seconds));
+            float k = Mathf.SmoothStep(0f, 1f, done);
+            transform.localScale = new Vector3(scale.x, scale.y * k, scale.z);
+            group.alpha = k;
+            if (done <= 0f || done >= 1f) enabled = false;
         }
     }
 

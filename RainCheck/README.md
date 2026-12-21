@@ -30,7 +30,7 @@ The **RainCheck** strip under Ready opens the saves screen, and closes it again.
 
 ## Saves Screen
 
-**Load** in the pause menu opens it too, and **RainCheck** opens its Settings tab. Escape or B closes it, so the next press does what it normally does. The chat and the game's Back still work while it is open.
+**Load** in the pause menu opens it too, and **RainCheck** opens its Settings tab. Escape, B or the lobby's Back closes it, so the next press does what it normally does. The chat still works while it is open.
 
 ![The Runs tab, with runs of one to four players on the left and the chosen run on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/2-saves-screen.jpg)
 
@@ -89,6 +89,9 @@ They're on RainCheck's Settings tab, with the keys in your mod manager's config 
 | Host Lock, Exit Lock | On | Stop teammates changing End After Stage after you have, or once a stage exit starts |
 | Pause On Escape | Off | The pause menu pauses a multiplayer run for everyone. Needs the lobby's Allow Multiplayer Pause |
 | Mark All Seen | Off | Clears every NEW tag on your profile and keeps them clear. Turning it off doesn't bring them back |
+| Keep Difficulty | Off | The difficulty you pick, such as Monsoon, is picked again in every new lobby |
+| Hide Tutorial Box | Off | Hides the Enable Tutorial box above Ready, and keeps the tutorial off |
+| Confirm Leaving | On | Back asks before it leaves a multiplayer lobby, which ends it for everyone in it |
 
 ## Good To Know
 

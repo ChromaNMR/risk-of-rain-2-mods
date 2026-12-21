@@ -268,7 +268,7 @@ namespace RainCheck
             {
                 try
                 {
-                    if (SavesScreen.InLobby) SavesScreen.Close();
+                    if (SavesScreen.InLobby) SavesScreen.Close(true);
                     else Menu.OpenFromLobby();
                 }
                 catch (Exception e) { Plugin.Log.LogError("Opening the saves screen from the lobby failed: " + e); }

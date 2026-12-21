@@ -13,7 +13,7 @@ namespace RainCheck
 {
     static class SettingsTab
     {
-        const float RowHeight = 102f, RowGap = 8f, HeadHeight = 44f, GroupGap = 18f, SwitchWidth = 96f;
+        const float RowHeight = 96f, RowGap = 6f, HeadHeight = 44f, GroupGap = 18f, SwitchWidth = 96f;
 
         class Setting
         {
@@ -48,7 +48,15 @@ namespace RainCheck
                     Add("Prefer RainCheck", "Keeps Auto Resume working beside " + OtherSaveMod.Name + ".\nOff: Auto Resume steps aside for it.",
                         () => Plugin.PreferRainCheck.Value, () => { Plugin.PreferRainCheck.Value = !Plugin.PreferRainCheck.Value; Loader.FreshOnce = false; }, () => Plugin.AutoResume.Value);
 
-                Begin(right, rightArea);
+                y += GroupGap;
+            }
+            Head("Menu", null);
+            Add("Pause On Escape", "Opening the pause menu pauses a multiplayer run for everyone.\nNeeds the lobby's Allow Multiplayer Pause.", Plugin.PauseOnEscape);
+            Add("Mark All Seen", "Clears every NEW tag on your profile and keeps them clear.\nTags already cleared don't come back.", () => Plugin.MarkAllSeen.Value, Seen.Toggle);
+
+            Begin(right, rightArea);
+            if (!OtherSaveMod.Blocked)
+            {
                 Head("Checkpoint & End", "End " + Plugin.EndKey.Value + Names.Sep + "Safety " + Plugin.SafetyKey.Value);
                 if (Run.instance)
                     Add("End After Stage", "Saves and ends this run at the next stage exit.\nFor this run only.", () => CheckpointEnd.Armed, () => CheckpointEnd.ToggleFromMenu());
@@ -58,9 +66,10 @@ namespace RainCheck
                 Add("Exit Lock", "Teammates can't change it once a teleporter or portal exit starts.\nOff: they can until the stage loads.", Plugin.ExitLock, shared);
                 y += GroupGap;
             }
-            Head("Menu", null);
-            Add("Pause On Escape", "Opening the pause menu pauses a multiplayer run for everyone.\nNeeds the lobby's Allow Multiplayer Pause.", Plugin.PauseOnEscape);
-            Add("Mark All Seen", "Clears every NEW tag on your profile and keeps them clear.\nTags already cleared don't come back.", () => Plugin.MarkAllSeen.Value, Seen.Toggle);
+            Head("Lobby", null);
+            Add("Keep Difficulty", "The difficulty you pick, such as Monsoon, is picked again in every new lobby.\nOff: each lobby starts on the game's own choice.", Plugin.KeepDifficulty);
+            Add("Hide Tutorial Box", "Hides the Enable Tutorial box above Ready, and keeps the tutorial off.\nOff: the box is there, as in the game.", Plugin.HideTutorialBox);
+            Add("Confirm Leaving", "Back asks before it leaves a multiplayer lobby, which ends it for everyone.\nOff: one press of Back leaves at once.", Plugin.ConfirmLeaving);
         }
 
         static void Begin(List<Setting> into, Transform inside)
@@ -88,9 +97,9 @@ namespace RainCheck
             var row = Ui.MakeRow(area, name, 0f, y, width, RowHeight, () => { flip(); Refresh(); });
             var inside = row.Area;
             var title = Ui.Words(inside, name, 18f, 11f, width - SwitchWidth - 56f, 32f, 24f, Ui.White);
-            var text = Ui.Words(inside, what, 18f, 44f, width - SwitchWidth - 56f, 52f, 18f, Ui.Grey, TextAlignmentOptions.TopLeft);
+            var text = Ui.Words(inside, what, 18f, 42f, width - SwitchWidth - 56f, 50f, 18f, Ui.Grey, TextAlignmentOptions.TopLeft);
             float at = width - SwitchWidth - 18f;
-            var edge = Ui.Box(inside, "Switch", at, 28f, SwitchWidth, 46f, Ui.RowEdge);
+            var edge = Ui.Box(inside, "Switch", at, 25f, SwitchWidth, 46f, Ui.RowEdge);
             var fill = Ui.Box(edge.transform, "Fill", 2f, 2f, SwitchWidth - 4f, 42f, Ui.OffFill);
             var state = Ui.Words(edge.transform, "", 0f, 0f, SwitchWidth, 46f, 24f, Ui.White, TextAlignmentOptions.Center);
             Action refresh = () =>
