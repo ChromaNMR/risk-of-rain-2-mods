@@ -82,6 +82,7 @@ namespace RainCheck
             var image = Part(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
             image.color = colour;
             image.raycastTarget = false;
+            image.gameObject.AddComponent<Feather>();
             return image;
         }
 
@@ -184,7 +185,8 @@ namespace RainCheck
             float length = clearBy - fade - rim;
             var flat = Box(row, name, rim, rim, length, high, colour);
             // Inside the flat part, so the two are shown and hidden together.
-            var end = Box(flat.transform, "End", length, 0f, fade, high, colour);
+            // A unit over the flat part, so the soft edges where they meet don't leave a faint line.
+            var end = Box(flat.transform, "End", length - 1f, 0f, fade + 1f, high, colour);
             end.gameObject.AddComponent<Fade>().Towards = Fade.Side.Right;
             return new[] { flat, end };
         }
@@ -417,9 +419,9 @@ namespace RainCheck
     // picture is not loaded. Cut at the top right, bottom right and bottom left.
     static class Shape
     {
-        const int Size = 64;
-        public const float CutPixels = 14f;     // how far each cut reaches, in the picture's own pixels
-        const float Border = 20f;               // the part of each side that is never stretched, which holds the cut
+        const int Size = 128;
+        public const float CutPixels = 28f;     // how far each cut reaches, in the picture's own pixels
+        const float Border = 40f;               // the part of each side that is never stretched, which holds the cut
         static Sprite sprite;
 
         public static Sprite Sprite { get { return sprite ? sprite : sprite = Draw(); } }
@@ -433,9 +435,11 @@ namespace RainCheck
             {
                 // y counts up from the bottom of the picture.
                 float x = i % Size + 0.5f, y = i / Size + 0.5f, left = Size - x, below = Size - y;
-                // How far inside each cut's line a pixel is; the smallest decides, softened over a pixel at the edge.
-                float inside = Mathf.Min(Mathf.Min(left + below, left + y), x + y) - CutPixels;
-                byte a = (byte)(255f * Mathf.Clamp01(0.5f + inside / diagonal));
+                // How far inside the shape a pixel is: from each cut's line, and from each side a pixel in. The nearest decides,
+                // and the outermost pixel fades, so a turned panel's edge is smooth rather than stepped.
+                float cuts = (Mathf.Min(Mathf.Min(left + below, left + y), x + y) - CutPixels) / diagonal;
+                float sides = Mathf.Min(Mathf.Min(x, y), Mathf.Min(left, below)) - 1f;
+                byte a = (byte)(255f * Mathf.Clamp01(0.5f + Mathf.Min(cuts, sides)));
                 pixels[i] = new Color32(255, 255, 255, a);
             }
             texture.SetPixels32(pixels);
@@ -443,6 +447,56 @@ namespace RainCheck
             var made = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(Border, Border, Border, Border));
             made.hideFlags = HideFlags.HideAndDontSave;
             return made;
+        }
+    }
+
+    // Softens the edge of a plain box or picture. The game draws without anti-aliasing, so the edge of a turned box would show
+    // as steps; a ring a unit wide round it, fading to clear, gives the same soft edge the game's own panels have. The box keeps
+    // its size: half the ring is inside it. Only for a plain rectangle; anything cut into more pieces is left as it is.
+    // Columns: cuts it into upright strips as well, for a Fade with a curve, which needs them and is added after this.
+    class Feather : BaseMeshEffect
+    {
+        public float Width = 1f;
+        public int Columns = 1;
+
+        public override void ModifyMesh(VertexHelper mesh)
+        {
+            if (!IsActive() || mesh.currentVertCount != 4) return;
+            var area = graphic.rectTransform.rect;
+            float h = Width / 2f;
+            if (area.width <= 4f * h || area.height <= 4f * h) return;
+            // Corners in the order a quad is drawn: bottom left, top left, top right, bottom right.
+            var c = new UIVertex[4];
+            for (int i = 0; i < 4; i++) mesh.PopulateUIVertex(ref c[i], i);
+            float left = c[0].position.x, right = c[2].position.x, bottom = c[0].position.y, top = c[2].position.y;
+
+            // Across: the outer edge, then the inside cut into columns, then the other outer edge. Up: the same, uncut.
+            var xs = new List<float> { left - h };
+            for (int i = 0; i <= Columns; i++) xs.Add(Mathf.Lerp(left + h, right - h, (float)i / Columns));
+            xs.Add(right + h);
+            var ys = new[] { bottom - h, bottom + h, top - h, top + h };
+            mesh.Clear();
+            foreach (float y in ys)
+                foreach (float x in xs)
+                {
+                    // The picture and colour are those at the nearest point inside, so the ring only fades what is at the edge.
+                    float u = Mathf.InverseLerp(left, right, Mathf.Clamp(x, left + h, right - h)), v = Mathf.InverseLerp(bottom, top, Mathf.Clamp(y, bottom + h, top - h));
+                    var vert = c[0];
+                    vert.position = new Vector3(x, y, c[0].position.z);
+                    vert.uv0 = Vector2.Lerp(Vector2.Lerp(c[0].uv0, c[3].uv0, u), Vector2.Lerp(c[1].uv0, c[2].uv0, u), v);
+                    Color32 colour = Color32.Lerp(Color32.Lerp(c[0].color, c[3].color, u), Color32.Lerp(c[1].color, c[2].color, u), v);
+                    if (x == xs[0] || x == xs[xs.Count - 1] || y == ys[0] || y == ys[3]) colour.a = 0;
+                    vert.color = colour;
+                    mesh.AddVert(vert);
+                }
+            int across = xs.Count;
+            for (int row = 0; row < 3; row++)
+                for (int col = 0; col < across - 1; col++)
+                {
+                    int a = row * across + col, b = a + 1, d = a + across, e = d + 1;
+                    mesh.AddTriangle(a, d, e);
+                    mesh.AddTriangle(e, b, a);
+                }
         }
     }
 
