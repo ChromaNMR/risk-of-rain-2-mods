@@ -16,6 +16,10 @@ check *mods:
 release mod: (check mod) (build mod)
     explorer.exe "$(cygpath -w '{{mod}}/build')" || true
 
+# Push main to GitHub after checking nothing private goes with it: just push, or just push -DryRun
+push *args:
+    pwsh -NoProfile -File scripts/push.ps1 {{args}}
+
 # Upload a mod's new version to Thunderstore: just publish RainCheck, or add -DryRun to only check it
 publish mod *args:
     pwsh -NoProfile -File scripts/publish.ps1 {{mod}} {{args}}

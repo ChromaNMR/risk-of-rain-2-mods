@@ -47,6 +47,7 @@ A mod's README and changelog are read by players on Thunderstore, so build and r
 | `just check [<Mod>,<Mod>]` | Catches what would spoil a release. With no mods it checks every public mod and the pack |
 | `just clean-test [<Mod>,<Mod>]` | Starts the game with BepInExPack and one mod at a time, to prove each loads alone |
 | `just release <Mod>` | Checks and builds a mod, then opens the folder with its zip, for a first upload |
+| `just push [-DryRun]` | Pushes `main` to GitHub after checking nothing private goes with it |
 | `just publish <Mod> [-DryRun]` | Uploads a new version to Thunderstore |
 | `just lunar [amount]` | Sets the lunar coins in your player profile, `max` by default, for testing. It refuses while the game is running, which would write the old count back on exit |
 
@@ -83,9 +84,11 @@ It stops at the main menu, so it proves a mod loads, not that it works. That sti
 
 1. Raise the version in `manifest.json` and `src/Plugin.cs`, and add it to the top of `CHANGELOG.md`. A fix goes from 1.0.0 to 1.0.1, a feature to 1.1.0.
 2. `just build <Mod>`, import the zip into r2modman and play a run with it. This comes before anything else because **an uploaded version can never be changed or replaced**. A broken one can only be fixed by the next number up.
-3. Commit and push, so GitHub has what players get.
+3. Commit, then `just push`, so GitHub has what players get.
 4. `just publish <Mod>`.
 5. Put the new version in `ChromaPack/manifest.json`, raise the pack's own version and changelog, push, then `just publish ChromaPack`. One pack update can carry several mods. The pack goes last because Thunderstore rejects a pack that lists a version it doesn't have.
+
+`just push` pushes only `main`, by name, because `master` holds history kept off GitHub on purpose. It refuses when GitHub has commits this copy doesn't, when a tracked file is one meant to stay on this PC (`CLAUDE.md`, `.claude/`, `PLAN.md`, `Archive/`, test profiles, builds), or when the Thunderstore token appears in the commits going up. **A pushed file stays in the repo's history even after it is deleted**, so those checks come before the push, not after. It lists the commits and asks for `y`. It never forces.
 
 `just publish` refuses to upload unless the check passes, the version is higher than the live one, and `main` is committed and pushed. It sends the live page's categories back with the upload, so an update can't drop one. Change them on the website. It refuses a page without AI Generated. Then it shows the changelog entry and asks for `y`. Afterwards it says if the live README isn't the one here, since a README edited on the website can outlive the update. `-DryRun` does everything except the upload and needs no token.
 
