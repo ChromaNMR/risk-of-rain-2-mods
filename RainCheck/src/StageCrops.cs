@@ -1,5 +1,5 @@
 // Which strip of each stage's picture a run in the list shows. Picked by eye, since the middle often misses what makes a stage
-// recognisable.
+// recognisable. A run's details show more of the picture, centred on the same strip.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -63,12 +63,12 @@ namespace RainCheck
             { "texSurv1Preview", 0.5202f },
         };
 
-        // Where the strip's bottom edge is, measured up from the picture's bottom as Unity does. share: how much of the picture's
-        // height the strip takes. A stage from another mod shows its middle.
-        public static float Bottom(string picture, float share)
+        // Where the bottom edge of what shows is, measured up from the picture's bottom as Unity does. strip, share: how much of the
+        // picture's height a run in the list shows, and how much shows here. A stage from another mod shows its middle.
+        public static float Bottom(string picture, float strip, float share)
         {
             float top;
-            return tops.TryGetValue(picture, out top) ? Mathf.Clamp(1f - share - top, 0f, 1f - share) : (1f - share) / 2f;
+            return tops.TryGetValue(picture, out top) ? Mathf.Clamp(1f - top - (strip + share) / 2f, 0f, 1f - share) : (1f - share) / 2f;
         }
     }
 }
