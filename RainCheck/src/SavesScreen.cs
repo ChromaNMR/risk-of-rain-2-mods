@@ -24,6 +24,7 @@ namespace RainCheck
         const float PanelWidth = 896f, Seam = 8f, Margin = 32f, Inside = PanelWidth - 2f * Margin;
         const float PanelCut = 26f;         // how far the cut reaches at the bottom corner where the panels meet, above Ready
         const float Top = 92f;              // where both panels start, under the tabs
+        const float DetailsTop = 32f;       // a run's details have no tabs over them, so they start higher
         const float ListWidth = 830f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
         // A run's survivors, from the right edge of its row. The stage picture fills the row behind them.
         const float IconSize = 76f, IconStep = 82f, TextAt = 18f;
@@ -71,6 +72,8 @@ namespace RainCheck
         static string chosenRun, chosenSave;    // a run id and a file
         static string nextRun;                  // the run the next one would load, by its id
         static string message;                  // what just happened, shown once in place of the hint
+        static string note;                     // the hint or message that is showing
+        static Color noteColour;
         static bool problem;
         static float lastClick;
         static MPButton armed;                  // the button waiting for its second press
@@ -335,9 +338,11 @@ namespace RainCheck
             float x = Margin + 214f;
             if (lobby) foreach (Tab t in Enum.GetValues(typeof(Tab))) x = DrawTab(t, x);
             if (OtherSaveMod.Blocked) Say("Saving is off: RainCheck can't work with this " + OtherSaveMod.BlockedBy + ". Update both.", true);
-            string hint = message ?? Hint();
-            if (hint != null)
-                Ui.Shrink(Ui.Words(right, hint, Margin, 26f, Inside, 44f, 20f, message == null ? Ui.Grey : problem ? Ui.Problem : Ui.Accent, TextAlignmentOptions.Right));
+            note = message ?? Hint();
+            noteColour = message == null ? Ui.Grey : problem ? Ui.Problem : Ui.Accent;
+            // With a run showing, it goes beside the heading of its saves instead.
+            if (note != null && (tab == Tab.Settings || runs.Count == 0))
+                Ui.Shrink(Ui.Words(right, note, Margin, 26f, Inside, 44f, 20f, noteColour, TextAlignmentOptions.Right));
             message = null;
             problem = false;
 
@@ -349,7 +354,7 @@ namespace RainCheck
                 runRows = new Ui.Row[runs.Count];
                 runList = Ui.List(left, "Runs", Margin, Top, ListWidth, listHeight, runs.Count, RunHeight, RowGap, DrawRun);
                 runList.Show(scrolled, runs.FindIndex(r => r.Id == chosenRun));
-                details = Ui.Part(right, "Details", Margin, Top, DetailsWidth, DetailsHeight);
+                details = Ui.Part(right, "Details", Margin, DetailsTop, DetailsWidth, DetailsHeight);
                 ShowRun();
             }
             DrawFoot();
@@ -359,7 +364,7 @@ namespace RainCheck
         // Down to the foot of the panel where there are no buttons: in the lobby, under the settings, and under a run's saves until
         // there is an archive to undo.
         static float SettingsHeight { get { return inLobby ? panelHeight - FootBelow - Top : listHeight; } }
-        static float DetailsHeight { get { return inLobby && lastArchived == null ? panelHeight - FootBelow - Top : listHeight; } }
+        static float DetailsHeight { get { return (inLobby && lastArchived == null ? panelHeight - FootBelow : footTop - 16f) - DetailsTop; } }
 
         static float DrawTab(Tab which, float x)
         {
@@ -664,6 +669,7 @@ namespace RainCheck
             Ui.Part(details, "Save", 0f, 0f, DetailsWidth, savesTop);
             Ui.Box(details, "Line", 0f, savesTop, DetailsWidth, 2f, Ui.RowEdge);
             Ui.Words(details, "Saves In This Run", 0f, savesTop + 10f, 400f, 36f, 24f, Ui.White);
+            if (note != null) Ui.Shrink(Ui.Words(details, note, 230f, savesTop + 11f, DetailsWidth - 230f, 36f, 18f, noteColour, TextAlignmentOptions.Right));
 
             // What can be done with the run. Always the same places, so Delete is never where another one was.
             // An Edit button goes first here once there is a save editor.
@@ -738,7 +744,7 @@ namespace RainCheck
             Ui.Box(area, "Edge", 0f, 0f, DetailsWidth, PictureHeight, Ui.RowEdge);
             Ui.Box(area, "Back", 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f, Ui.RowFill);
             Picture(area, f, 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f).gameObject.AddComponent<Feather>();
-            var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0f));
+            var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0.5f));
             shade.gameObject.AddComponent<Fade>().Towards = Fade.Side.Top;       // so the words read on a bright picture
             Ui.Words(area, Title(f), 22f, 128f, DetailsWidth - 44f, 52f, 40f, Ui.White);
 

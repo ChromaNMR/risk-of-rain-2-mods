@@ -19,7 +19,7 @@ namespace RainCheck
         const int MostLarge = 4;
         public const int MostShown = 8;
         const float ColumnGap = 18f, PortraitSize = 74f, BarTop = 118f, TilesTop = 136f, TileSize = 42f, TileGap = 6f;
-        const int MostLines = 3;
+        const int MostLines = 5;
         // The least it can do with: one line of items.
         public const float LeastHeight = TilesTop + TileSize;
         // With one player's items open.
