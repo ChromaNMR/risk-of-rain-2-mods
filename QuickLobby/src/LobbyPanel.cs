@@ -1,4 +1,4 @@
-// What QuickLobby adds to the lobby's own panel at the top right: Invite Default beside its header, where it works with the
+// What QuickLobby adds to the lobby's own panel at the top right: Invite Default in the left of its bar, where it works with the
 // panel closed, and inside it Default Friends, which opens the list to pick them in, and for the host Lobby Setup.
 // All are copies of one of the panel's own buttons, so they keep the game's look and sounds and a controller can reach them.
 using System;
@@ -13,26 +13,35 @@ namespace QuickLobby
 {
     class LobbyPanel : MonoBehaviour
     {
-        // Tune the colours here.
-        static readonly Color ResultFill = new Color(0.05f, 0.055f, 0.08f, 0.95f);
-        static readonly Color Good = new Color(0.42f, 0.9f, 0.82f, 1f);
-        static readonly Color Quiet = new Color(0.68f, 0.72f, 0.78f, 1f);
-        static readonly Color Bad = new Color(1f, 0.5f, 0.45f, 1f);
+        // Tune the colours and the split here.
+        static readonly Color TickColour = new Color(0.42f, 0.9f, 0.82f, 1f);
+        const float InviteWidth = 144f;     // of the bar's 311; much less and its words shrink
 
-        const float InviteWidth = 220f, Gap = 6f, LineHeight = 28f;
+        const string InviteLabel = "Invite Default";
+        const float Gap = 2f, BarHeight = 36f, TickSpace = 28f;
         const float AddedHeight = 34f;      // one button and the space under it, which the panel grows by for each
-        const float ResultSeconds = 8f;
-        const float AgainAfter = 5f;        // so a double press doesn't send everyone two invites
+        const float ResultSeconds = 5f;     // and until it can be pressed again, so a double press doesn't send everyone two invites
 
         static bool failed;
 
         LobbyUserList list;
-        MPButton invite, choose, setUp;
+        MPButton header, invite, choose, setUp;
         FriendPicker picker;
         LobbySetup setup;
-        GameObject result;
-        float closedHeight, resultUntil, inviteAgainAt;
+        GameObject tick;
+        float closedHeight, gameWidth, resultUntil;
         bool contentShown;
+
+        // The width of the column below, from Difficulty down, which the game's own panel is 73 wider than. Its own again if the
+        // column is ever too narrow for the words.
+        public float Width
+        {
+            get
+            {
+                float column = ((RectTransform)transform.parent).rect.width;
+                return column >= 300f ? column : gameWidth;
+            }
+        }
 
         // Every frame for every such panel. The multiplayer menu has one too, and the pause menu; neither gets the buttons.
         public static void AfterListUpdate(LobbyUserList __instance)
@@ -57,11 +66,19 @@ namespace QuickLobby
             list = lobbyList;
             var template = WordedButton(list.contentArea);
             if (!template) throw new MissingMemberException("The lobby panel has changed.");
+            header = Header();
+            if (!header) throw new MissingMemberException("The lobby panel's bar has changed.");
             closedHeight = ((RectTransform)transform).sizeDelta.y;
+            gameWidth = ((RectTransform)transform).sizeDelta.x;
 
-            invite = CopyButton(template, transform, "Invite Default", Invite);
+            // The panel stacks its parts and gives each the full width, so the bar's two halves are placed by hand, and the
+            // space they stood in is kept for what is below.
+            header.GetComponent<LayoutElement>().ignoreLayout = true;
+            GetComponent<VerticalLayoutGroup>().padding.top = (int)(BarHeight + Gap);
+            invite = CopyButton(template, transform, InviteLabel, Invite);
             invite.GetComponent<LayoutElement>().ignoreLayout = true;
-            Place((RectTransform)invite.transform, new Vector2(1f, 1f), -Gap, 0f, InviteWidth, 36f);
+            Place((RectTransform)invite.transform, new Vector2(0f, 1f), 0f, 0f, InviteWidth, BarHeight);
+            tick = Tick(invite.transform);
 
             choose = CopyButton(template, template.transform.parent, "", () => Open(picker, choose));
             choose.transform.SetAsFirstSibling();
@@ -75,6 +92,17 @@ namespace QuickLobby
             contentShown = list.contentArea.activeSelf;
             Update();
             Plugin.Log.LogInfo("Invite Default added to the lobby, for " + Friends.Count + " default friends.");
+        }
+
+        // The bar itself, which is one button. The panel's only other child is the part it opens.
+        MPButton Header()
+        {
+            foreach (Transform child in transform)
+            {
+                var button = child.GetComponent<MPButton>();
+                if (button && child.GetComponent<LayoutElement>()) return button;
+            }
+            return null;
         }
 
         // Any of the ones in the row at the bottom, shown or not. The panel's own fields for them are empty in the lobby.
@@ -94,19 +122,22 @@ namespace QuickLobby
             if (!setup) return;
             bool inLobby = PlatformSystems.lobbyManager.isInLobby, can = Friends.CanInvite, hosting = inLobby && LobbySetup.CanUse;
             Show(invite.gameObject, inLobby);
+            float left = inLobby ? InviteWidth + Gap : 0f;
+            Place((RectTransform)header.transform, new Vector2(0f, 1f), left, 0f, Width - left, BarHeight);
             Show(choose.gameObject, inLobby);
             Show(setUp.gameObject, hosting);
             invite.interactable = choose.interactable = can;
             var rt = (RectTransform)transform;
             float height = closedHeight + (inLobby ? AddedHeight : 0f) + (hosting ? AddedHeight : 0f);
-            if (rt.sizeDelta.y != height) rt.sizeDelta = new Vector2(rt.sizeDelta.x, height);
+            var size = new Vector2(Width, height);
+            if (rt.sizeDelta != size) rt.sizeDelta = size;
 
             // The header opens and closes the panel under the list, so pressing it puts whatever is over it away.
             bool shown = list.contentArea.activeSelf;
             if (shown != contentShown || !can) picker.Close();
             if (shown != contentShown || !hosting) setup.Close();
             contentShown = shown;
-            if (result && Time.unscaledTime > resultUntil) Destroy(result);
+            if (resultUntil > 0f && Time.unscaledTime > resultUntil) ShowResult(null, false);
         }
 
         void OnDisable()
@@ -117,15 +148,19 @@ namespace QuickLobby
 
         void Invite()
         {
-            if (Friends.Count == 0) { Open(picker, invite); return; }
-            if (Time.unscaledTime < inviteAgainAt) return;
-            inviteAgainAt = Time.unscaledTime + AgainAfter;
-            ShowResult(Friends.InviteDefaults());
+            if (resultUntil > 0f) return;
+            var friends = Friends.Count == 0 ? null : Friends.InviteDefaults();
+            // None chosen, or none who are still on the friends list.
+            if (friends == null || friends.Count == 0) { Open(picker, invite); return; }
+            int here = friends.FindAll(f => f.State == FriendState.InLobby).Count, offline = friends.FindAll(f => f.State == FriendState.Offline).Count;
+            if (friends.Exists(f => f.Invited)) ShowResult("Invited", true);
+            else if (here == friends.Count) ShowResult("All Here", true);
+            else if (here + offline < friends.Count) ShowResult("Failed", false);
+            else ShowResult(here > 0 ? "Rest Offline" : "All Offline", false);
         }
 
         void Open(Overlay overlay, MPButton from)
         {
-            if (result) Destroy(result);
             overlay.Open(from);
         }
 
@@ -134,45 +169,55 @@ namespace QuickLobby
             choose.GetComponentInChildren<TMP_Text>(true).text = "Default Friends" + (Friends.Count > 0 ? " (" + Friends.Count + ")" : "");
         }
 
-        // Who was invited and who wasn't, under the button for a few seconds.
-        void ShowResult(List<Friend> friends)
+        // On the button itself for a few seconds. Null puts its own words back.
+        void ShowResult(string words, bool ticked)
         {
-            if (result) Destroy(result);
-            resultUntil = Time.unscaledTime + ResultSeconds;
-            var box = Box(transform, "QuickLobbyResult", ResultFill);
-            result = box.gameObject;
-            result.AddComponent<LayoutElement>().ignoreLayout = true;
-            Place(box.rectTransform, new Vector2(1f, 1f), -Gap, 36f + Gap, InviteWidth, Mathf.Max(1, friends.Count) * LineHeight + 8f);
-            var like = invite.GetComponentInChildren<TMP_Text>(true);
-            if (friends.Count == 0) Line(like, 0, "Not on your friends list", "", Quiet);
-            for (int i = 0; i < friends.Count; i++)
-            {
-                var f = friends[i];
-                if (f.State == FriendState.InLobby) Line(like, i, f.Name, "In Lobby", Quiet);
-                else if (f.State == FriendState.Offline) Line(like, i, f.Name, "Offline", Quiet);
-                else if (f.Invited) Line(like, i, f.Name, "Invited", Good);
-                else Line(like, i, f.Name, "Failed", Bad);
-            }
+            resultUntil = words == null ? 0f : Time.unscaledTime + ResultSeconds;
+            var label = invite.GetComponentInChildren<TMP_Text>(true);
+            label.text = words ?? InviteLabel;
+            label.margin = Vector4.zero;
+            float width = label.GetPreferredValues(label.text).x;       // before the margin, which it would count
+            label.margin = new Vector4(ticked ? TickSpace : 0f, 0f, 0f, 0f);
+            tick.SetActive(ticked);
+            if (!ticked) return;
+            float middle = (InviteWidth + TickSpace) / 2f;
+            Place((RectTransform)tick.transform, new Vector2(1f, 0.5f), middle - width / 2f - 8f, BarHeight / 2f, 20f, 20f);
         }
 
-        void Line(TMP_Text like, int row, string name, string state, Color colour)
+        // Drawn from two strokes, since the game's font has no tick.
+        static GameObject Tick(Transform parent)
         {
-            float y = 4f + row * LineHeight, stateWidth = state == "" ? 0f : 82f;
-            var left = Words(result.transform, like, name, 19f, Color.white, TextAlignmentOptions.Left);
-            Place(left.rectTransform, new Vector2(0f, 1f), 8f, y, InviteWidth - 20f - stateWidth, LineHeight);
-            var right = Words(result.transform, like, state, 19f, colour, TextAlignmentOptions.Right);
-            Place(right.rectTransform, new Vector2(0f, 1f), InviteWidth - 8f - stateWidth, y, stateWidth, LineHeight);
+            var holder = Box(parent, "Tick", Color.clear);
+            Stroke(holder.transform, 1f, 10f, 8f, 17f);
+            Stroke(holder.transform, 7f, 17f, 19f, 3f);
+            holder.gameObject.SetActive(false);
+            return holder.gameObject;
+        }
+
+        static void Stroke(Transform parent, float x1, float y1, float x2, float y2)
+        {
+            const float thick = 4f;
+            var line = Box(parent, "Stroke", TickColour);
+            var along = new Vector2(x2 - x1, y1 - y2);
+            Place(line.rectTransform, new Vector2(0.5f, 0.5f), (x1 + x2) / 2f, (y1 + y2) / 2f, along.magnitude + thick / 2f, thick);
+            line.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg);
+            var shadow = line.gameObject.AddComponent<Shadow>();        // as the words beside it have
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
         }
 
         void Remove()
         {
-            if (list) ((RectTransform)transform).sizeDelta = new Vector2(((RectTransform)transform).sizeDelta.x, closedHeight);
+            if (closedHeight > 0f) ((RectTransform)transform).sizeDelta = new Vector2(gameWidth, closedHeight);
+            if (header)
+            {
+                header.GetComponent<LayoutElement>().ignoreLayout = false;
+                GetComponent<VerticalLayoutGroup>().padding.top = 0;
+            }
             if (invite) Destroy(invite.gameObject);
             if (choose) Destroy(choose.gameObject);
             if (setUp) Destroy(setUp.gameObject);
             if (picker) Destroy(picker.gameObject);
             if (setup) Destroy(setup.gameObject);
-            if (result) Destroy(result);
             Destroy(this);
         }
 

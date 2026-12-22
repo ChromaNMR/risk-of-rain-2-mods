@@ -14,7 +14,7 @@ If the game can't open a lobby, you stay on the main menu. With crossplay on, th
 
 ## Inviting Friends
 
-**Invite Default** is beside the **Lobby** header at the top right. It sends a Steam invite to each of your default friends who is online and not in the lobby yet, then shows who was invited and who is offline.
+**Invite Default** is in the **Lobby** bar at the top right. It sends a Steam invite to each of your default friends who is online and not in the lobby yet. The button then shows a tick and **Invited**, or says that they are all offline or already here.
 
 The first press opens a list of your Steam friends to pick from. To change it later, open the **Lobby** panel and press **Default Friends**.
 

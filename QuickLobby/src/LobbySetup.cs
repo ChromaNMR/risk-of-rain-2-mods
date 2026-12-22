@@ -15,7 +15,7 @@ namespace QuickLobby
 {
     class LobbySetup : Overlay
     {
-        const float HintHeight = 52f, FieldWidth = 190f;
+        const float HintHeight = 48f, FieldWidth = 150f;
         const int LongestPassword = 32;
         const string Hint = "Changes apply at once. All but the password are kept for next time.";
 
@@ -80,9 +80,9 @@ namespace QuickLobby
             row.Button = RowButton(transform, "Setup " + name, Edge, RowsTop + rows.Count * (RowHeight + RowGap), width, () => { press(); Refresh(); }, out fill, out hover);
             row.Hover = hover.gameObject;
             row.Name = LobbyPanel.Words(fill.transform, like, name, 21f, Color.white, TextAlignmentOptions.Left);
-            LobbyPanel.Place(row.Name.rectTransform, new Vector2(0f, 1f), 10f, 0f, 190f, RowHeight);
+            LobbyPanel.Place(row.Name.rectTransform, new Vector2(0f, 1f), 10f, 0f, 160f, RowHeight);
             row.Value = LobbyPanel.Words(fill.transform, like, "", 21f, Bright, TextAlignmentOptions.Right);
-            LobbyPanel.Place(row.Value.rectTransform, new Vector2(1f, 1f), width - 10f, 0f, 170f, RowHeight);
+            LobbyPanel.Place(row.Value.rectTransform, new Vector2(1f, 1f), width - 10f, 0f, 112f, RowHeight);
             rows.Add(row);
             return row;
         }

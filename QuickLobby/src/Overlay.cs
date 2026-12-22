@@ -20,8 +20,10 @@ namespace QuickLobby
         protected static readonly Color Bright = new Color(0.42f, 0.9f, 0.82f, 1f);
         protected static readonly Color Dim = new Color(0.55f, 0.58f, 0.64f, 1f);
 
-        protected const float Width = 384f, Edge = 8f, TitleHeight = 36f, RowHeight = 34f, RowGap = 2f, DoneHeight = 32f;
+        protected const float Edge = 8f, TitleHeight = 36f, RowHeight = 34f, RowGap = 2f, DoneHeight = 32f;
         protected const float RowsTop = Edge + TitleHeight;
+
+        protected float Width { get { return panel.Width; } }
 
         static Overlay open;
         static int closedOn = -1;
