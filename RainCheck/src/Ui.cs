@@ -255,7 +255,8 @@ namespace RainCheck
         {
             float length = count * (rowHeight + gap) - gap;
             var view = Part(parent, name, x, y, width, height);
-            view.gameObject.AddComponent<RectMask2D>();
+            // Wider than its rows, so they aren't cut off as they slide in.
+            view.gameObject.AddComponent<RectMask2D>().padding = new Vector4(-Cascade.Shift, 0f, -Cascade.Shift, 0f);
             view.gameObject.AddComponent<Image>().color = Color.clear;      // so the wheel also works between the rows
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = view;
@@ -528,71 +529,6 @@ namespace RainCheck
             float travel = over / Speed, round = 2f * (Rest + travel), t = clock % round;
             float at = t < Rest ? 0f : t < Rest + travel ? (t - Rest) / travel : t < 2f * Rest + travel ? 1f : 1f - (t - 2f * Rest - travel) / travel;
             Moving.anchoredPosition = new Vector2(-over * Mathf.SmoothStep(0f, 1f, at), Moving.anchoredPosition.y);
-        }
-    }
-
-    // Opens a panel downward from its top edge, like ActiveHexes' list, and folds it back up to close. The panel masks what is in
-    // it, so the inside is uncovered rather than squashed.
-    class Unfold : MonoBehaviour
-    {
-        public const float Seconds = 0.14f;
-        public float Height;
-        Action closed;
-        float done;
-        bool closing;
-
-        public void Close(Action whenClosed)
-        {
-            closing = true;
-            closed = whenClosed;
-            enabled = true;
-        }
-
-        void Update()
-        {
-            done = Mathf.MoveTowards(done, closing ? 0f : 1f, Ui.Step(Seconds));
-            var rt = (RectTransform)transform;
-            rt.sizeDelta = new Vector2(rt.sizeDelta.x, Height * Mathf.SmoothStep(0f, 1f, done));
-            if (done > 0f && done < 1f) return;
-            enabled = false;
-            if (closing && closed != null) closed();
-        }
-    }
-
-    // Folds one of the game's own lobby parts flat while RainCheck's screen is over it, and back out after, so it goes and comes
-    // back rather than blinking. It fades as it folds and takes no clicks while folded.
-    class Fold : MonoBehaviour
-    {
-        CanvasGroup group;
-        Vector3 scale;
-        float done = 1f;
-        bool away;
-
-        public static void Set(GameObject part, bool fold)
-        {
-            if (!part) return;
-            var f = part.GetComponent<Fold>();
-            if (!f)
-            {
-                if (!fold) return;
-                f = part.AddComponent<Fold>();
-                f.scale = part.transform.localScale;
-                f.group = part.GetComponent<CanvasGroup>();
-                if (!f.group) f.group = part.AddComponent<CanvasGroup>();
-            }
-            f.away = fold;
-            // Not switched off with interactable: some of the game's own buttons throw when their group does that.
-            f.group.blocksRaycasts = !fold;
-            f.enabled = true;
-        }
-
-        void Update()
-        {
-            done = Mathf.MoveTowards(done, away ? 0f : 1f, Ui.Step(Unfold.Seconds));
-            float k = Mathf.SmoothStep(0f, 1f, done);
-            transform.localScale = new Vector3(scale.x, scale.y * k, scale.z);
-            group.alpha = k;
-            if (done <= 0f || done >= 1f) enabled = false;
         }
     }
 

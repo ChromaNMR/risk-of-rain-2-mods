@@ -27,7 +27,7 @@ namespace RainCheck
         static string written;     // what the kept difficulty file holds
         static bool disabled;
 
-        // The tutorial box, while it is shown, for the saves screen to fold away with Ready.
+        // The tutorial box, while it is shown, for the saves screen to hide while it is open.
         public static GameObject TutorialBox { get { return tutorial && tutorial.activeSelf ? tutorial : null; } }
 
         public static void Update()

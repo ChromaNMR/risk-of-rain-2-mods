@@ -4,7 +4,7 @@
 
 - New saves screen. Each run shows its survivors, stage, run time, how it ended and when you last played it. Choose one to see every player's items, allies and damage before you load it.
 - The strip under Ready is now called RainCheck, in the Ready button's shape. Press it to open the saves screen and again to close it. Its second line still says what will load, and scrolls when it is long.
-- The saves screen sits over the lobby in two panels at the lobby's own angle, and drops open while the lobby's own panels slide away. Ready folds flat under it. The chat still works beside it. Escape, B or the lobby's Back closes it first.
+- The saves screen sits over the lobby in two panels at the lobby's own angle, and never covers the chat box. The lobby's own panels slide off first, then the runs drop in one after another. Ready stays in sight, dimmed, and can't be pressed until the screen closes. Escape, B or the lobby's Back closes it first.
 - Back in a multiplayer lobby asks before it leaves, since leaving ends the lobby for everyone. Turn off Confirm Leaving to skip it.
 - Keep Difficulty: the difficulty you pick, such as Monsoon, is picked again in every new lobby. Off by default.
 - Hide Tutorial Box: hides the Enable Tutorial box above Ready. Off by default.

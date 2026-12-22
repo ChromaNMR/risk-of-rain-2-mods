@@ -13,7 +13,9 @@ namespace RainCheck
 {
     static class SettingsTab
     {
-        const float RowHeight = 96f, RowGap = 6f, HeadHeight = 44f, GroupGap = 18f, SwitchWidth = 96f;
+        const float HeadHeight = 44f, SwitchWidth = 96f;
+        const float FullColumn = 814f;      // the left column with Prefer RainCheck in it, the longest there is in the lobby
+        static float RowHeight, RowGap, GroupGap;
 
         class Setting
         {
@@ -27,9 +29,14 @@ namespace RainCheck
         static float y, width;
 
         // One column in each of the screen's two panels.
-        public static void Draw(Transform leftArea, Transform rightArea, float columnWidth)
+        public static void Draw(Transform leftArea, Transform rightArea, float columnWidth, float height)
         {
             width = columnWidth;
+            // A little closer together when the longest column wouldn't fit.
+            bool tight = OtherSaveMod.Installed && height < FullColumn;
+            RowHeight = tight ? 88f : 96f;
+            RowGap = tight ? 4f : 6f;
+            GroupGap = tight ? 8f : 18f;
             left.Clear();
             right.Clear();
 
@@ -96,10 +103,10 @@ namespace RainCheck
         {
             var row = Ui.MakeRow(area, name, 0f, y, width, RowHeight, () => { flip(); Refresh(); });
             var inside = row.Area;
-            var title = Ui.Words(inside, name, 18f, 11f, width - SwitchWidth - 56f, 32f, 24f, Ui.White);
-            var text = Ui.Words(inside, what, 18f, 42f, width - SwitchWidth - 56f, 50f, 18f, Ui.Grey, TextAlignmentOptions.TopLeft);
+            var title = Ui.Words(inside, name, 18f, RowHeight / 2f - 37f, width - SwitchWidth - 56f, 32f, 24f, Ui.White);
+            var text = Ui.Words(inside, what, 18f, RowHeight / 2f - 6f, width - SwitchWidth - 56f, 50f, 18f, Ui.Grey, TextAlignmentOptions.TopLeft);
             float at = width - SwitchWidth - 18f;
-            var edge = Ui.Box(inside, "Switch", at, 25f, SwitchWidth, 46f, Ui.RowEdge);
+            var edge = Ui.Box(inside, "Switch", at, (RowHeight - 46f) / 2f, SwitchWidth, 46f, Ui.RowEdge);
             var fill = Ui.Box(edge.transform, "Fill", 2f, 2f, SwitchWidth - 4f, 42f, Ui.OffFill);
             var state = Ui.Words(edge.transform, "", 0f, 0f, SwitchWidth, 46f, 24f, Ui.White, TextAlignmentOptions.Center);
             Action refresh = () =>
