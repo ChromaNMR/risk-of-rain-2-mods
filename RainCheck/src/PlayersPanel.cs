@@ -169,6 +169,7 @@ namespace RainCheck
                 name.Show(key == open);
                 if (key == yours) Ui.Box(name.Area, "Outline", 2f, 2f, 44f, 44f, Ui.You);
                 Portrait(name.Area, p.Body, false, 4f, 4f, 40f);
+                if (key == yours) Ui.Diamond(name.Area, 24f, 45f, 0.65f);
                 float w = wide - 58f;
                 if (w > 50f)        // with more than four players there is only room for their pictures
                 {
@@ -211,7 +212,7 @@ namespace RainCheck
             var tier = ItemTierCatalog.GetItemTierDef(item.Def.tier);
             Image tile;
             var button = Ui.Tile(parent, x, y, size, tier ? (Color)ColorCatalog.GetColor(tier.colorIndex) : Ui.RowEdge, reachable, out tile);
-            var icon = Ui.Icon(tile.transform, null, 3f, 3f, size - 6f);
+            var icon = Ui.Icon(tile.transform, null, 2f, 2f, size - 4f);
             icon.enabled = false;
             ShowIcon(icon, item.Def);
             if (item.Count > 1)
@@ -301,7 +302,7 @@ namespace RainCheck
             Ui.Box(frame, "Back", 2f, 2f, size - 4f, size - 4f, Ui.ButtonFill);
             var texture = SavesScreen.PortraitOf(bodyName);
             if (texture) SavesScreen.Picture(frame, texture, 2f, 2f, size - 4f);
-            if (you) Ui.Diamond(parent, x + size / 2f, y + size + reach - line / 2f);
+            if (you) Ui.Diamond(parent, x + size / 2f, y + size + reach - line / 2f, size / PortraitSize);
         }
 
         // Players' names go into rich text, where a < would start a tag.

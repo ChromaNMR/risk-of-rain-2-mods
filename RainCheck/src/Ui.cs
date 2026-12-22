@@ -161,11 +161,12 @@ namespace RainCheck
         }
 
         // The diamond the lobby puts on the survivor you picked. x, y: its middle.
-        public static void Diamond(Transform parent, float x, float y)
+        public static void Diamond(Transform parent, float x, float y, float scale)
         {
             var dark = new Color(0.12f, 0.12f, 0.09f, 1f);
             var middle = Part(parent, "You", x, y, 0f, 0f);
             middle.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            middle.localScale = new Vector3(scale, scale, 1f);
             foreach (float size in new[] { 17f, 14f, 9f, 7f })
                 Box(middle, "Square", -size / 2f, -size / 2f, size, size, size == 17f || size == 9f ? dark : YouMark);
         }
@@ -236,11 +237,12 @@ namespace RainCheck
         // A small framed square, for an item. Behind what is put in it. pressable: a controller can reach it; pressing does nothing.
         public static MPButton Tile(Transform parent, float x, float y, float size, Color edge, bool pressable, out Image tile)
         {
+            const float line = 1f;          // how thick the outline is
             tile = Box(parent, "Tile", x, y, size, size, edge);
             tile.raycastTarget = true;      // so pointing at it is noticed
-            Box(tile.transform, "Back", 2f, 2f, size - 4f, size - 4f, OffFill);
+            Box(tile.transform, "Back", line, line, size - 2f * line, size - 2f * line, OffFill);
             if (!pressable) return null;
-            return Clickable(tile, Box(tile.transform, "Hover", 2f, 2f, size - 4f, size - 4f, ButtonHover), () => { });
+            return Clickable(tile, Box(tile.transform, "Hover", line, line, size - 2f * line, size - 2f * line, ButtonHover), () => { });
         }
 
         // Changes the words on a button in place: making it again would take a controller's selection away from it.
