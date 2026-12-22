@@ -1,5 +1,5 @@
-// Skip To Lobby: pressing Multiplayer hosts at once, from the main menu. The game makes the Steam lobby itself while the lobby
-// loads, as it does whenever a host has none, so there is nothing to wait for.
+// Skip To Lobby: pressing Multiplayer fades to black and hosts, from the main menu, as Singleplayer does. The game makes the
+// Steam lobby itself while the lobby loads, as it does whenever a host has none, so there is nothing to wait for.
 // With crossplay on, online play needs an Epic login, which only the multiplayer menu checks for. There the menu opens as
 // always, and this hosts from it as soon as its lobby is ready.
 // It starts from the button, not from the menu opening, because the game opens that menu by itself in two other cases: after
@@ -25,7 +25,6 @@ namespace QuickLobby
         static float openedAt = -1f;        // when the menu opened, or -1 before it has
         // What the menu opened on. It keeps the screen it was last left on, so this isn't always the first one.
         static MultiplayerMenuController.Subview openedOn;
-        static readonly FieldInfo Black = AccessTools.Field(typeof(FadeToBlackManager), "alpha");
         static FieldInfo onlineCheck;       // set while the menu checks that online play is allowed, then null
 
         public static void FindFields()
@@ -71,7 +70,6 @@ namespace QuickLobby
             bool loaded = false;
             UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = (scene, mode) => loaded = true;
             SceneManager.sceneLoaded += onLoaded;
-            FadeToBlackManager.fadeCount++;     // over the main menu while the lobby loads behind it
             float pressed = Time.realtimeSinceStartup;
             try
             {
@@ -79,7 +77,9 @@ namespace QuickLobby
                 {
                     Remembered.Apply();
                     Remembered.FillHostScreen();
-                    Host();
+                    // The game's own fade, the one Singleplayer uses: it hosts once the screen is fully black. Hosting sooner
+                    // freezes the game on loading the lobby before the fade is drawn, so the menu cuts to black.
+                    Host("transition_command \"host 1\";");
                 }
                 catch (Exception e)
                 {
@@ -91,7 +91,6 @@ namespace QuickLobby
             finally
             {
                 SceneManager.sceneLoaded -= onLoaded;
-                FadeToBlackManager.fadeCount--;
                 if (menu) menu.SetAllowTransition(true);
             }
             if (!loaded)
@@ -99,22 +98,12 @@ namespace QuickLobby
                 Plugin.Log.LogWarning("The game didn't open a lobby, so the main menu stays open.");
                 yield break;
             }
-            while (!PreGameController.instance && Time.realtimeSinceStartup - pressed < GiveUpAfter) yield return null;
-            FadeInNow();
             Plugin.Log.LogInfo("Opened a lobby in " + (Time.realtimeSinceStartup - pressed).ToString("0.0") + " seconds.");
         }
 
-        // The game sets its black screen to 2 as a scene loads and takes it off at 1 a second, so the lobby stays hidden for a
-        // second after it is ready. From 1 it fades in at once. Any lower shows an empty stage, before the survivor has loaded.
-        static void FadeInNow()
+        static void Host(string command)
         {
-            if (Black != null && (float)Black.GetValue(null) > 1f) Black.SetValue(null, 1f);
-        }
-
-        // What the host screen's Start Game button sends.
-        static void Host()
-        {
-            RoR2.Console.instance.SubmitCmd((NetworkUser)null, "host 1", false);
+            RoR2.Console.instance.SubmitCmd((NetworkUser)null, command, false);
         }
 
         // Before the menu makes its Steam lobby, which takes its visibility from here. The game never sets it, so without this
@@ -162,7 +151,7 @@ namespace QuickLobby
             // Opening the host screen fills in the server name and swaps a game mode you don't own for one you do. It is also
             // the right place to be left if hosting fails.
             menu.SetSubview(MultiplayerMenuController.Subview.HostGame);
-            Host();
+            Host("host 1");     // what the Start Game button sends
             Plugin.Log.LogInfo("Opened a lobby " + (Time.unscaledTime - openedAt).ToString("0.0") + " seconds after the multiplayer menu.");
         }
 
