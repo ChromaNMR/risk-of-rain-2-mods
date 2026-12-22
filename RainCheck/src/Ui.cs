@@ -14,7 +14,11 @@ namespace RainCheck
     {
         // Tune the colours here.
         public static readonly Color PageFill = new Color(0.05f, 0.055f, 0.08f, 0.97f);
-        public static readonly Color PageEdge = new Color(0.34f, 0.38f, 0.46f, 1f);
+        public static readonly Color PageEdge = new Color(0.24f, 0.26f, 0.33f, 1f);
+        public static readonly Color PageCorner = new Color(0.46f, 0.5f, 0.62f, 1f);        // the brighter corners of that outline
+        public static readonly Color TabFrame = new Color(0.53f, 0.53f, 0.54f, 1f);         // round the open tab, with white corners
+        public static readonly Color You = new Color(0.93f, 0.86f, 0.48f, 1f);              // the outline round your own survivor
+        public static readonly Color YouMark = new Color(1f, 1f, 0.78f, 1f);                // and the diamond on it
         public static readonly Color RowFill = new Color(0.114f, 0.13f, 0.17f, 1f);         // a run, a save or a setting
         public static readonly Color RowEdge = new Color(0.24f, 0.275f, 0.34f, 1f);
         public static readonly Color RowHover = new Color(0.19f, 0.22f, 0.285f, 1f);
@@ -132,23 +136,47 @@ namespace RainCheck
 
         public static string Tint(string text, Color colour) { return "<color=#" + ColorUtility.ToHtmlStringRGB(colour) + ">" + text + "</color>"; }
 
-        // A box in the shape of the lobby's Ready button: three corners cut, the top left one square. cut: how far each cut reaches
-        // along the edge.
-        public static Image Cut(Transform parent, string name, float x, float y, float width, float height, Color colour, float cut)
+        // A panel, outlined like the lobby's own: a dim line with brighter corners. Its corners are square but for the bottom one
+        // on the side given, which is cut like the Ready button's. cut: how far it reaches along the edge.
+        // The fill's cut is a little shorter, so the outline is as thick along the cut as along a side.
+        public static Image Frame(Transform parent, float width, float height, float cut, bool cutRight)
         {
-            var image = Box(parent, name, x, y, width, height, colour);
-            image.sprite = Shape.Sprite;
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = Shape.CutPixels / cut;
-            return image;
+            const float rim = 3f;
+            var outside = Shaped(Box(parent, "Frame", 0f, 0f, width, height, PageEdge), Shape.Panel(cutRight), cut);
+            Shaped(Box(outside.transform, "Corners", 0f, 0f, width, height, PageCorner), Shape.PanelCorners(cutRight), cut);
+            Shaped(Box(outside.transform, "Fill", rim, rim, width - 2f * rim, height - 2f * rim, PageFill), Shape.Panel(cutRight), cut - rim * (2f - Mathf.Sqrt(2f)));
+            return outside;
         }
 
-        // An outline of `rim` round a fill, both in that shape. Returns the fill. The fill's cuts are a little shorter, so the
-        // outline is as thick along a cut as along a side.
-        public static Image CutFrame(Transform parent, string name, float x, float y, float width, float height, Color edge, Color fill, float cut, float rim = 2f)
+        // The lobby's mark for the open tab: a grey outline with white corners, standing off from the button. Made before the
+        // button, so it is behind it.
+        public static void Highlight(Transform parent, float x, float y, float width, float height)
         {
-            var outside = Cut(parent, name, x, y, width, height, edge, cut);
-            return Cut(outside.transform, "Fill", rim, rim, width - 2f * rim, height - 2f * rim, fill, cut - rim * (2f - Mathf.Sqrt(2f)));
+            const float reach = 7f, rim = 3f, corner = 12f;
+            width += 2f * reach;
+            height += 2f * reach;
+            var frame = Box(parent, "Highlight", x - reach, y - reach, width, height, TabFrame).transform;
+            Shaped(Box(frame, "Corners", 0f, 0f, width, height, White), Shape.Corners, corner);
+            Box(frame, "Fill", rim, rim, width - 2f * rim, height - 2f * rim, new Color(PageFill.r, PageFill.g, PageFill.b, 1f));
+        }
+
+        // The diamond the lobby puts on the survivor you picked. x, y: its middle.
+        public static void Diamond(Transform parent, float x, float y)
+        {
+            var dark = new Color(0.12f, 0.12f, 0.09f, 1f);
+            var middle = Part(parent, "You", x, y, 0f, 0f);
+            middle.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            foreach (float size in new[] { 17f, 14f, 9f, 7f })
+                Box(middle, "Square", -size / 2f, -size / 2f, size, size, size == 17f || size == 9f ? dark : YouMark);
+        }
+
+        // size: how far the picture's cut, or its bright corner, reaches along an edge.
+        static Image Shaped(Image image, Sprite sprite, float size)
+        {
+            image.sprite = sprite;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = Shape.CutPixels / size;
+            return image;
         }
 
         // A row that is either chosen or not.
@@ -421,18 +449,47 @@ namespace RainCheck
         }
     }
 
-    // The lobby's Ready button shape, drawn here rather than borrowed, so it is there during a run too, when the lobby's own
-    // picture is not loaded. Cut at the top right, bottom right and bottom left.
+    // The lobby's shapes, drawn here rather than borrowed, so they are there during a run too, when the lobby's own pictures
+    // are not loaded.
     static class Shape
     {
         const int Size = 128;
         public const float CutPixels = 28f;     // how far each cut reaches, in the picture's own pixels
-        const float Border = 40f;               // the part of each side that is never stretched, which holds the cut
-        static Sprite sprite;
+        const float Corner = 17f;               // how far a panel's bright corners reach
+        const float PastCut = 11f;              // and how far past a cut, where there is one
+        // The part of each side that is never stretched, which holds the cut and the bright corner.
+        const float Border = 40f, PanelBorder = 48f;
+        static Sprite sprite, corners;
+        static readonly Sprite[] panels = new Sprite[2], panelCorners = new Sprite[2];
 
-        public static Sprite Sprite { get { return sprite ? sprite : sprite = Draw(); } }
+        // Ready's: cut at the top right, bottom right and bottom left.
+        public static Sprite Sprite { get { return sprite ? sprite : sprite = Draw(new[] { 0f, CutPixels, CutPixels, CutPixels }, null, Border); } }
 
-        static Sprite Draw()
+        // Four square corners and nothing between them, each reaching CutPixels along its sides.
+        public static Sprite Corners { get { return corners ? corners : corners = Draw(new float[4], new[] { CutPixels, CutPixels, CutPixels, CutPixels }, Border); } }
+
+        // Cut at one bottom corner only.
+        public static Sprite Panel(bool cutRight)
+        {
+            int i = cutRight ? 1 : 0;
+            return panels[i] ? panels[i] : panels[i] = Draw(Cuts(cutRight), null, PanelBorder);
+        }
+
+        public static Sprite PanelCorners(bool cutRight)
+        {
+            int i = cutRight ? 1 : 0;
+            if (panelCorners[i]) return panelCorners[i];
+            var cuts = Cuts(cutRight);
+            var reach = new float[4];
+            for (int c = 0; c < 4; c++) reach[c] = cuts[c] > 0f ? cuts[c] + PastCut : Corner;
+            return panelCorners[i] = Draw(cuts, reach, PanelBorder);
+        }
+
+        static float[] Cuts(bool right) { return new[] { 0f, 0f, right ? CutPixels : 0f, right ? 0f : CutPixels }; }
+
+        // Corners go top left, top right, bottom right, bottom left. cuts: how far each is cut. reach: how far each bright corner
+        // goes along its sides, ending on a slant like the game's, with the rest left clear; null for the whole shape.
+        static Sprite Draw(float[] cuts, float[] reach, float border)
         {
             var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             var pixels = new Color32[Size * Size];
@@ -441,16 +498,20 @@ namespace RainCheck
             {
                 // y counts up from the bottom of the picture.
                 float x = i % Size + 0.5f, y = i / Size + 0.5f, left = Size - x, below = Size - y;
+                var from = new[] { x + below, left + below, left + y, x + y };
                 // How far inside the shape a pixel is: from each cut's line, and from each side a pixel in. The nearest decides,
                 // and the outermost pixel fades, so a turned panel's edge is smooth rather than stepped.
-                float cuts = (Mathf.Min(Mathf.Min(left + below, left + y), x + y) - CutPixels) / diagonal;
-                float sides = Mathf.Min(Mathf.Min(x, y), Mathf.Min(left, below)) - 1f;
-                byte a = (byte)(255f * Mathf.Clamp01(0.5f + Mathf.Min(cuts, sides)));
-                pixels[i] = new Color32(255, 255, 255, a);
+                float inside = Mathf.Min(Mathf.Min(x, y), Mathf.Min(left, below)) - 1f, bright = reach == null ? 1f : 0f;
+                for (int c = 0; c < 4; c++)
+                {
+                    if (cuts[c] > 0f) inside = Mathf.Min(inside, (from[c] - cuts[c]) / diagonal);
+                    if (reach != null) bright = Mathf.Max(bright, Mathf.Clamp01(0.5f + (reach[c] - from[c]) / diagonal));
+                }
+                pixels[i] = new Color32(255, 255, 255, (byte)(255f * bright * Mathf.Clamp01(0.5f + inside)));
             }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            var made = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(Border, Border, Border, Border));
+            var made = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
             made.hideFlags = HideFlags.HideAndDontSave;
             return made;
         }

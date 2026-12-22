@@ -22,7 +22,7 @@ namespace RainCheck
         const float ScreenHeight = 1125f;   // the height everything here is measured for, during a run
         // Each panel, and the gap between them in the middle of the screen. Together they span the lobby's two panels.
         const float PanelWidth = 896f, Seam = 8f, Margin = 32f, Inside = PanelWidth - 2f * Margin;
-        const float PanelCut = 26f;         // how far each cut corner of a panel reaches
+        const float PanelCut = 26f;         // how far the cut reaches at the bottom corner where the panels meet, above Ready
         const float Top = 92f;              // where both panels start, under the tabs
         const float ListWidth = 830f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
         // A run's survivors, from the right edge of its row. The stage picture fills the row behind them.
@@ -270,10 +270,21 @@ namespace RainCheck
         // You first and then by name. A save holds them in the order they joined, which differs from session to session.
         static List<PlayerState> Players(SaveFile f)
         {
-            var you = NetworkUser.readOnlyLocalPlayersList.FirstOrDefault();
-            string key = you ? Keys.User(you.id) : null;
+            string key = YourKey;
             return f.Players.OrderBy(p => p.Key == key ? 0 : 1).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
+
+        static string YourKey
+        {
+            get
+            {
+                var you = NetworkUser.readOnlyLocalPlayersList.FirstOrDefault();
+                return you ? Keys.User(you.id) : null;
+            }
+        }
+
+        // Whether to mark a player as you. Alone there is nobody to tell you from.
+        static bool Marked(SaveFile f, PlayerState p) { return f.Players.Count > 1 && p.Key == YourKey; }
 
         static List<SavedRun> Read(Tab which)
         {
@@ -315,8 +326,7 @@ namespace RainCheck
             nextRun = next == null ? null : RunOf(next);
 
             // The outline takes the clicks that miss everything else, so they don't reach the lobby under the panels.
-            foreach (var panel in new[] { left, right })
-                Ui.CutFrame(panel, "Frame", 0f, 0f, PanelWidth, panelHeight, Ui.PageEdge, Ui.PageFill, PanelCut).transform.parent.GetComponent<Image>().raycastTarget = true;
+            foreach (var panel in new[] { left, right }) Ui.Frame(panel, PanelWidth, panelHeight, PanelCut, panel == left).raycastTarget = true;
             Ui.Words(left, "RainCheck", Margin, 22f, 220f, 50f, 38f, Ui.White);
             float x = Margin + 214f;
             if (lobby) foreach (Tab t in Enum.GetValues(typeof(Tab))) x = DrawTab(t, x);
@@ -356,6 +366,7 @@ namespace RainCheck
                 label += Names.Sep + count;
             }
             const float width = 178f;
+            if (which == tab) Ui.Highlight(left, x, 24f, width, 46f);
             var button = Ui.Button(left, label, x, 24f, width, 46f, () =>
             {
                 if (tab == which) return;
@@ -363,9 +374,9 @@ namespace RainCheck
                 chosenRun = chosenSave = null;
                 Draw(false);
             }, which == tab ? Ui.ChosenFill : Ui.ButtonFill);
-            if (which == tab) button.GetComponent<Image>().color = Ui.ChosenEdge;
+            if (which == tab) button.GetComponent<Image>().color = Ui.White;
             tabs.Add(button);
-            return x + width + 8f;
+            return x + width + 16f;     // room for the highlight
         }
 
         static string Hint()
@@ -591,7 +602,12 @@ namespace RainCheck
             // Standing on the row's bottom edge, which hides where the portraits cut the bodies off.
             float top = RunHeight - 2f - IconSize, x = ListWidth - 11f - (shown < newest.Players.Count ? shown + 1 : shown) * IconStep;
             float iconsAt = x;
-            foreach (var p in Players(newest).Take(shown)) { Face(area, p.Body, x, top, IconSize); x += IconStep; }
+            foreach (var p in Players(newest).Take(shown))
+            {
+                Face(area, p.Body, x, top, IconSize);
+                if (Marked(newest, p)) Ui.Diamond(area, x + IconSize / 2f, RunHeight - 14f);     // inside the row, which the list cuts off at
+                x += IconStep;
+            }
             if (shown < newest.Players.Count)
                 Ui.Words(area, "+" + (newest.Players.Count - shown), x, top, IconSize, IconSize, 28f, Ui.White, TextAlignmentOptions.Center);
             x = TextAt;
@@ -712,7 +728,7 @@ namespace RainCheck
             var page = area;
             area = Ui.Part(page, "Picture", 0f, 0f, DetailsWidth, PictureHeight);
 
-            Ui.Box(area, "Edge", 0f, 0f, DetailsWidth, PictureHeight, Ui.PageEdge);
+            Ui.Box(area, "Edge", 0f, 0f, DetailsWidth, PictureHeight, Ui.RowEdge);
             Ui.Box(area, "Back", 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f, Ui.RowFill);
             Picture(area, f, 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f).gameObject.AddComponent<Feather>();
             var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0.95f));
@@ -742,17 +758,17 @@ namespace RainCheck
             if (players.Count > MostLarge)
             {
                 const float small = DetailsWidth / 4f;
-                for (int i = 0; i < players.Count && i < MostSmall; i++) DrawSmallPlayer(area, players[i], i % 4 * small, i / 4 * 86f, small - 12f);
+                for (int i = 0; i < players.Count && i < MostSmall; i++) DrawSmallPlayer(area, players[i], Marked(f, players[i]), i % 4 * small, i / 4 * 86f, small - 12f);
                 return;
             }
             // Four across even for one, so a player looks the same size from run to run.
             float column = DetailsWidth / MostLarge, size = 80f;
-            for (int i = 0; i < players.Count; i++) DrawPlayer(area, players[i], i * column, column - 18f, size, most);
+            for (int i = 0; i < players.Count; i++) DrawPlayer(area, players[i], Marked(f, players[i]), i * column, column - 18f, size, most);
         }
 
-        static void DrawSmallPlayer(Transform parent, PlayerState p, float x, float y, float width)
+        static void DrawSmallPlayer(Transform parent, PlayerState p, bool you, float x, float y, float width)
         {
-            Portrait(parent, p.Body, x, y, 74f);
+            Portrait(parent, p.Body, you, x, y, 74f);
             float left = x + 84f, w = width - 84f;
             Ui.Shrink(Ui.Words(parent, Clean(p.Name), left, y - 3f, w, 28f, 21f, Ui.White));
             Ui.Shrink(Ui.Words(parent, Names.Survivor(p.Body), left, y + 23f, w, 26f, 18f, Ui.Grey));
@@ -761,10 +777,10 @@ namespace RainCheck
 
         static int Items(PlayerState p) { return p.Inventory.Items.Where(i => Counts(i.Name)).Sum(i => i.Permanent); }
 
-        static void DrawPlayer(Transform parent, PlayerState p, float x, float width, float size, ulong most)
+        static void DrawPlayer(Transform parent, PlayerState p, bool you, float x, float width, float size, ulong most)
         {
             var area = Ui.Part(parent, "Player", x, 0f, width, 180f);
-            Portrait(area, p.Body, 0f, 0f, size);
+            Portrait(area, p.Body, you, 0f, 0f, size);
             float left = size + 14f, w = width - left;
             Ui.Shrink(Ui.Words(area, Clean(p.Name), left, -4f, w, 32f, 25f, Ui.White));
             Ui.Shrink(Ui.Words(area, Names.Survivor(p.Body), left, 26f, w, 28f, 20f, Ui.Grey));
@@ -817,13 +833,21 @@ namespace RainCheck
         // Players' names go into rich text, where a < would start a tag.
         static string Clean(string name) { return (name ?? "").Replace("<", "").Replace(">", ""); }
 
-        // A survivor's icon in a frame. Empty for a survivor from a mod that is no longer installed.
-        static void Portrait(Transform parent, string bodyName, float x, float y, float size)
+        // A survivor's icon in a frame. Empty for a survivor from a mod that is no longer installed. Yours has the yellow outline
+        // and diamond the lobby puts on the survivor you picked.
+        static void Portrait(Transform parent, string bodyName, bool you, float x, float y, float size)
         {
+            const float reach = 5f, line = 2f;
+            if (you)
+            {
+                var outline = Ui.Box(parent, "Outline", x - reach, y - reach, size + 2f * reach, size + 2f * reach, Ui.You).transform;
+                Ui.Box(outline, "Gap", line, line, size + 2f * (reach - line), size + 2f * (reach - line), Ui.PageFill);
+            }
             var frame = Ui.Box(parent, "Portrait", x, y, size, size, Ui.RowEdge).transform;
             Ui.Box(frame, "Back", 2f, 2f, size - 4f, size - 4f, Ui.ButtonFill);
             var texture = PortraitOf(bodyName);
             if (texture) Picture(frame, texture, 2f, 2f, size - 4f);
+            if (you) Ui.Diamond(parent, x + size / 2f, y + size + reach - line / 2f);
         }
 
         // A survivor's icon straight on the stage picture, with no frame, so it sits in the row. A survivor from a mod that is no
