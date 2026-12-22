@@ -1,6 +1,6 @@
 # Risk of Rain 2 Mods
 
-Nine mods for Risk of Rain 2. Each needs only BepInExPack and works without the others.
+Ten mods for Risk of Rain 2. Each needs only BepInExPack and works without the others.
 
 | Mod | What it does | Who needs it |
 | --- | --- | --- |
@@ -13,8 +13,9 @@ Nine mods for Risk of Rain 2. Each needs only BepInExPack and works without the 
 | [PlayStationIcons](PlayStationIcons) | PS5 button icons instead of Xbox ones | Each player who wants it |
 | [QuietWarBonds](QuietWarBonds) | Silences War Bonds' countdown sound | Each player who wants it |
 | [FreeMouse](FreeMouse) | Stops the game taking the mouse after launch until you click into it | Each player who wants it |
+| [QuickLobby](QuickLobby) | Multiplayer on the main menu opens a lobby straight away | Host |
 
-[ChromaPack](ChromaPack) installs the first eight at once; FreeMouse isn't on Thunderstore yet. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
+[ChromaPack](ChromaPack) installs the first eight at once; FreeMouse and QuickLobby aren't on Thunderstore yet. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
 
 RainCheck can write to your player profile, so back the profile up before you first use it. [Here is how](RainCheck/README.md#back-up-your-profile).
 
