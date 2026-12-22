@@ -34,6 +34,7 @@ namespace RainCheck
         public static readonly Color OffFill = new Color(0.07f, 0.08f, 0.105f, 1f);
         public static readonly Color White = Color.white;
         public static readonly Color Grey = new Color(0.68f, 0.72f, 0.78f, 1f);
+        public static readonly Color LightGrey = new Color(0.88f, 0.9f, 0.93f, 1f);         // the same over a picture, which can be bright
         public static readonly Color Faint = new Color(0.45f, 0.48f, 0.54f, 1f);            // a setting that does nothing right now
         public static readonly Color Accent = new Color(0.42f, 0.9f, 0.82f, 1f);            // when it was played, and damage
         public static readonly Color Problem = new Color(1f, 0.5f, 0.45f, 1f);
@@ -416,48 +417,29 @@ namespace RainCheck
     {
         public enum Side { Left, Top, Right }
         public Side Towards;
-        public float Curve = 1f;        // above 1, it stays faint for longer before it comes in
+        // With a Rise it comes in as two parts instead of one straight line: up to Low over the first Hold units, then to full over
+        // Rise. The picture has to be cut into columns for that, which Feather does.
+        public float Low, Hold, Rise;
 
         public override void ModifyMesh(VertexHelper mesh)
         {
             if (!IsActive()) return;
             var area = graphic.rectTransform.rect;
-            // A plain picture is one quad, which fades in a straight line from corner to corner. A curve needs it cut into strips.
-            if (Curve != 1f && Towards != Side.Top && mesh.currentVertCount == 4) Strips(mesh);
             var v = new UIVertex();
             for (int i = 0; i < mesh.currentVertCount; i++)
             {
                 mesh.PopulateUIVertex(ref v, i);
                 float share = Towards == Side.Top ? (area.yMax - v.position.y) / area.height
                     : Towards == Side.Right ? (area.xMax - v.position.x) / area.width : (v.position.x - area.xMin) / area.width;
-                v.color.a = (byte)(v.color.a * Mathf.Pow(Mathf.Clamp01(share), Curve));
+                share = Mathf.Clamp01(share);
+                if (Rise > 0f)
+                {
+                    float along = share * area.width, clear = Mathf.SmoothStep(0f, 1f, (along - Hold) / Rise);
+                    share = Mathf.Lerp(Low * Mathf.Clamp01(along / Hold), 1f, clear);
+                }
+                v.color.a = (byte)(v.color.a * share);
                 mesh.SetUIVertex(v, i);
             }
-        }
-
-        // Corners in the order a quad is drawn: bottom left, top left, top right, bottom right.
-        static void Strips(VertexHelper mesh)
-        {
-            const int count = 24;
-            var c = new UIVertex[4];
-            for (int i = 0; i < 4; i++) mesh.PopulateUIVertex(ref c[i], i);
-            mesh.Clear();
-            for (int i = 0; i <= count; i++)
-            {
-                float k = (float)i / count;
-                mesh.AddVert(Between(c[0], c[3], k));
-                mesh.AddVert(Between(c[1], c[2], k));
-                if (i > 0) { int at = i * 2; mesh.AddTriangle(at - 2, at - 1, at + 1); mesh.AddTriangle(at + 1, at, at - 2); }
-            }
-        }
-
-        static UIVertex Between(UIVertex a, UIVertex b, float k)
-        {
-            var v = a;
-            v.position = Vector3.Lerp(a.position, b.position, k);
-            v.uv0 = Vector2.Lerp(a.uv0, b.uv0, k);
-            v.color = Color32.Lerp(a.color, b.color, k);
-            return v;
         }
     }
 

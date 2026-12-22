@@ -27,7 +27,9 @@ namespace RainCheck
         const float ListWidth = 830f, RunHeight = 98f, SaveHeight = 54f, RowGap = 8f;
         // A run's survivors, from the right edge of its row. The stage picture fills the row behind them.
         const float IconSize = 76f, IconStep = 82f, TextAt = 18f;
-        const float ArtStrength = 0.95f, ArtCurve = 1.6f;   // higher curve: fainter under the words, for the brightest stages
+        const float ArtStrength = 0.95f;
+        // A run's picture stays faint under the words, rising to ArtUnderWords where they usually end, then clears to full over ArtRise.
+        const float ArtUnderWords = 0.25f, WordsEnd = 300f, ArtRise = 220f;
         // Where the teal of the selected row has faded out, and over what distance.
         const float RunClearBy = 400f, RunFade = 300f, SaveClearBy = 600f, SaveFade = 410f;
         public const float DetailsWidth = Inside;
@@ -598,7 +600,10 @@ namespace RainCheck
             var picture = Picture(area, newest, 2f, 2f, ListWidth - 4f, RunHeight - 4f);
             picture.color = new Color(1f, 1f, 1f, ArtStrength);
             picture.gameObject.AddComponent<Feather>().Columns = 24;
-            picture.gameObject.AddComponent<Fade>().Curve = ArtCurve;
+            var fade = picture.gameObject.AddComponent<Fade>();
+            fade.Low = ArtUnderWords;
+            fade.Hold = WordsEnd;
+            fade.Rise = ArtRise;
 
             // Right-aligned, so the words start in the same place whatever the player count.
             int shown = newest.Players.Count > MostInList ? MostInList - 1 : newest.Players.Count;
@@ -613,7 +618,7 @@ namespace RainCheck
             Ui.Words(area, Title(newest), x, 6f, width, 32f, 25f, Ui.White);
             DrawStatus(area, run.Status, x, 36f, width, 28f, 20f);
             Ui.Words(area, Ui.Tint(Names.Ago(newest.SavedAt), Ui.Accent) + Names.Sep + Names.Clock(newest.Run.Stopwatch) + Names.Sep + Count(run.Saves.Count, "Save") +
-                (run.Id == nextRun ? Names.Sep + Ui.Tint("Loads Next", Ui.Accent) : ""), x, 65f, width, 26f, 18f, Ui.Grey);
+                (run.Id == nextRun ? Names.Sep + Ui.Tint("Loads Next", Ui.Accent) : ""), x, 65f, width, 26f, 18f, Ui.LightGrey);
 
             for (int i = index - 1; i <= index + 1; i++) LinkRun(i);
         }
@@ -733,7 +738,7 @@ namespace RainCheck
             Ui.Box(area, "Edge", 0f, 0f, DetailsWidth, PictureHeight, Ui.RowEdge);
             Ui.Box(area, "Back", 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f, Ui.RowFill);
             Picture(area, f, 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f).gameObject.AddComponent<Feather>();
-            var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0.75f));
+            var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0f));
             shade.gameObject.AddComponent<Fade>().Towards = Fade.Side.Top;       // so the words read on a bright picture
             Ui.Words(area, Title(f), 22f, 128f, DetailsWidth - 44f, 52f, 40f, Ui.White);
 
