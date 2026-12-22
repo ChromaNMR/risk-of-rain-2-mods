@@ -595,7 +595,7 @@ namespace RainCheck
             var area = row.Area;
 
             // Fades in from the left, so the words sit on the row's own dark colour.
-            var picture = Picture(area, newest, 2f, 2f, ListWidth - 4f, RunHeight - 4f);
+            var picture = Picture(area, newest, 2f, 2f, ListWidth - 4f, RunHeight - 4f, true);
             picture.color = new Color(1f, 1f, 1f, ArtStrength);
             picture.gameObject.AddComponent<Feather>().Columns = 24;
             picture.gameObject.AddComponent<Fade>().Curve = ArtCurve;
@@ -732,7 +732,7 @@ namespace RainCheck
 
             Ui.Box(area, "Edge", 0f, 0f, DetailsWidth, PictureHeight, Ui.RowEdge);
             Ui.Box(area, "Back", 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f, Ui.RowFill);
-            Picture(area, f, 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f).gameObject.AddComponent<Feather>();
+            Picture(area, f, 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f, false).gameObject.AddComponent<Feather>();
             var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0.95f));
             shade.gameObject.AddComponent<Fade>().Towards = Fade.Side.Top;       // so the words read on a bright picture
             Ui.Words(area, Title(f), 22f, 128f, DetailsWidth - 44f, 52f, 40f, Ui.White);
@@ -813,8 +813,8 @@ namespace RainCheck
             image.gameObject.AddComponent<Feather>();
         }
 
-        // The stage's picture, cut to fill the space. Hidden until it has loaded, since most are only addresses until asked for.
-        static RawImage Picture(Transform parent, SaveFile f, float x, float y, float width, float height)
+        // The stage's picture, cut to fill the space: its middle, or for a run in the list the part in StageCrops. Hidden until it has loaded, since most are only addresses until asked for.
+        static RawImage Picture(Transform parent, SaveFile f, float x, float y, float width, float height, bool inList)
         {
             var image = Ui.Part(parent, "Stage", x, y, width, height).gameObject.AddComponent<RawImage>();
             image.raycastTarget = false;
@@ -823,7 +823,7 @@ namespace RainCheck
             {
                 if (!image || !t) return;
                 float wide = width / height / ((float)t.width / t.height);
-                image.uvRect = wide > 1f ? new Rect(0f, (1f - 1f / wide) / 2f, 1f, 1f / wide) : new Rect((1f - wide) / 2f, 0f, wide, 1f);
+                image.uvRect = wide > 1f ? new Rect(0f, inList ? StageCrops.Bottom(t.name, 1f / wide) : (1f - 1f / wide) / 2f, 1f, 1f / wide) : new Rect((1f - wide) / 2f, 0f, wide, 1f);
                 image.texture = t;
                 image.enabled = true;
             };
