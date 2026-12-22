@@ -5,6 +5,8 @@ using System;
 using BepInEx;
 using BepInEx.Configuration;
 using RoR2;
+using RoR2.EntitlementManagement;
+using RoR2.ExpansionManagement;
 using UnityEngine.Networking;
 
 namespace QuickLobby
@@ -27,14 +29,31 @@ namespace QuickLobby
         public static void Apply()
         {
             var mode = GameModeCatalog.FindGameModePrefabComponent(gameMode.Value);
-            SetMode(mode && mode.userPickable ? gameMode.Value : DefaultMode);
+            Set("gamemode", mode && mode.userPickable && Owned(mode) ? gameMode.Value : DefaultMode);
             PlatformSystems.lobbyManager.preferredLobbyType = CanKeep(visibility.Value) ? visibility.Value : LobbyType.Private;
         }
 
-        static void SetMode(string name)
+        // What opening the host screen would have set, for when it never opens: a server name if there is none, and the player
+        // limit, which the game otherwise takes from the Steam lobby.
+        public static void FillHostScreen()
         {
-            var setting = RoR2.Console.instance.FindConVar("gamemode");
-            if (setting.GetString() != name) setting.SetString(name);
+            if (string.IsNullOrEmpty(RoR2.Console.instance.FindConVar("sv_hostname").GetString()))
+                Set("sv_hostname", Language.GetStringFormatted("HOSTGAMEPANEL_DEFAULT_SERVER_NAME_FORMAT", RoR2Application.GetBestUserName()));
+            Set("sv_maxplayers", RoR2Application.maxPlayers.ToString());
+        }
+
+        static void Set(string name, string value)
+        {
+            var setting = RoR2.Console.instance.FindConVar(name);
+            if (setting.GetString() != value) setting.SetString(value);
+        }
+
+        // The host screen leaves out a game mode from a DLC you don't have.
+        static bool Owned(Run mode)
+        {
+            var needs = mode.GetComponent<ExpansionRequirementComponent>();
+            return !needs || !needs.requiredExpansion
+                || EntitlementManager.localUserEntitlementTracker.AnyUserHasEntitlement(needs.requiredExpansion.requiredEntitlement);
         }
 
         // Once for each lobby you host, however it was opened. Its first Update, because Start can run before the server is

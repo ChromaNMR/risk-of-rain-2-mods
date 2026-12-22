@@ -19,11 +19,13 @@ namespace QuickLobby
         public const string Guid = "chroma.quicklobby";
         public const string Version = "1.0.0";
 
+        internal static Plugin Instance;
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> SkipToLobby;
 
         void Awake()
         {
+            Instance = this;
             Log = Logger;
             SkipToLobby = Config.Bind("Lobby", "Skip To Lobby", true,
                 "On: Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. Back from the lobby still shows the multiplayer menu. Off: Multiplayer opens that menu first, as in the normal game.");

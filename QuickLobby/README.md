@@ -10,7 +10,7 @@ Multiplayer on the main menu opens a lobby straight away. You no longer press Cr
 - **Keeps the multiplayer menu within reach.** Press Back in the lobby to change the game mode, visibility or password, or to find another game.
 - **Stays out of the way of invites.** Accepting a friend's invite joins their lobby, as always.
 
-If Steam doesn't make a lobby within 10 seconds, the multiplayer menu stays open.
+If the game can't open a lobby, you stay on the main menu. With crossplay on, the multiplayer menu shows for a moment first, while the game checks your Epic login.
 
 A password isn't remembered after you close the game.
 
