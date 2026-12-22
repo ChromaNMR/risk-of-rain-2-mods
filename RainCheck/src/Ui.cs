@@ -233,6 +233,16 @@ namespace RainCheck
             return Clickable(edge, hover, onClick);
         }
 
+        // A small framed square, for an item. Behind what is put in it. pressable: a controller can reach it; pressing does nothing.
+        public static MPButton Tile(Transform parent, float x, float y, float size, Color edge, bool pressable, out Image tile)
+        {
+            tile = Box(parent, "Tile", x, y, size, size, edge);
+            tile.raycastTarget = true;      // so pointing at it is noticed
+            Box(tile.transform, "Back", 2f, 2f, size - 4f, size - 4f, OffFill);
+            if (!pressable) return null;
+            return Clickable(tile, Box(tile.transform, "Hover", 2f, 2f, size - 4f, size - 4f, ButtonHover), () => { });
+        }
+
         // Changes the words on a button in place: making it again would take a controller's selection away from it.
         public static void Relabel(MPButton button, string label) { button.GetComponentInChildren<TMP_Text>().text = label; }
 

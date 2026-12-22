@@ -30,13 +30,14 @@ namespace RainCheck
         const float ArtStrength = 0.95f, ArtCurve = 1.6f;   // higher curve: fainter under the words, for the brightest stages
         // Where the teal of the selected row has faded out, and over what distance.
         const float RunClearBy = 400f, RunFade = 300f, SaveClearBy = 600f, SaveFade = 410f;
-        const float DetailsWidth = Inside;
-        const float PictureHeight = 230f, ActionsTop = PictureHeight + 14f, ActionHeight = 46f, PlayersTop = ActionsTop + ActionHeight + 18f, SavesTop = PlayersTop + 178f;
+        public const float DetailsWidth = Inside;
+        const float PictureHeight = 230f, ActionsTop = PictureHeight + 14f, ActionHeight = 46f, PlayersTop = ActionsTop + ActionHeight + 18f;
+        const float SavesHead = 54f, PlayersGap = 14f;      // the heading over the saves, and the space above its line
+        const int MostSaves = 3;            // how many saves are in sight before their list scrolls
         const float FootHeight = 50f, FootBelow = 24f, LoadWidth = 130f;
         const float RunHostHeight = 1000f;  // during a run, where there is no lobby to fit. Room for End After Stage above Back
-        // The game's own lobbies hold four. Mods allow more: a run in the list then shows three and counts the rest, and the
-        // details show them smaller.
-        const int MostInList = 4, MostLarge = 4, MostSmall = 8;
+        // The game's own lobbies hold four. Mods allow more: a run in the list then shows three and counts the rest.
+        const int MostInList = 4;
         const float DoubleClickSeconds = 0.4f;
         const float ReadyDim = 0.35f;       // how much of Ready shows while the screen is open
         const float AboveReady = 14f;       // how far below Ready's top the panels' outer edge may reach
@@ -57,6 +58,7 @@ namespace RainCheck
         static RectTransform gameLeft, gameRight;          // the lobby's own panels, which slide off the sides
         static RectTransform left, right, details;
         static float panelHeight, listHeight, footTop;
+        static float savesTop;                  // where the saves start: lower for a run with few, which leaves the players more room
         static int closedOn = -1;               // the frame it was closed by Escape or a controller's B
         static Tab tab;
         static LazyRows runList;
@@ -80,12 +82,13 @@ namespace RainCheck
         // menu or leave the lobby.
         public static bool JustClosed { get { return closedOn == Time.frameCount; } }
 
-        // Escape or a controller's B: closes the screen in the lobby. The next press does what it always does.
+        // Escape or a controller's B: closes a player's items if they are open, and otherwise the screen. The next press does what
+        // it always does.
         public static bool CloseOnCancel()
         {
             if (JustClosed) return true;
             if (!InLobby) return false;
-            Close(true);
+            if (!PlayersPanel.CloseItems()) Close(true);
             closedOn = Time.frameCount;
             return true;
         }
@@ -157,6 +160,7 @@ namespace RainCheck
             // Opens on the save that is already picked, if there is one.
             message = null;
             lastArchived = null;
+            PlayersPanel.Forget();
             chosenRun = Loader.Session == null ? null : RunOf(Loader.Session);
             chosenSave = Loader.Session == null ? null : Loader.Session.FilePath;
             Endings.ReadHistory();
@@ -208,7 +212,7 @@ namespace RainCheck
             return null;
         }
 
-        static void Select(MPButton button)
+        public static void Select(MPButton button)
         {
             var events = MPEventSystemManager.primaryEventSystem;
             if (button && events && events.currentInputSource == MPEventSystem.InputSource.Gamepad) events.SetSelectedGameObject(button.gameObject);
@@ -283,9 +287,6 @@ namespace RainCheck
             }
         }
 
-        // Whether to mark a player as you. Alone there is nobody to tell you from.
-        static bool Marked(SaveFile f, PlayerState p) { return f.Players.Count > 1 && p.Key == YourKey; }
-
         static List<SavedRun> Read(Tab which)
         {
             try
@@ -316,6 +317,7 @@ namespace RainCheck
             foot.Clear();
             backButton = undoButton = null;
             armed = null;
+            PlayersPanel.Clear();
             // When the chosen run has gone, the one that took its place is chosen instead of jumping to the top.
             int place = keepPlace ? Mathf.Max(0, runs.FindIndex(r => r.Id == chosenRun)) : 0;
             runRows = saveRows = new Ui.Row[0];
@@ -460,7 +462,7 @@ namespace RainCheck
             });
         }
 
-        static void Disarm()
+        public static void Disarm()
         {
             if (armed)
             {
@@ -526,7 +528,7 @@ namespace RainCheck
 
         // Where a controller goes from each button. Left to itself the game picks the nearest one, which counts rows scrolled
         // out of sight and leaves no way down from a long list to the buttons under it.
-        static void Link()
+        public static void Link()
         {
             var bottom = foot.Where(b => b.interactable).ToList();
             MPButton into = bottom.FirstOrDefault(), lastRow = null;
@@ -543,7 +545,8 @@ namespace RainCheck
                 into = run.Button;
                 var save = saveRows.First(r => r != null);
                 for (int i = 0; i < actions.Count; i++)
-                    Ui.Link(actions[i], tabs[(int)tab], save.Button, i > 0 ? actions[i - 1] : run.Button, i < actions.Count - 1 ? actions[i + 1] : null);
+                    Ui.Link(actions[i], tabs[(int)tab], PlayersPanel.First ?? save.Button, i > 0 ? actions[i - 1] : run.Button, i < actions.Count - 1 ? actions[i + 1] : null);
+                PlayersPanel.Link(actions.FirstOrDefault(), save.Button, run.Button);
             }
             for (int i = 0; i < tabs.Count; i++) Ui.Link(tabs[i], null, into, i > 0 ? tabs[i - 1] : null, i < tabs.Count - 1 ? tabs[i + 1] : null);
             for (int i = 0; i < bottom.Count; i++)
@@ -573,8 +576,8 @@ namespace RainCheck
             var after = i < saveRows.Length - 1 ? saveRows[i + 1] : null;
             var run = runRows.FirstOrDefault(r => r != null && r.Id == chosenRun);
             bool last = i == saveRows.Length - 1;
-            Ui.Link(row.Button, i > 0 ? Button(before) : actions.FirstOrDefault(), last ? undoButton ?? backButton : Button(after), Button(run), row.Load);
-            if (row.Load) Ui.Link(row.Load, i > 0 ? (before == null ? null : before.Load) : actions.LastOrDefault(), last ? undoButton ?? backButton : after == null ? null : after.Load, row.Button, null);
+            Ui.Link(row.Button, i > 0 ? Button(before) : PlayersPanel.First ?? actions.FirstOrDefault(), last ? undoButton ?? backButton : Button(after), Button(run), row.Load);
+            if (row.Load) Ui.Link(row.Load, i > 0 ? (before == null ? null : before.Load) : PlayersPanel.Last ?? actions.LastOrDefault(), last ? undoButton ?? backButton : after == null ? null : after.Load, row.Button, null);
         }
 
         static MPButton Button(Ui.Row row) { return row == null ? null : row.Button; }
@@ -602,12 +605,7 @@ namespace RainCheck
             // Standing on the row's bottom edge, which hides where the portraits cut the bodies off.
             float top = RunHeight - 2f - IconSize, x = ListWidth - 11f - (shown < newest.Players.Count ? shown + 1 : shown) * IconStep;
             float iconsAt = x;
-            foreach (var p in Players(newest).Take(shown))
-            {
-                Face(area, p.Body, x, top, IconSize);
-                if (Marked(newest, p)) Ui.Diamond(area, x + IconSize / 2f, RunHeight - 14f);     // inside the row, which the list cuts off at
-                x += IconStep;
-            }
+            foreach (var p in Players(newest).Take(shown)) { Face(area, p.Body, x, top, IconSize); x += IconStep; }
             if (shown < newest.Players.Count)
                 Ui.Words(area, "+" + (newest.Players.Count - shown), x, top, IconSize, IconSize, 28f, Ui.White, TextAlignmentOptions.Center);
             x = TextAt;
@@ -651,12 +649,16 @@ namespace RainCheck
         static void ShowRun()
         {
             Ui.Clear(details);
+            PlayersPanel.Clear();
             var run = runs.First(r => r.Id == chosenRun);
             if (run.Saves.All(f => f.FilePath != chosenSave)) chosenSave = run.Newest.FilePath;
 
-            Ui.Part(details, "Save", 0f, 0f, DetailsWidth, SavesTop);
-            Ui.Box(details, "Line", 0f, SavesTop, DetailsWidth, 2f, Ui.RowEdge);
-            Ui.Words(details, "Saves In This Run", 0f, SavesTop + 10f, 400f, 36f, 24f, Ui.White);
+            // As low as its saves allow, and never so high that the players don't fit.
+            savesTop = DetailsHeight - SavesHead - Mathf.Min(run.Saves.Count, MostSaves) * (SaveHeight + RowGap) + RowGap;
+            savesTop = Mathf.Max(savesTop, PlayersTop + PlayersPanel.LeastHeight + PlayersGap);
+            Ui.Part(details, "Save", 0f, 0f, DetailsWidth, savesTop);
+            Ui.Box(details, "Line", 0f, savesTop, DetailsWidth, 2f, Ui.RowEdge);
+            Ui.Words(details, "Saves In This Run", 0f, savesTop + 10f, 400f, 36f, 24f, Ui.White);
 
             // What can be done with the run. Always the same places, so Delete is never where another one was.
             // An Edit button goes first here once there is a save editor.
@@ -668,7 +670,7 @@ namespace RainCheck
             else AddAction(1, "Mark Abandoned", run.Status.Open ? () => Abandon(run, true) : (Action)null);
             Twice(AddAction(2, "Delete", () => { }), "Delete For Good?", () => Delete(run), true);
 
-            float top = SavesTop + 54f;
+            float top = savesTop + SavesHead;
             saveRows = new Ui.Row[run.Saves.Count];
             LazyRows list = null;
             list = Ui.List(details, "Saves", 0f, top, DetailsWidth, DetailsHeight - top, run.Saves.Count, SaveHeight, RowGap, i => DrawSave(list.transform.GetChild(0), run, i));
@@ -742,62 +744,19 @@ namespace RainCheck
                 Ui.Icon(area, difficulty.GetIconSprite(), x, 183f, 32f);
                 x += 40f;
             }
-            ulong team = 0, most = 1;
-            foreach (var p in f.Players) { team += p.Damage; if (p.Damage > most) most = p.Damage; }
+            ulong team = 0;
+            foreach (var p in f.Players) team += p.Damage;
             Ui.Words(area, (difficulty != null ? Language.GetString(difficulty.nameToken) + Names.Sep : "") +
                 (f.Run.LoopClearCount > 0 ? "Loop " + f.Run.LoopClearCount : "First Loop") + Names.Sep + Names.Clock(f.Run.Stopwatch) +
                 (f.Players.Count > 1 ? Names.Sep + Names.Number(team) + " Team Damage" : "") +
-                (f.Players.Count > MostSmall ? Names.Sep + "+" + (f.Players.Count - MostSmall) + " More Players" : ""),
+                (f.Players.Count > PlayersPanel.MostShown ? Names.Sep + "+" + (f.Players.Count - PlayersPanel.MostShown) + " More Players" : ""),
                 x, 182f, DetailsWidth - x - 22f, 34f, 23f, Ui.White);
 
             var tag = Ui.Box(area, "Status", 14f, 14f, 0f, 44f, new Color(0.03f, 0.035f, 0.05f, 0.85f)).rectTransform;
             tag.sizeDelta = new Vector2(DrawStatus(tag, run.Status, 8f, 4f, 560f, 36f, 25f) + 22f, 44f);
 
-            area = Ui.Part(page, "Players", 0f, PlayersTop, DetailsWidth, SavesTop - PlayersTop);
-            var players = Players(f);
-            if (players.Count > MostLarge)
-            {
-                const float small = DetailsWidth / 4f;
-                for (int i = 0; i < players.Count && i < MostSmall; i++) DrawSmallPlayer(area, players[i], Marked(f, players[i]), i % 4 * small, i / 4 * 86f, small - 12f);
-                return;
-            }
-            // Four across even for one, so a player looks the same size from run to run.
-            float column = DetailsWidth / MostLarge, size = 80f;
-            for (int i = 0; i < players.Count; i++) DrawPlayer(area, players[i], Marked(f, players[i]), i * column, column - 18f, size, most);
-        }
-
-        static void DrawSmallPlayer(Transform parent, PlayerState p, bool you, float x, float y, float width)
-        {
-            Portrait(parent, p.Body, you, x, y, 74f);
-            float left = x + 84f, w = width - 84f;
-            Ui.Shrink(Ui.Words(parent, Clean(p.Name), left, y - 3f, w, 28f, 21f, Ui.White));
-            Ui.Shrink(Ui.Words(parent, Names.Survivor(p.Body), left, y + 23f, w, 26f, 18f, Ui.Grey));
-            Ui.Shrink(Ui.Words(parent, Ui.Tint(Names.Number(p.Damage), Ui.Accent) + Names.Sep + Count(Items(p), "Item"), left, y + 49f, w, 26f, 18f, Ui.Grey));
-        }
-
-        static int Items(PlayerState p) { return p.Inventory.Items.Where(i => Counts(i.Name)).Sum(i => i.Permanent); }
-
-        static void DrawPlayer(Transform parent, PlayerState p, bool you, float x, float width, float size, ulong most)
-        {
-            var area = Ui.Part(parent, "Player", x, 0f, width, 180f);
-            Portrait(area, p.Body, you, 0f, 0f, size);
-            float left = size + 14f, w = width - left;
-            Ui.Shrink(Ui.Words(area, Clean(p.Name), left, -4f, w, 32f, 25f, Ui.White));
-            Ui.Shrink(Ui.Words(area, Names.Survivor(p.Body), left, 26f, w, 28f, 20f, Ui.Grey));
-            Ui.Shrink(Ui.Words(area, Count(Items(p), "Item"), left, 53f, w, 28f, 20f, Ui.Grey));
-            Ui.Shrink(Ui.Words(area, p.Minions.Count + (p.Minions.Count == 1 ? " Ally" : " Allies"), left, 80f, w, 28f, 20f, Ui.Grey));
-
-            Ui.Words(area, "Damage", 0f, 122f, width, 30f, 21f, Ui.Grey);
-            Ui.Words(area, Names.Number(p.Damage), 0f, 122f, width, 30f, 21f, Ui.Accent, TextAlignmentOptions.Right);
-            Ui.Box(area, "Bar", 0f, 156f, width, 8f, Ui.BarBack);
-            Ui.Box(area, "Share", 0f, 156f, width * (float)((double)p.Damage / most), 8f, Ui.Accent);
-        }
-
-        // The ones a player can see in their inventory. The game also uses hidden items, such as the one for the difficulty.
-        static bool Counts(string item)
-        {
-            var def = ItemCatalog.GetItemDef(ItemCatalog.FindItemIndex(item));
-            return def && !def.hidden && def.tier != ItemTier.NoTier;
+            float space = savesTop - PlayersGap - PlayersTop;
+            PlayersPanel.Draw(Ui.Part(page, "Players", 0f, PlayersTop, DetailsWidth, space), f, run.Id, Players(f), YourKey, space);
         }
 
         static DifficultyDef Difficulty(SaveFile f)
@@ -830,26 +789,6 @@ namespace RainCheck
             catch (UserError e) { Say("Can't load that save. " + e.Message, true); Draw(true); }
         }
 
-        // Players' names go into rich text, where a < would start a tag.
-        static string Clean(string name) { return (name ?? "").Replace("<", "").Replace(">", ""); }
-
-        // A survivor's icon in a frame. Empty for a survivor from a mod that is no longer installed. Yours has the yellow outline
-        // and diamond the lobby puts on the survivor you picked.
-        static void Portrait(Transform parent, string bodyName, bool you, float x, float y, float size)
-        {
-            const float reach = 5f, line = 2f;
-            if (you)
-            {
-                var outline = Ui.Box(parent, "Outline", x - reach, y - reach, size + 2f * reach, size + 2f * reach, Ui.You).transform;
-                Ui.Box(outline, "Gap", line, line, size + 2f * (reach - line), size + 2f * (reach - line), Ui.PageFill);
-            }
-            var frame = Ui.Box(parent, "Portrait", x, y, size, size, Ui.RowEdge).transform;
-            Ui.Box(frame, "Back", 2f, 2f, size - 4f, size - 4f, Ui.ButtonFill);
-            var texture = PortraitOf(bodyName);
-            if (texture) Picture(frame, texture, 2f, 2f, size - 4f);
-            if (you) Ui.Diamond(parent, x + size / 2f, y + size + reach - line / 2f);
-        }
-
         // A survivor's icon straight on the stage picture, with no frame, so it sits in the row. A survivor from a mod that is no
         // longer installed shows as a question mark, so the row still counts everyone.
         static void Face(Transform parent, string bodyName, float x, float y, float size)
@@ -859,14 +798,14 @@ namespace RainCheck
             else Ui.Words(parent, "?", x, y, size, size, size * 0.5f, Ui.Grey, TextAlignmentOptions.Center);
         }
 
-        static Texture PortraitOf(string bodyName)
+        public static Texture PortraitOf(string bodyName)
         {
             var prefab = BodyCatalog.FindBodyPrefab(bodyName);
             var body = prefab ? prefab.GetComponent<CharacterBody>() : null;
             return body ? body.portraitIcon : null;
         }
 
-        static void Picture(Transform parent, Texture texture, float x, float y, float size)
+        public static void Picture(Transform parent, Texture texture, float x, float y, float size)
         {
             var image = Ui.Part(parent, "Face", x, y, size, size).gameObject.AddComponent<RawImage>();
             image.texture = texture;

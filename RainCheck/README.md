@@ -34,7 +34,7 @@ The **RainCheck** strip under Ready opens the saves screen, and closes it again.
 
 ![The Runs tab, with runs of one to four players on the left and the chosen run on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/2-saves-screen.jpg)
 
-Pick a run to see each player's survivor, items, allies and damage, and every save in it. Press **Load** on a save, or double-click a run to load its newest save. **Loads Next** marks the run that will load when you start.
+Pick a run to see each player's survivor, items, allies and damage, and every save in it. **More** opens everything a player holds. Press **Load** on a save, or double-click a run to load its newest save. **Loads Next** marks the run that will load when you start.
 
 Each run is **In Progress**, **Abandoned**, or shows how the game ended it. Press **Mark Abandoned** on a run you won't finish, so Auto Resume leaves it alone. **New Run** skips Auto Resume for one run.
 
