@@ -3,12 +3,14 @@
 #        clean-test.ps1 RainCheck,HostReady  only these
 #        -With Rune580-Risk_Of_Options       adds packages from r2modman's cache to every launch, such as a mod to test beside
 #        -Together                           one launch with all the mods in it
+#        -PlayIntro                          leaves out the skip-intro mod, which is otherwise in every launch to save time
 # The profile it builds is .testprofile in the repo, so r2modman's own profiles are never touched. It stops at the main
 # menu, so it proves a mod loads, not that it does its job in a run.
 param(
     [string[]]$Mods = @('ActiveHexes', 'FreeMouse', 'HostReady', 'MimicMarker', 'PartyDamage', 'PlayStationIcons', 'QuickLobby', 'QuietWarBonds', 'RainCheck', 'SeekerHud'),
     [string[]]$With = @(),
     [switch]$Together,
+    [switch]$PlayIntro,
     [string]$Game = 'D:\Games\Steam\steamapps\common\Risk of Rain 2',
     [string]$Cache = "$env:APPDATA\r2modmanPlus-local\RiskOfRain2\cache",
     [int]$TimeoutSeconds = 150,     # a launch takes about 30; this only ends one that hangs
@@ -17,6 +19,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $Mods = @($Mods | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # `just` passes the list as one string
 $With = @($With | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+# Kept out of $With so log names only list what was asked for. Naming it there too would copy it twice.
+$SkipIntro = 'Groove_Salad-SkipIntro_UltraDeluxeEdition'
+if (-not $PlayIntro) { $With = @($With | Where-Object { $_ -ne $SkipIntro }) }
+$Extra = @(if (-not $PlayIntro) { $SkipIntro }) + $With
 $Root = Split-Path $PSScriptRoot
 $Test = Join-Path $Root '.testprofile'
 $Bep = Join-Path $Test 'BepInEx'
@@ -55,12 +61,12 @@ function Newest([string]$Name) {
     $All[0].FullName
 }
 
-# BepInExPack, the five packages it brings and any asked for, laid out the way r2modman does it.
+# BepInExPack, the five packages it brings, the skip-intro mod and any asked for, laid out the way r2modman does it.
 function Reset-Profile {
     if (Test-Path -LiteralPath $Test) { Remove-Item -LiteralPath $Test -Recurse -Force }
     New-Item -ItemType Directory -Force "$Bep\plugins", "$Bep\patchers" | Out-Null
     Copy-Item -LiteralPath (Join-Path (Newest 'bbepis-BepInExPack') 'BepInExPack\BepInEx\core') -Destination $Bep -Recurse
-    foreach ($Name in @('RiskofThunder-RoR2BepInExPack', 'RiskofThunder-FixPluginTypesSerialization', 'RiskofThunder-BepInEx_GUI', 'pseudopulse-SeekersPatcher', 'score-MiscFixes') + $With) {
+    foreach ($Name in @('RiskofThunder-RoR2BepInExPack', 'RiskofThunder-FixPluginTypesSerialization', 'RiskofThunder-BepInEx_GUI', 'pseudopulse-SeekersPatcher', 'score-MiscFixes') + $Extra) {
         $From = Newest $Name
         foreach ($Kind in 'patchers', 'plugins') {
             foreach ($Sub in "$From\BepInEx\$Kind", "$From\$Kind") {

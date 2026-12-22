@@ -70,7 +70,7 @@ The zip is the Thunderstore package. It also imports into r2modman through *Sett
 
 ## Testing
 
-`just clean-test` builds its own profile in `.testprofile/`, so r2modman's profiles are never touched. It starts BepInExPack alone first to learn the errors the bare game logs, then each mod in turn, and reports anything that failed to load or logged a new error. Logs go to `.testprofile-logs/`. `-With <package>` adds a package from r2modman's cache to every launch, and `-Together` loads all the mods in one launch.
+`just clean-test` builds its own profile in `.testprofile/`, so r2modman's profiles are never touched. It starts BepInExPack alone first to learn the errors the bare game logs, then each mod in turn, and reports anything that failed to load or logged a new error. Logs go to `.testprofile-logs/`. `-With <package>` adds a package from r2modman's cache to every launch, and `-Together` loads all the mods in one launch. Every launch also has `Groove_Salad-SkipIntro_UltraDeluxeEdition` from that cache, so the intro doesn't play each time; `-PlayIntro` leaves it out.
 
 The game loads the real player profile whatever mods it has, so the script copies it to `.testprofile-backups/` before it starts. Steam has to be running, or the game quits at once; the script starts Steam if it isn't. The game folder needs BepInEx's `winhttp.dll`, which r2modman puts there the first time it starts the game modded.
 
