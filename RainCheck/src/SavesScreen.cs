@@ -733,7 +733,7 @@ namespace RainCheck
             Ui.Box(area, "Edge", 0f, 0f, DetailsWidth, PictureHeight, Ui.RowEdge);
             Ui.Box(area, "Back", 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f, Ui.RowFill);
             Picture(area, f, 2f, 2f, DetailsWidth - 4f, PictureHeight - 4f).gameObject.AddComponent<Feather>();
-            var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0.95f));
+            var shade = Ui.Box(area, "Shade", 2f, 60f, DetailsWidth - 4f, PictureHeight - 62f, new Color(0f, 0f, 0f, 0.75f));
             shade.gameObject.AddComponent<Fade>().Towards = Fade.Side.Top;       // so the words read on a bright picture
             Ui.Words(area, Title(f), 22f, 128f, DetailsWidth - 44f, 52f, 40f, Ui.White);
 

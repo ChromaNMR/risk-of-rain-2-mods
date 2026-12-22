@@ -64,7 +64,7 @@ namespace RainCheck
         };
 
         // Where the bottom edge of what shows is, measured up from the picture's bottom as Unity does. strip, share: how much of the
-        // picture's height a run in the list shows, and how much shows here. A stage from another mod shows its middle.
+        // picture's height a run in the list shows, and how much shows here. A stage not listed, from a game update or another mod, shows its middle.
         public static float Bottom(string picture, float strip, float share)
         {
             float top;
