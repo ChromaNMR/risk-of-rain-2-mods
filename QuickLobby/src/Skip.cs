@@ -25,6 +25,7 @@ namespace QuickLobby
         static float openedAt = -1f;        // when the menu opened, or -1 before it has
         // What the menu opened on. It keeps the screen it was last left on, so this isn't always the first one.
         static MultiplayerMenuController.Subview openedOn;
+        static float hostScreenUntil = -1f; // opening the host screen from a lobby, or -1
         static FieldInfo onlineCheck;       // set while the menu checks that online play is allowed, then null
 
         public static void FindFields()
@@ -101,6 +102,24 @@ namespace QuickLobby
             Plugin.Log.LogInfo("Opened a lobby in " + (Time.realtimeSinceStartup - pressed).ToString("0.0") + " seconds.");
         }
 
+        // Lobby Setup's way back. Leaving a lobby brings up the multiplayer menu, and the screen opens from there.
+        public static void OpenHostScreen()
+        {
+            waiting = false;
+            hostScreenUntil = Time.realtimeSinceStartup + 2f * GiveUpAfter;
+            Host("transition_command \"disconnect\";");
+        }
+
+        static void HostScreenStep(MultiplayerMenuController menu)
+        {
+            bool late = Time.realtimeSinceStartup > hostScreenUntil;
+            if (!late && (onlineCheck.GetValue(menu) != null || !menu.hostGame.interactable)) return;
+            hostScreenUntil = -1f;
+            if (late || SimpleDialogBox.instancesList.Count > 0) return;
+            menu.SetSubview(MultiplayerMenuController.Subview.HostGame);
+            Plugin.Log.LogInfo("Opened the host screen.");
+        }
+
         static void Host(string command)
         {
             RoR2.Console.instance.SubmitCmd((NetworkUser)null, command, false);
@@ -122,12 +141,17 @@ namespace QuickLobby
 
         public static void AfterMenuUpdate(MultiplayerMenuController __instance)
         {
-            if (!waiting) return;
-            try { Step(__instance); }
+            if (!waiting && hostScreenUntil < 0f) return;
+            try
+            {
+                if (waiting) Step(__instance);
+                else HostScreenStep(__instance);
+            }
             catch (Exception e)
             {
                 waiting = false;
-                Plugin.Log.LogError("Skip To Lobby failed, so the multiplayer menu stays open: " + e);
+                hostScreenUntil = -1f;
+                Plugin.Log.LogError("Could not go on from the multiplayer menu, so it stays open: " + e);
             }
         }
 

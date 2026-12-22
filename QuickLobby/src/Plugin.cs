@@ -1,5 +1,6 @@
 // QuickLobby: the main menu's Multiplayer button opens a lobby straight away, without the two screens before it, and Invite
-// Default in the lobby invites the Steam friends you always play with. Only the host needs it. Written in C# 5 (built with the .NET Framework csc.exe).
+// Default in the lobby invites the Steam friends you always play with. Lobby Setup there has the settings of the screens skipped. Only the host
+// needs it. Written in C# 5 (built with the .NET Framework csc.exe).
 using System;
 using System.Reflection;
 using BepInEx;
@@ -61,12 +62,14 @@ namespace QuickLobby
                 var panel = Find(typeof(LobbyUserList), "Update");
                 var pause = Find(typeof(PauseManager), "TogglePauseScreen");
                 var input = Find(typeof(HGGamepadInputEvent), "Update");
-                h.Patch(pause, prefix: new HarmonyMethod(typeof(FriendPicker), "BeforeTogglePause"));
-                h.Patch(input, prefix: new HarmonyMethod(typeof(FriendPicker), "BeforeGamepadInput"));
+                var chat = Find(typeof(ChatBox), "Update");
+                h.Patch(chat, prefix: new HarmonyMethod(typeof(LobbySetup), "BeforeChatUpdate"));
+                h.Patch(pause, prefix: new HarmonyMethod(typeof(Overlay), "BeforeTogglePause"));
+                h.Patch(input, prefix: new HarmonyMethod(typeof(Overlay), "BeforeGamepadInput"));
                 h.Patch(panel, postfix: new HarmonyMethod(typeof(LobbyPanel), "AfterListUpdate"));
             }
-            catch (Exception e) { Log.LogError("Invite Default failed to start and is off: " + e); }
-            SettingsPage.Add(this, Config, Log, "Multiplayer opens a lobby straight away, and Invite Default invites the friends you pick. For the host.");
+            catch (Exception e) { Log.LogError("Invite Default and Lobby Setup failed to start and are off: " + e); }
+            SettingsPage.Add(this, Config, Log, "Multiplayer opens a lobby straight away, Invite Default invites the friends you pick, and Lobby Setup changes the host settings. For the host.");
         }
 
         static MethodInfo Find(Type type, string method)

@@ -1,8 +1,9 @@
 // The game mode and visibility you last hosted with, for the next lobby. The game forgets both when it closes, and a solo
 // Simulacrum or Eclipse run leaves its own mode behind, which skipping the host screen would then host without showing you.
-// Kept in a file of its own, not in the settings, where each would show as a setting to type into. Your default friends are
-// in it too.
+// Kept in a file of its own, not in the settings, where each would show as a setting to type into. Your default friends and
+// what you picked in Lobby Setup are in it too.
 using System;
+using System.Collections.Generic;
 using BepInEx;
 using BepInEx.Configuration;
 using RoR2;
@@ -18,13 +19,17 @@ namespace QuickLobby
 
         static ConfigEntry<string> gameMode;
         static ConfigEntry<LobbyType> visibility;
+        static ConfigEntry<bool> pause, remote;
         static int handledLobby;
+        static bool switchesSet;
 
         public static void Load()
         {
             var file = new ConfigFile(System.IO.Path.Combine(Paths.ConfigPath, Plugin.Guid + ".remembered.cfg"), true);
             gameMode = file.Bind("Last Lobby", "Game Mode", DefaultMode, "The game mode you last hosted. QuickLobby writes this each time you host.");
             visibility = file.Bind("Last Lobby", "Visibility", LobbyType.Private, "Who could join the lobby you last hosted. QuickLobby writes this each time you host.");
+            pause = file.Bind("Lobby Setup", "Multiplayer Pause", false, "What you last picked for it in Lobby Setup, which writes this.");
+            remote = file.Bind("Lobby Setup", "Remote Operation", true, "What you last picked for it in Lobby Setup, which writes this.");
             Friends.Load(file);
         }
 
@@ -33,6 +38,34 @@ namespace QuickLobby
             var mode = GameModeCatalog.FindGameModePrefabComponent(gameMode.Value);
             Set("gamemode", mode && mode.userPickable && Owned(mode) ? gameMode.Value : DefaultMode);
             PlatformSystems.lobbyManager.preferredLobbyType = CanKeep(visibility.Value) ? visibility.Value : LobbyType.Private;
+            // Once, since the game keeps these two until it closes. Only away from the game's own default, so HostReady's
+            // Always Allow Multiplayer Pause isn't undone here.
+            if (switchesSet) return;
+            switchesSet = true;
+            if (pause.Value) Set("sv_allow_multiplayer_pause", "1");
+            if (!remote.Value) Set("sv_allow_remote_operation", "0");
+        }
+
+        public static void KeepMode(string name)
+        {
+            Set("gamemode", name);
+            gameMode.Value = name;
+        }
+
+        public static void KeepVisibility(LobbyType type) { visibility.Value = type; }
+        public static void KeepPause(bool on) { pause.Value = on; }
+        public static void KeepRemote(bool on) { remote.Value = on; }
+
+        // The ones the host screen offers, in its order.
+        public static List<Run> PickableModes()
+        {
+            var modes = new List<Run>();
+            for (int i = 0; i < GameModeCatalog.gameModeCount; i++)
+            {
+                var mode = GameModeCatalog.GetGameModePrefabComponent((GameModeIndex)i);
+                if (mode && mode.userPickable && Owned(mode)) modes.Add(mode);
+            }
+            return modes;
         }
 
         // What opening the host screen would have set, for when it never opens: a server name if there is none, and the player

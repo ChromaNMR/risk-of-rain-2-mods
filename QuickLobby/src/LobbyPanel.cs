@@ -1,6 +1,6 @@
 // What QuickLobby adds to the lobby's own panel at the top right: Invite Default beside its header, where it works with the
-// panel closed, and Default Friends inside it, which opens the list to pick them in.
-// Both are copies of one of the panel's own buttons, so they keep the game's look and sounds and a controller can reach them.
+// panel closed, and inside it Default Friends, which opens the list to pick them in, and for the host Lobby Setup.
+// All are copies of one of the panel's own buttons, so they keep the game's look and sounds and a controller can reach them.
 using System;
 using System.Collections.Generic;
 using RoR2;
@@ -20,15 +20,16 @@ namespace QuickLobby
         static readonly Color Bad = new Color(1f, 0.5f, 0.45f, 1f);
 
         const float InviteWidth = 220f, Gap = 6f, LineHeight = 28f;
-        const float AddedHeight = 34f;      // Default Friends and the space under it, which the panel grows by
+        const float AddedHeight = 34f;      // one button and the space under it, which the panel grows by for each
         const float ResultSeconds = 8f;
         const float AgainAfter = 5f;        // so a double press doesn't send everyone two invites
 
         static bool failed;
 
         LobbyUserList list;
-        MPButton invite, choose;
+        MPButton invite, choose, setUp;
         FriendPicker picker;
+        LobbySetup setup;
         GameObject result;
         float closedHeight, resultUntil, inviteAgainAt;
         bool contentShown;
@@ -47,7 +48,7 @@ namespace QuickLobby
             {
                 failed = true;
                 if (panel) panel.Remove();
-                Plugin.Log.LogError("Invite Default could not be added and is off until the next launch: " + e);
+                Plugin.Log.LogError("Invite Default and Lobby Setup could not be added and are off until the next launch: " + e);
             }
         }
 
@@ -62,10 +63,14 @@ namespace QuickLobby
             invite.GetComponent<LayoutElement>().ignoreLayout = true;
             Place((RectTransform)invite.transform, new Vector2(1f, 1f), -Gap, 0f, InviteWidth, 36f);
 
-            choose = CopyButton(template, template.transform.parent, "", () => Open(choose));
+            choose = CopyButton(template, template.transform.parent, "", () => Open(picker, choose));
             choose.transform.SetAsFirstSibling();
 
-            picker = FriendPicker.Create(this, list, template);
+            setUp = CopyButton(template, template.transform.parent, "Lobby Setup", () => Open(setup, setUp));
+            setUp.transform.SetSiblingIndex(1);
+
+            picker = Overlay.Create<FriendPicker>(this, list, template);
+            setup = Overlay.Create<LobbySetup>(this, list, template);
             NameCount();
             contentShown = list.contentArea.activeSelf;
             Update();
@@ -86,36 +91,42 @@ namespace QuickLobby
 
         void Update()
         {
-            if (!picker) return;
-            bool inLobby = PlatformSystems.lobbyManager.isInLobby, can = Friends.CanInvite;
+            if (!setup) return;
+            bool inLobby = PlatformSystems.lobbyManager.isInLobby, can = Friends.CanInvite, hosting = inLobby && LobbySetup.CanUse;
             Show(invite.gameObject, inLobby);
             Show(choose.gameObject, inLobby);
+            Show(setUp.gameObject, hosting);
             invite.interactable = choose.interactable = can;
             var rt = (RectTransform)transform;
-            float height = closedHeight + (inLobby ? AddedHeight : 0f);
+            float height = closedHeight + (inLobby ? AddedHeight : 0f) + (hosting ? AddedHeight : 0f);
             if (rt.sizeDelta.y != height) rt.sizeDelta = new Vector2(rt.sizeDelta.x, height);
 
-            // The header opens and closes the panel under the list, so pressing it puts the list away.
+            // The header opens and closes the panel under the list, so pressing it puts whatever is over it away.
             bool shown = list.contentArea.activeSelf;
             if (shown != contentShown || !can) picker.Close();
+            if (shown != contentShown || !hosting) setup.Close();
             contentShown = shown;
             if (result && Time.unscaledTime > resultUntil) Destroy(result);
         }
 
-        void OnDisable() { if (picker) picker.Close(); }
+        void OnDisable()
+        {
+            if (picker) picker.Close();
+            if (setup) setup.Close();
+        }
 
         void Invite()
         {
-            if (Friends.Count == 0) { Open(invite); return; }
+            if (Friends.Count == 0) { Open(picker, invite); return; }
             if (Time.unscaledTime < inviteAgainAt) return;
             inviteAgainAt = Time.unscaledTime + AgainAfter;
             ShowResult(Friends.InviteDefaults());
         }
 
-        void Open(MPButton from)
+        void Open(Overlay overlay, MPButton from)
         {
             if (result) Destroy(result);
-            picker.Open(from);
+            overlay.Open(from);
         }
 
         public void NameCount()
@@ -158,12 +169,14 @@ namespace QuickLobby
             if (list) ((RectTransform)transform).sizeDelta = new Vector2(((RectTransform)transform).sizeDelta.x, closedHeight);
             if (invite) Destroy(invite.gameObject);
             if (choose) Destroy(choose.gameObject);
+            if (setUp) Destroy(setUp.gameObject);
             if (picker) Destroy(picker.gameObject);
+            if (setup) Destroy(setup.gameObject);
             if (result) Destroy(result);
             Destroy(this);
         }
 
-        // The rest is what the picker is made of too.
+        // The rest is what the boxes over it are made of too.
 
         public static MPButton CopyButton(MPButton template, Transform parent, string label, Action onClick)
         {
