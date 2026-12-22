@@ -1,6 +1,7 @@
 // The game mode and visibility you last hosted with, for the next lobby. The game forgets both when it closes, and a solo
 // Simulacrum or Eclipse run leaves its own mode behind, which skipping the host screen would then host without showing you.
-// Kept in a file of its own, not in the settings, where each would show as a setting to type into.
+// Kept in a file of its own, not in the settings, where each would show as a setting to type into. Your default friends are
+// in it too.
 using System;
 using BepInEx;
 using BepInEx.Configuration;
@@ -24,6 +25,7 @@ namespace QuickLobby
             var file = new ConfigFile(System.IO.Path.Combine(Paths.ConfigPath, Plugin.Guid + ".remembered.cfg"), true);
             gameMode = file.Bind("Last Lobby", "Game Mode", DefaultMode, "The game mode you last hosted. QuickLobby writes this each time you host.");
             visibility = file.Bind("Last Lobby", "Visibility", LobbyType.Private, "Who could join the lobby you last hosted. QuickLobby writes this each time you host.");
+            Friends.Load(file);
         }
 
         public static void Apply()

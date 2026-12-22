@@ -1,10 +1,10 @@
 # QuickLobby
 
-Multiplayer on the main menu opens a lobby straight away. You no longer press Create Multiplayer Game and then Start Game.
+Multiplayer on the main menu opens a lobby straight away. You no longer press Create Multiplayer Game and then Start Game. In the lobby, one button invites the friends you always play with.
 
 **Who needs it:** only the host.
 
-## What It Does
+## Opening A Lobby
 
 - **Hosts as you did last time.** The lobby opens with the game mode and visibility you last hosted with. The first time, that is a normal run in a private lobby.
 - **Keeps the multiplayer menu within reach.** Press Back in the lobby to change the game mode, visibility or password, or to find another game.
@@ -13,6 +13,15 @@ Multiplayer on the main menu opens a lobby straight away. You no longer press Cr
 If the game can't open a lobby, you stay on the main menu. With crossplay on, the multiplayer menu shows for a moment first, while the game checks your Epic login.
 
 A password isn't remembered after you close the game.
+
+## Inviting Friends
+
+**Invite Default** is beside the **Lobby** header at the top right. It sends a Steam invite to each of your default friends who is online and not in the lobby yet, then shows who was invited and who is offline.
+
+The first press opens a list of your Steam friends to pick from. To change it later, open the **Lobby** panel and press **Default Friends**.
+
+- A friend set to Invisible on Steam shows as Offline and isn't invited.
+- With crossplay on, both buttons are greyed out, because Steam can't invite anyone to an Epic lobby.
 
 ## Settings
 

@@ -1,5 +1,5 @@
-// QuickLobby: the main menu's Multiplayer button opens a lobby straight away, without the two screens before it.
-// Only the host needs it. Written in C# 5 (built with the .NET Framework csc.exe).
+// QuickLobby: the main menu's Multiplayer button opens a lobby straight away, without the two screens before it, and Invite
+// Default in the lobby invites the Steam friends you always play with. Only the host needs it. Written in C# 5 (built with the .NET Framework csc.exe).
 using System;
 using System.Reflection;
 using BepInEx;
@@ -8,6 +8,7 @@ using BepInEx.Logging;
 using ChromaShared;
 using HarmonyLib;
 using RoR2;
+using RoR2.UI;
 using RoR2.UI.MainMenu;
 
 namespace QuickLobby
@@ -54,7 +55,18 @@ namespace QuickLobby
                 try { h.UnpatchSelf(); }
                 catch (Exception undo) { Log.LogWarning("Some hooks could not be removed: " + undo.Message); }
             }
-            SettingsPage.Add(this, Config, Log, "Multiplayer opens a lobby straight away. For the host.");
+            // Apart from the hooks above, so a game update that breaks one feature leaves the other working.
+            try
+            {
+                var panel = Find(typeof(LobbyUserList), "Update");
+                var pause = Find(typeof(PauseManager), "TogglePauseScreen");
+                var input = Find(typeof(HGGamepadInputEvent), "Update");
+                h.Patch(pause, prefix: new HarmonyMethod(typeof(FriendPicker), "BeforeTogglePause"));
+                h.Patch(input, prefix: new HarmonyMethod(typeof(FriendPicker), "BeforeGamepadInput"));
+                h.Patch(panel, postfix: new HarmonyMethod(typeof(LobbyPanel), "AfterListUpdate"));
+            }
+            catch (Exception e) { Log.LogError("Invite Default failed to start and is off: " + e); }
+            SettingsPage.Add(this, Config, Log, "Multiplayer opens a lobby straight away, and Invite Default invites the friends you pick. For the host.");
         }
 
         static MethodInfo Find(Type type, string method)

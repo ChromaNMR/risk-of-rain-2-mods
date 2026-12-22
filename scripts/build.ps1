@@ -28,7 +28,7 @@ if ($code) {
         'UnityEngine', 'UnityEngine.CoreModule', 'UnityEngine.UI', 'UnityEngine.UIModule', 'UnityEngine.InputLegacyModule',
         'UnityEngine.AudioModule', 'UnityEngine.JSONSerializeModule', 'UnityEngine.UnityWebRequestModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.ImageConversionModule',
         'Unity.TextMeshPro', 'Unity.Addressables', 'Unity.ResourceManager', 'com.unity.multiplayer-hlapi.Runtime',
-        'RoR2', 'Rewired_Core', 'HGCSharpUtils', 'HGUnityUtils', 'AsyncManagement', 'LegacyResourcesAPI' | ForEach-Object { "$managed\$_.dll" }
+        'RoR2', 'Facepunch.Steamworks', 'Rewired_Core', 'HGCSharpUtils', 'HGUnityUtils', 'AsyncManagement', 'LegacyResourcesAPI' | ForEach-Object { "$managed\$_.dll" }
         "$core\BepInEx.dll", "$core\0Harmony.dll"
         # Only for the in-game settings page. The mods run without it.
         $options
@@ -37,7 +37,8 @@ if ($code) {
     # The settings page, for the mods that call it.
     if (Select-String -LiteralPath $sources -SimpleMatch 'SettingsPage.Add(' -Quiet) { $sources += Join-Path (Split-Path $PSScriptRoot) 'shared\SettingsPage.cs' }
 
-    & $csc /nologo /noconfig /nostdlib+ /target:library /optimize+ /warn:4 "/out:$out\$Mod.dll" @refs @sources
+    # 1701: the Steam library was built for an older netstandard than the game ships, which Unity loads without trouble.
+    & $csc /nologo /nowarn:1701 /noconfig /nostdlib+ /target:library /optimize+ /warn:4 "/out:$out\$Mod.dll" @refs @sources
     if ($LASTEXITCODE -ne 0) { throw "$Mod did not build." }
 }
 

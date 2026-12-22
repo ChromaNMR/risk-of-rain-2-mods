@@ -2,7 +2,7 @@
   "name": "QuickLobby",
   "version_number": "1.0.0",
   "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
-  "description": "Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. Only the host needs it.",
+  "description": "Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. Invite Default in the lobby invites the Steam friends you pick. Only the host needs it.",
   "dependencies": [
     "bbepis-BepInExPack-5.4.2122"
   ]
