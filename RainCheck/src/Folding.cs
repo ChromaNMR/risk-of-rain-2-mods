@@ -1,7 +1,7 @@
 // The sections below the Lobby title, Difficulty, Expansions, Artifacts and Karma, each folding down to its title. An arrow in
 // the title does it by hand, which is kept for the next lobby. Opening the box under Lobby folds them by itself, from the bottom
 // up and only as many as it takes for the rest to fit, and closing it opens those again. The box under a title is what shrinks,
-// so its bottom edge travels up into the title and covers what is in it on the way.
+// so its bottom edge travels up under the title and covers what is in it on the way.
 using System.Collections.Generic;
 using RoR2;
 using RoR2.UI;
@@ -17,8 +17,9 @@ namespace RainCheck
         static readonly Color ArrowHover = new Color(1f, 1f, 1f, 0.18f);
         const float ButtonSize = 42f;
 
-        const float FadeHeight = 14f;       // a box fades out over its last few pixels, where its outline has no room left
-        const float OverHeight = 10f;       // and what is drawn over it, over its first few
+        const float LineHeight = 4f;        // the bottom line of a box, which is see-through, so what is in the box stops above it
+        const string EdgeName = "RainCheck Edge";
+        const float OverHeight = 10f;       // what is drawn over a box fades out over the first few pixels of its fold
 
         const float FillingSeconds = 3f;    // the game fills the sections over the first frames of a lobby
 
@@ -27,6 +28,9 @@ namespace RainCheck
         {
             readonly LayoutElement hold;
             readonly RectMask2D cut;            // cuts what is in the box, and not the box's own outline
+            readonly Image outline, edge;       // edge stands in for the outline while it moves
+            readonly RectTransform window;      // what the edge is seen through: as big as the box
+            readonly float least;               // the height the outline needs to be drawn at its full thickness
             readonly CanvasGroup group;
             readonly ILayoutElement[] own;
             readonly GridLayoutGroup grid;      // null when the choices aren't in rows
@@ -61,9 +65,74 @@ namespace RainCheck
                         textTo = text.offsetMax;
                     }
                 }
+                if (image && image.enabled && image.sprite)
+                {
+                    outline = image;
+                    var border = image.sprite.border;
+                    least = (border.y + border.w) / (image.pixelsPerUnit * image.pixelsPerUnitMultiplier);
+                    window = MakeWindow((RectTransform)box, box == t);
+                    edge = MakeEdge(window);
+                }
                 cut = box.GetComponent<RectMask2D>();
                 if (!cut) cut = box.gameObject.AddComponent<RectMask2D>();
+                cut.padding = new Vector4(0f, edge ? LineHeight : 0f, 0f, 0f);
                 cut.enabled = false;
+            }
+
+            // The game squashes an outline that is shorter than its own corners, which thins the bottom line away before it gets to
+            // the title, and draws the choices over it. This one is never shorter than that: it hangs from the bottom of the box,
+            // and its top goes out of sight behind the title instead.
+            Image MakeEdge(RectTransform window)
+            {
+                var go = new GameObject("Outline", typeof(RectTransform));
+                go.layer = window.gameObject.layer;
+                go.transform.SetParent(window, false);
+                var copy = go.AddComponent<Image>();
+                copy.sprite = outline.sprite;
+                copy.type = outline.type;
+                copy.pixelsPerUnitMultiplier = outline.pixelsPerUnitMultiplier;
+                copy.material = outline.material;
+                copy.raycastTarget = false;
+                var rt = copy.rectTransform;
+                rt.anchorMin = rt.pivot = Vector2.zero;
+                rt.anchorMax = new Vector2(1f, 0f);
+                rt.anchoredPosition = Vector2.zero;
+                return copy;
+            }
+
+            // Beside the box and not in it, where the box would cut the line off with the rest.
+            static RectTransform MakeWindow(RectTransform box, bool fromBottom)
+            {
+                var go = new GameObject(EdgeName, typeof(RectTransform));
+                go.layer = box.gameObject.layer;
+                go.SetActive(false);
+                go.transform.SetParent(box.parent, false);
+                go.AddComponent<LayoutElement>().ignoreLayout = true;
+                go.AddComponent<RectMask2D>();
+                var rt = (RectTransform)go.transform;
+                rt.pivot = Vector2.zero;
+                rt.anchorMin = fromBottom ? Vector2.zero : box.anchorMin;
+                rt.anchorMax = fromBottom ? new Vector2(1f, 0f) : box.anchorMax;
+                rt.offsetMin = fromBottom ? Vector2.zero : box.offsetMin;
+                rt.offsetMax = fromBottom ? Vector2.zero : box.offsetMax;
+                return rt;
+            }
+
+            void ShowEdge(bool on, float height)
+            {
+                if (!edge) return;
+                // Only one thing under a title shows at a time, and the bottom of the section is the bottom of that one.
+                bool shown = on && hold.gameObject.activeSelf;
+                if (window.gameObject.activeSelf != shown)
+                {
+                    window.gameObject.SetActive(shown);
+                    window.SetAsLastSibling();
+                }
+                outline.enabled = !on;
+                if (!shown) return;
+                edge.color = outline.color;
+                edge.rectTransform.sizeDelta = new Vector2(0f, Mathf.Max(height, least));
+                if (window.anchorMax.y == 0f) window.sizeDelta = new Vector2(0f, height);
             }
 
             static CanvasGroup GroupOn(GameObject go)
@@ -83,7 +152,8 @@ namespace RainCheck
                 // Only while it moves: what the game opens or outlines past the edge of the box would be cut too.
                 if (moving && !cut.enabled) FindOver();
                 cut.enabled = moving;
-                group.alpha = held ? Mathf.Clamp01((height - inset) / FadeHeight) : 1f;
+                ShowEdge(moving, height - inset);
+                group.alpha = height > inset ? 1f : 0f;
                 group.blocksRaycasts = group.interactable = !held;      // a controller would walk into them
                 foreach (var g in over) if (g) g.alpha = held ? Mathf.Clamp01(1f - (full - height) / OverHeight) : 1f;
                 return height;
@@ -114,6 +184,7 @@ namespace RainCheck
                 Shrink(1f, false);
                 Object.Destroy(hold);
                 Object.Destroy(cut);
+                if (window) Object.Destroy(window.gameObject);
             }
 
             // The height the game gives it, whatever Hold says.
@@ -141,6 +212,7 @@ namespace RainCheck
             public RectTransform Title;
             public TMP_Text Words;
             public readonly Dictionary<Transform, Part> Parts = new Dictionary<Transform, Part>();
+            readonly List<Transform> found = new List<Transform>();
             public LayoutElement Hold;          // the height while folded or moving. Off while open, so the game's own holds
             public Arrow Arrow;
             public Glide Open;                  // 1 open, 0 folded
@@ -162,8 +234,10 @@ namespace RainCheck
             // Everything under the title. The game makes some of it anew, such as the line that says there are no artifacts.
             public void FindParts()
             {
+                found.Clear();      // each one adds its edge beside it, so they are not made while going through them
                 foreach (Transform t in Rules.transform)
-                    if (t != Title && !Parts.ContainsKey(t)) Parts.Add(t, new Part(t));
+                    if (t != Title && t.name != EdgeName && !Parts.ContainsKey(t)) found.Add(t);
+                foreach (var t in found) Parts.Add(t, new Part(t));
             }
         }
 
