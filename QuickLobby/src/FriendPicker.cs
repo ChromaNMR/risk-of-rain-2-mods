@@ -12,7 +12,6 @@ namespace QuickLobby
         // Tune the colours here. The rest are in Overlay.cs.
         static readonly Color ChosenFill = new Color(0.05f, 0.28f, 0.27f, 1f);      // a default friend
         static readonly Color ChosenHover = new Color(0.07f, 0.36f, 0.35f, 1f);
-        static readonly Color NoteFill = new Color(0.45f, 0.27f, 0.05f, 1f);        // apart from the chosen rows right under it
 
         const float BarWidth = 8f, NoteHeight = 42f;
 
@@ -60,7 +59,7 @@ namespace QuickLobby
         void MakeNote(TMP_Text like)
         {
             const float size = 26f;
-            var box = LobbyPanel.Box(transform, "Note", NoteFill);
+            var box = LobbyPanel.Box(transform, "Note", ChosenFill);
             LobbyPanel.Place(box.rectTransform, new Vector2(0f, 1f), Edge, RowsTop, Width - 2f * Edge, NoteHeight);
             Icons.Picture(box.transform, "Picture", Icons.Invite, 9f, (NoteHeight - size) / 2f, size);
             note = LobbyPanel.Words(box.transform, like, "", 16f, Color.white, TextAlignmentOptions.Left);

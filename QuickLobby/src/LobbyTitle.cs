@@ -11,12 +11,12 @@ namespace QuickLobby
 {
     class LobbyTitle
     {
-        // Tune the colours here.
-        static readonly Color TitleFill = new Color(0.1f, 0.55f, 0.52f, 1f);           // the edge shines brighter than this, the rest darker
-        static readonly Color InviteFill = new Color(0.03f, 0.2f, 0.19f, 1f);
-        static readonly Color InviteHover = new Color(0.08f, 0.42f, 0.4f, 1f);
+        // Tune the colours here. The invite button and the small words are shades of the title's.
+        static readonly Color TitleFill = new Color(0.78f, 0.5f, 0.1f, 1f);             // the edge shines brighter than this, the rest darker
+        static readonly Color InviteFill = Color.Lerp(Color.black, TitleFill, 0.3f);
+        static readonly Color InviteHover = Color.Lerp(Color.black, TitleFill, 0.65f);
+        static readonly Color SmallWords = Color.Lerp(Color.white, TitleFill, 0.25f);
         static readonly Color TickColour = new Color(0.42f, 0.9f, 0.82f, 1f);
-        static readonly Color SmallWords = new Color(0.72f, 0.92f, 0.89f, 1f);
         static readonly Color Off = new Color(1f, 1f, 1f, 0.35f);                       // the picture while it can't be pressed
 
         public const float Height = 60f;    // as the titles below
