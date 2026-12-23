@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 970" font-family="Verdana, Segoe UI, sans-serif" role="img" aria-label="In a run map">
+  <rect width="1600" height="970" fill="#0b0e14"/>
+  <rect x="1" y="1" width="1598" height="898" fill="#11151d" stroke="#4b5565" stroke-width="2"/>
+  <rect x="98" y="56" width="172" height="82" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="184" y="104" font-size="20" fill="#a7b0bf" text-anchor="middle">Money</text>
+  <rect x="332" y="56" width="936" height="91" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="108.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Items</text>
+  <rect x="1280" y="56" width="222" height="99" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1391" y="112.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Timer</text>
+  <rect x="1280" y="160" width="222" height="84" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1391" y="209" font-size="20" fill="#a7b0bf" text-anchor="middle">Objective</text>
+  <rect x="1280" y="248" width="222" height="200" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1391" y="355" font-size="20" fill="#a7b0bf" text-anchor="middle">LookingGlass stats</text>
+  <rect x="1280" y="452" width="222" height="234" rx="4" fill="#c2410c" stroke="#fff" stroke-width="2"/>
+  <text x="1391" y="482" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">1  Damage</text>
+  <text x="1391" y="525" font-size="18" fill="#fff" text-anchor="middle">Totals, then</text>
+  <text x="1391" y="550" font-size="18" fill="#fff" text-anchor="middle">the live graph</text>
+  <rect x="358" y="167" width="230" height="220" rx="4" fill="none" stroke="#c2410c" stroke-width="4" stroke-dasharray="12 8"/>
+  <text x="473" y="197" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">2  Damage</text>
+  <text x="473" y="235" font-size="18" fill="#d5dae3" text-anchor="middle">Here only without</text>
+  <text x="473" y="260" font-size="18" fill="#d5dae3" text-anchor="middle">LookingGlass</text>
+  <rect x="780" y="430" width="40" height="40" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="457" font-size="20" fill="#a7b0bf" text-anchor="middle">+</text>
+  <rect x="762" y="480" width="76" height="6" rx="4" fill="#facc15" stroke="#fff" stroke-width="2"/>
+  <text x="850" y="490" font-size="21" fill="#fff" text-anchor="start" font-weight="700">3  Petal bar</text>
+  <rect x="758" y="492" width="84" height="8" rx="4" fill="#facc15" stroke="#fff" stroke-width="2"/>
+  <text x="746" y="503" font-size="21" fill="#fff" text-anchor="end" font-weight="700">4  R cooldown bar</text>
+  <rect x="685" y="516" width="230" height="44" rx="4" fill="#facc15" stroke="#fff" stroke-width="2"/>
+  <text x="800" y="545" font-size="21" fill="#111" text-anchor="middle" font-weight="700">5  Arrows</text>
+  <rect x="740" y="568" width="120" height="14" rx="4" fill="#facc15" stroke="#fff" stroke-width="2"/>
+  <text x="872" y="582" font-size="21" fill="#fff" text-anchor="start" font-weight="700">6  Timer</text>
+  <rect x="1000" y="640" width="130" height="80" rx="4" fill="#dc2626" stroke="#fff" stroke-width="2"/>
+  <text x="1065" y="687" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">7  Mimic</text>
+  <rect x="100" y="800" width="300" height="44" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="250" y="829" font-size="20" fill="#a7b0bf" text-anchor="middle">Health bar</text>
+  <rect x="54" y="782" width="42" height="62" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="75" y="820" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">8  </text>
+  <rect x="6" y="782" width="44" height="62" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="28" y="820" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">9  </text>
+  <text x="8" y="738" font-size="21" fill="#fff" text-anchor="start" font-weight="700">8  RC</text>
+  <text x="8" y="766" font-size="21" fill="#fff" text-anchor="start" font-weight="700">9  SAFE OFF</text>
+  <rect x="100" y="852" width="300" height="32" rx="4" fill="#7e22ce" stroke="#fff" stroke-width="2"/>
+  <text x="250" y="875" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">10  Hex icons</text>
+  <rect x="1160" y="768" width="348" height="96" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1334" y="823" font-size="20" fill="#a7b0bf" text-anchor="middle">Skills</text>
+  <rect x="40" y="922" width="26" height="26" rx="4" fill="#c2410c" stroke="#fff" stroke-width="2"/>
+  <text x="78" y="942" font-size="22" fill="#fff">PartyDamage</text>
+  <rect x="265" y="922" width="26" height="26" rx="4" fill="#facc15" stroke="#fff" stroke-width="2"/>
+  <text x="303" y="942" font-size="22" fill="#fff">SeekerHud</text>
+  <rect x="464" y="922" width="26" height="26" rx="4" fill="#dc2626" stroke="#fff" stroke-width="2"/>
+  <text x="502" y="942" font-size="22" fill="#fff">MimicMarker</text>
+  <rect x="689" y="922" width="26" height="26" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="727" y="942" font-size="22" fill="#fff">RainCheck</text>
+  <rect x="888" y="922" width="26" height="26" rx="4" fill="#7e22ce" stroke="#fff" stroke-width="2"/>
+  <text x="926" y="942" font-size="22" fill="#fff">ActiveHexes</text>
+  <rect x="1113" y="922" width="26" height="26" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1151" y="942" font-size="22" fill="#a7b0bf">The game, or LookingGlass</text>
+</svg>

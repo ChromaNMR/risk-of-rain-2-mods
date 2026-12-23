@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 970" font-family="Verdana, Segoe UI, sans-serif" role="img" aria-label="Scoreboard map">
+  <rect width="1600" height="970" fill="#0b0e14"/>
+  <rect x="1" y="1" width="1598" height="898" fill="#11151d" stroke="#4b5565" stroke-width="2"/>
+  <rect x="332" y="56" width="936" height="91" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="108.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Items</text>
+  <rect x="383" y="230" width="834" height="235" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="354.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Scoreboard, one row for each player</text>
+  <rect x="383" y="475" width="412" height="220" rx="4" fill="#7e22ce" stroke="#fff" stroke-width="2"/>
+  <text x="589" y="592" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">1  Global Effects</text>
+  <rect x="805" y="475" width="412" height="220" rx="4" fill="#7e22ce" stroke="#fff" stroke-width="2"/>
+  <text x="1011" y="592" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">2  Personal Effects</text>
+  <rect x="100" y="800" width="300" height="44" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="250" y="829" font-size="20" fill="#a7b0bf" text-anchor="middle">Health bar</text>
+  <rect x="1160" y="768" width="348" height="96" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1334" y="823" font-size="20" fill="#a7b0bf" text-anchor="middle">Skills</text>
+  <rect x="40" y="922" width="26" height="26" rx="4" fill="#7e22ce" stroke="#fff" stroke-width="2"/>
+  <text x="78" y="942" font-size="22" fill="#fff">ActiveHexes</text>
+  <rect x="265" y="922" width="26" height="26" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="303" y="942" font-size="22" fill="#a7b0bf">The game's own</text>
+</svg>

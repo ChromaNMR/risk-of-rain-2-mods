@@ -10,7 +10,7 @@ Shows every player's damage live, with a graph, and records what caused each pla
 - **Survivor and minion damage** under that total, for each player whose minions have dealt any.
 - **A live graph** of the damage each player and their minions dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Each line ends in the player's survivor icon, and its colour matches their name. Run time is along the bottom, and dashed lines mark the start of a stage.
 
-With LookingGlass installed, both go inside its stats panel. Without it, they have a panel of their own.
+**Best with [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/):** the totals and the graph go inside its stats panel, under your own stats and DPS. Without it, they have a panel of their own.
 
 Survivor and minion damage are the game's own numbers, called Damage Dealt and Minion Damage Dealt there. Biggest hits count minions, which the game's Most Damage Dealt does not.
 

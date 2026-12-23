@@ -17,6 +17,8 @@ Ten mods for Risk of Rain 2. Each needs only BepInExPack and works without the o
 
 [ChromaPack](ChromaPack) installs the first eight at once; FreeMouse and QuickLobby aren't on Thunderstore yet. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
 
+[What each mod puts on screen](SCREENS.md) has a map of every screen, showing which mod each part belongs to.
+
 RainCheck can write to your player profile, so back the profile up before you first use it. [Here is how](RainCheck/README.md#back-up-your-profile).
 
 Found a bug? [Open an issue](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues) and add your `BepInEx/LogOutput.log`.
@@ -33,6 +35,7 @@ The rest of this file is for building and releasing the mods.
 | `<Mod>/screenshots/` | Pictures for the mod's README. Not packed |
 | `<Mod>/build/` | The dll, the unpacked package and `Chroma-<Mod>.zip`. Not tracked |
 | `ChromaPack/` | The modpack: a manifest listing the other mods, with no `src` |
+| `SCREENS.md`, `screens/` | Which mod owns what on each screen, and its maps. Update both when a mod's part moves |
 | `shared/` | Source compiled into every mod that calls it |
 | `scripts/` | Build, check, test and publish, run through the `justfile` at the top |
 

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 970" font-family="Verdana, Segoe UI, sans-serif" role="img" aria-label="Pause menu map">
+  <rect width="1600" height="970" fill="#0b0e14"/>
+  <rect x="1" y="1" width="1598" height="898" fill="#11151d" stroke="#4b5565" stroke-width="2"/>
+  <rect x="600" y="170" width="400" height="52" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="800" y="203" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">1  Resume, in green</text>
+  <rect x="600" y="230" width="400" height="52" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="800" y="263" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">2  Save, or Load in the lobby</text>
+  <rect x="600" y="312" width="400" height="52" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="345" font-size="20" fill="#a7b0bf" text-anchor="middle">Inventory</text>
+  <rect x="600" y="372" width="400" height="52" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="405" font-size="20" fill="#a7b0bf" text-anchor="middle">Logbook</text>
+  <rect x="600" y="432" width="400" height="52" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="465" font-size="20" fill="#a7b0bf" text-anchor="middle">Settings</text>
+  <rect x="600" y="492" width="400" height="52" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="800" y="525" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">3  RainCheck</text>
+  <rect x="600" y="574" width="400" height="52" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="607" font-size="20" fill="#a7b0bf" text-anchor="middle">Quit to Menu</text>
+  <rect x="600" y="634" width="400" height="52" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="800" y="667" font-size="20" fill="#a7b0bf" text-anchor="middle">Quit to Desktop</text>
+  <rect x="40" y="922" width="26" height="26" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="78" y="942" font-size="22" fill="#fff">RainCheck</text>
+  <rect x="239" y="922" width="26" height="26" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="277" y="942" font-size="22" fill="#a7b0bf">The game's own</text>
+</svg>

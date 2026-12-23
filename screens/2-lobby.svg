@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 970" font-family="Verdana, Segoe UI, sans-serif" role="img" aria-label="Lobby map">
+  <rect width="1600" height="970" fill="#0b0e14"/>
+  <rect x="1" y="1" width="1598" height="898" fill="#11151d" stroke="#4b5565" stroke-width="2"/>
+  <rect x="80" y="63" width="512" height="665" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="336" y="402.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Survivor, skills and loadout</text>
+  <rect x="80" y="738" width="512" height="112" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="336" y="801" font-size="20" fill="#a7b0bf" text-anchor="middle">Chat</text>
+  <rect x="753" y="663" width="209" height="49" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="857.5" y="694.5" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">6  Tutorial box</text>
+  <rect x="753" y="722" width="209" height="46" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="857.5" y="752" font-size="20" fill="#a7b0bf" text-anchor="middle">Ready</text>
+  <rect x="753" y="774" width="209" height="34" rx="4" fill="#15803d" stroke="#fff" stroke-width="2"/>
+  <text x="857.5" y="798" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">7  Countdown</text>
+  <rect x="753" y="814" width="209" height="34" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="857.5" y="838" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">8  Strip</text>
+  <rect x="753" y="854" width="209" height="32" rx="4" fill="#15803d" stroke="#fff" stroke-width="2"/>
+  <text x="857.5" y="877" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">9  Not ready</text>
+  <rect x="1352" y="810" width="165" height="44" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="1434.5" y="839" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">10  Back</text>
+  <rect x="1248" y="50" width="265" height="720" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <rect x="1248" y="50" width="48" height="50" rx="4" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+  <text x="1272" y="82" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">1  </text>
+  <rect x="1300" y="50" width="213" height="50" rx="4" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+  <text x="1406.5" y="82" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">2  Lobby title</text>
+  <rect x="935" y="50" width="285" height="170" rx="4" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-dasharray="12 8"/>
+  <text x="1077.5" y="80" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">Under 2, when it is open</text>
+  <text x="1077" y="125" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">3  Default Friends</text>
+  <text x="1077" y="160" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">4  Lobby Setup</text>
+  <text x="1077" y="198" font-size="16" fill="#d5dae3" text-anchor="middle">The sections below move down</text>
+  <rect x="1252" y="108" width="210" height="45" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1357" y="137.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Difficulty</text>
+  <rect x="1466" y="108" width="45" height="45" rx="4" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+  <text x="1488.5" y="137.5" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">5  </text>
+  <rect x="1252" y="238" width="210" height="45" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1357" y="267.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Expansions</text>
+  <rect x="1466" y="238" width="45" height="45" rx="4" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+  <text x="1488.5" y="267.5" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">5  </text>
+  <rect x="1252" y="350" width="210" height="45" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1357" y="379.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Artifacts</text>
+  <rect x="1466" y="350" width="45" height="45" rx="4" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+  <text x="1488.5" y="379.5" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">5  </text>
+  <rect x="1252" y="640" width="210" height="45" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="1357" y="669.5" font-size="20" fill="#a7b0bf" text-anchor="middle">Karma</text>
+  <rect x="1466" y="640" width="45" height="45" rx="4" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+  <text x="1488.5" y="669.5" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">5  </text>
+  <rect x="40" y="922" width="26" height="26" rx="4" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+  <text x="78" y="942" font-size="22" fill="#fff">RainCheck</text>
+  <rect x="239" y="922" width="26" height="26" rx="4" fill="#15803d" stroke="#fff" stroke-width="2"/>
+  <text x="277" y="942" font-size="22" fill="#fff">HostReady</text>
+  <rect x="438" y="922" width="26" height="26" rx="4" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+  <text x="476" y="942" font-size="22" fill="#fff">QuickLobby</text>
+  <rect x="650" y="922" width="26" height="26" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
+  <text x="688" y="942" font-size="22" fill="#a7b0bf">The game's own</text>
+</svg>
