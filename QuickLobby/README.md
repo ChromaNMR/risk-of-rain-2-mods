@@ -14,16 +14,16 @@ If the game can't open a lobby, you stay on the main menu. With crossplay on, th
 
 ## Inviting Friends
 
-**Invite Default** is in the **Lobby** bar at the top right. It sends a Steam invite to each of your default friends who is online and not in the lobby yet. The button then shows a tick and **Invited**, or says that they are all offline or already here.
+**Invite Default** is the button at the left of the **Lobby** title, at the top right. One press sends a Steam invite to each of your default friends who is online and not in the lobby yet. The title then says **Invited**, or that they are all offline or already here.
 
-The first press opens a list of your Steam friends to pick from. To change it later, open the **Lobby** panel and press **Default Friends**.
+Until you have picked anyone, the button invites nobody. It opens a list of your Steam friends to pick from. To change them later, press **Lobby**, then **Default Friends**.
 
 - A friend set to Invisible on Steam shows as Offline and isn't invited.
 - With crossplay on, both buttons are greyed out, because Steam can't invite anyone to an Epic lobby.
 
 ## Lobby Setup
 
-Open the **Lobby** panel and press **Lobby Setup**. Each change applies at once, for everyone already in the lobby. Only the host has this button.
+Press **Lobby**, then **Lobby Setup**. Each change applies at once, for everyone already in the lobby. Only the host has this button.
 
 | Setting | What it does |
 | --- | --- |
@@ -35,6 +35,12 @@ Open the **Lobby** panel and press **Lobby Setup**. Each change applies at once,
 | Open Host Screen | Takes everyone back to the menu and opens Create Multiplayer Game, for the game name, tags and rule voting |
 
 Everything but the password is kept for your next lobby. The game forgets a password when it closes.
+
+## Folding Sections
+
+In a multiplayer lobby, the arrow in the title of Difficulty, Expansions, Artifacts and Karma folds that section away, and is kept for your next lobby. A folded Artifacts shows how many are on.
+
+The lobby menu pushes those sections down when it opens, and folds the lowest ones if they no longer fit. Closing it opens them again.
 
 ## With Other Mods
 

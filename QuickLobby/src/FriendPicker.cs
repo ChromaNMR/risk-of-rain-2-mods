@@ -13,8 +13,7 @@ namespace QuickLobby
         static readonly Color ChosenFill = new Color(0.05f, 0.28f, 0.27f, 1f);      // a default friend
         static readonly Color ChosenHover = new Color(0.07f, 0.36f, 0.35f, 1f);
 
-        const float BarWidth = 8f;
-        const int MostRows = 11;            // shown at once; the rest scroll
+        const float BarWidth = 8f, NoteHeight = 42f;
 
         class Row
         {
@@ -26,19 +25,26 @@ namespace QuickLobby
         readonly List<Row> rows = new List<Row>();
         ScrollRect scroll;
         GameObject lastSelected;
+        TMP_Text note;                      // null unless the list opened with nobody chosen
 
         protected override List<MPButton> Fill(TMP_Text like)
         {
             rows.Clear();
             lastSelected = null;
             var friends = Friends.All();
-            int shown = Mathf.Clamp(friends.Count, 1, MostRows);
-            float listHeight = shown * (RowHeight + RowGap) - RowGap;
-            Frame(like, "Default Friends", listHeight);
+            // Says what to do here, to someone who pressed the invite button before choosing anyone. It stays until the list
+            // is closed, so the rows don't jump away from under the first press.
+            note = null;
+            float top = RowsTop;
+            if (friends.Count > 0 && !friends.Exists(f => Friends.IsDefault(f.Id))) top += NoteHeight + RowGap;
+            Frame(top - RowsTop + friends.Count * (RowHeight + RowGap) - RowGap);
+            if (top > RowsTop) MakeNote(like);
+            float length = Mathf.Max(friends.Count, 1) * (RowHeight + RowGap) - RowGap;
+            float listHeight = Mathf.Min(length, Motion.Full - Around - (top - RowsTop));
 
-            bool scrolls = friends.Count > shown;
+            bool scrolls = length > listHeight;
             float rowWidth = Width - 2f * Edge - (scrolls ? BarWidth + 4f : 0f);
-            var content = List(RowsTop, rowWidth, listHeight, friends.Count * (RowHeight + RowGap) - RowGap, scrolls);
+            var content = List(top, rowWidth, listHeight, length, scrolls);
             foreach (var friend in friends) rows.Add(MakeRow(content, like, friend, rowWidth, rows.Count * (RowHeight + RowGap)));
             if (friends.Count == 0)
             {
@@ -48,6 +54,26 @@ namespace QuickLobby
             var stops = new List<MPButton>();
             foreach (var row in rows) stops.Add(row.Button);
             return stops;
+        }
+
+        void MakeNote(TMP_Text like)
+        {
+            const float size = 26f;
+            var box = LobbyPanel.Box(transform, "Note", ChosenFill);
+            LobbyPanel.Place(box.rectTransform, new Vector2(0f, 1f), Edge, RowsTop, Width - 2f * Edge, NoteHeight);
+            Icons.Picture(box.transform, "Picture", Icons.Invite, 9f, (NoteHeight - size) / 2f, size);
+            note = LobbyPanel.Words(box.transform, like, "", 16f, Color.white, TextAlignmentOptions.Left);
+            note.enableWordWrapping = true;
+            LobbyPanel.Place(note.rectTransform, new Vector2(0f, 1f), 18f + size, 0f, Width - 2f * Edge - 26f - size, NoteHeight);
+            SayNote();
+        }
+
+        void SayNote()
+        {
+            if (!note) return;
+            int chosen = rows.FindAll(r => Friends.IsDefault(r.Friend.Id)).Count;
+            note.text = chosen == 0 ? "No default friends chosen yet. Tick who this button invites."
+                : "This button now invites " + (chosen == 1 ? "1 friend" : chosen + " friends") + ". Only those online get one.";
         }
 
         RectTransform List(float top, float width, float height, float length, bool scrolls)
@@ -91,6 +117,7 @@ namespace QuickLobby
             {
                 Friends.SetDefault(friend.Id, !Friends.IsDefault(friend.Id));
                 Colour(row);
+                SayNote();
                 panel.NameCount();
             }, out row.Fill, out row.Hover);
             var area = row.Fill.transform;

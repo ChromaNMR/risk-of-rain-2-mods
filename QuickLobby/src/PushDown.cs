@@ -1,6 +1,6 @@
-// The space under the Lobby bar. Whatever is open there, the dropdown, Default Friends or Lobby Setup, is drawn as one box that
-// grows out of the bar, and the column below it, from Difficulty down, is pushed down by as much as the box needs. The column
-// keeps its bottom edge, so what no longer fits rolls into it and can be scrolled to.
+// The space under the Lobby title. Whatever is open there, the dropdown, Default Friends or Lobby Setup, is drawn as one box that
+// grows out of the title, and the column below it, from Difficulty down, is pushed down by as much as the box needs. The column
+// keeps its bottom edge. Folding.cs makes what is in it fit, and anything that still doesn't can be scrolled to.
 using System.Reflection;
 using HarmonyLib;
 using RoR2.UI;
@@ -23,24 +23,24 @@ namespace QuickLobby
         readonly Vector2 home;
         readonly CanvasGroup scrollBar;
         RuleBookViewerStrip[] strips = new RuleBookViewerStrip[0];
+        readonly ScrollRect scroll;
+        readonly Glide box = new Glide(0f);
         float stillFor;                     // how long the column has been still
-        float from, startSpeed, speed, clock, seconds, wait;
 
-        public float Height { get; private set; }
-        public float Target { get; private set; }
-        public bool Moving { get; private set; }
+        public float Height { get { return box.Value; } }
+        public float Target { get { return box.Target; } }
 
-        public PushDown(Transform panel, float top)
+        // rules: null if the game has changed.
+        public PushDown(Transform panel, RuleBookViewer rules, float top)
         {
             this.top = top;
-            var side = panel.parent.parent;
-            var rules = side ? side.GetComponentInChildren<RuleBookViewer>() : null;
             if (!rules) { Plugin.Log.LogWarning("The difficulty column was not found, so the lobby menu opens over it."); return; }
+            var side = panel.parent.parent;
             var t = rules.transform;
             while (t.parent != side) t = t.parent;
             column = (RectTransform)t;
             home = column.offsetMax;
-            var scroll = rules.GetComponentInChildren<ScrollRect>();
+            scroll = rules.GetComponentInChildren<ScrollRect>();
             var bar = scroll ? scroll.verticalScrollbar : null;
             if (!bar) return;
             scrollBar = bar.GetComponent<CanvasGroup>();
@@ -48,51 +48,43 @@ namespace QuickLobby
         }
 
         // wait: until what is in the box has begun to leave.
-        public void To(float target, bool closing, float wait)
+        public void To(float target, float seconds, float wait)
         {
-            Target = target;
-            from = Height;
-            startSpeed = wait > 0f ? 0f : speed;    // carries on at the speed it had, so a press halfway doesn't jolt it
-            seconds = closing ? BoxSeconds / Cascade.CloseSpeed : BoxSeconds;
-            this.wait = wait;
-            clock = 0f;
-            Moving = true;
+            box.To(target, seconds, wait);
+            Stir();
+        }
+
+        // The column is on the move, by this or by its sections folding.
+        public void Stir()
+        {
+            bool under = stillFor == 0f && strips.Length > 0;
             stillFor = 0f;
-            if (scrollBar && !scrollBar.gameObject.activeInHierarchy) scrollBar.alpha = 0f;     // the push brings it up
-            if (!column) return;
+            if (scrollBar && !scrollBar.gameObject.activeInHierarchy) scrollBar.alpha = 0f;     // the move brings it up
+            if (!column || under) return;
             strips = column.GetComponentsInChildren<RuleBookViewerStrip>();
             Canvas.willRenderCanvases -= KeepIcons;
             Canvas.willRenderCanvases += KeepIcons;
         }
 
-        public void Step()
+        public void Step(bool folding)
         {
             float step = Cascade.Step;
-            if (scrollBar) scrollBar.alpha = Mathf.MoveTowards(scrollBar.alpha, Moving ? 0f : 1f, step / BarSeconds);
-            if (!Moving) { stillFor += step; return; }
-            if (wait > 0f)
-            {
-                wait -= step;
-                speed = 0f;
-                return;
-            }
-            clock += step;
-            float s = Mathf.Clamp01(clock / seconds), s2 = s * s, s3 = s2 * s;
-            Height = Mathf.Max(0f, (2f * s3 - 3f * s2 + 1f) * from + (s3 - 2f * s2 + s) * seconds * startSpeed + (3f * s2 - 2f * s3) * Target);
-            speed = ((6f * s2 - 6f * s) * (from - Target) + (3f * s2 - 4f * s + 1f) * seconds * startSpeed) / seconds;
-            if (s >= 1f)
-            {
-                Height = Target;
-                speed = 0f;
-                Moving = false;
-            }
+            if (folding) Stir();
+            if (scrollBar) scrollBar.alpha = Mathf.MoveTowards(scrollBar.alpha, box.Moving || folding ? 0f : 1f, step / BarSeconds);
+            if (!box.Moving) { stillFor += step; return; }
+            box.Step(step);
             Push();
         }
 
         // Only once the box has reached it.
-        void Push()
+        void Push() { if (column) column.offsetMax = new Vector2(home.x, Top(Height)); }
+
+        float Top(float height) { return Mathf.Min(home.y, -(top + height + Mathf.Min(height, ColumnGap))); }
+
+        // How much of the column can be seen with the box at that height.
+        public float Room(float height)
         {
-            if (column) column.offsetMax = new Vector2(home.x, Mathf.Min(home.y, -(top + Height + ColumnGap)));
+            return scroll && scroll.viewport ? scroll.viewport.rect.height + Top(height) - column.offsetMax.y : 0f;
         }
 
         // Just before drawing. Each new size makes the game lay the column out again, which moves the difficulty icons off the

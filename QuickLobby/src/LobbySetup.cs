@@ -15,7 +15,7 @@ namespace QuickLobby
 {
     class LobbySetup : Overlay
     {
-        const float HintHeight = 48f, FieldWidth = 150f;
+        const float HintHeight = 50f, FieldWidth = 150f;
         const int LongestPassword = 32;
         const string Hint = "Changes apply at once. All but the password are kept for next time.";
 
@@ -45,7 +45,7 @@ namespace QuickLobby
         protected override List<MPButton> Fill(TMP_Text like)
         {
             rows.Clear();
-            Frame(like, "Lobby Setup", 6 * (RowHeight + RowGap) + HintHeight);
+            Frame(6 * (RowHeight + RowGap) + HintHeight);
 
             // Once the run is starting, a new mode would reach only part of it.
             Func<bool> waiting = () => PreGameController.instance && PreGameController.instance.NetworkpregameStateInternal == 0;
@@ -139,7 +139,7 @@ namespace QuickLobby
 
         // Visibility
 
-        static string VisibilityName()
+        public static string VisibilityName()
         {
             var type = PlatformSystems.lobbyManager.currentLobbyType;
             return type == LobbyType.Public ? Language.GetString("STEAM_LOBBY_PUBLIC")

@@ -20,8 +20,8 @@ namespace QuickLobby
         protected static readonly Color Bright = new Color(0.42f, 0.9f, 0.82f, 1f);
         protected static readonly Color Dim = new Color(0.55f, 0.58f, 0.64f, 1f);
 
-        protected const float Edge = 8f, TitleHeight = 36f, RowHeight = 34f, RowGap = 2f, DoneHeight = 32f;
-        protected const float RowsTop = Edge + TitleHeight;
+        protected const float Edge = 8f, RowHeight = 33f, RowGap = 2f, DoneHeight = 32f;
+        protected const float RowsTop = Edge, Around = RowsTop + Edge + DoneHeight + Edge;     // all but the contents
 
         protected float Width { get { return panel.Width; } }
 
@@ -139,11 +139,11 @@ namespace QuickLobby
             canvas.additionalShaderChannels = under ? under.additionalShaderChannels : AdditionalCanvasShaderChannels.TexCoord1;
         }
 
-        // The box itself, tall enough for these contents, its title and Done.
-        protected void Frame(TMP_Text like, string title, float contentHeight)
+        // The box itself, the first of the two sizes that these contents and Done fit in.
+        protected void Frame(float contentHeight)
         {
-            Motion.Full = RowsTop + contentHeight + Edge + DoneHeight + Edge;
-            LobbyPanel.Place((RectTransform)transform, new Vector2(0f, 1f), 0f, 38f, Width, Motion.Full);
+            Motion.Full = contentHeight + Around <= LobbyPanel.Small ? LobbyPanel.Small : LobbyPanel.Large;
+            LobbyPanel.Place((RectTransform)transform, new Vector2(0f, 1f), 0f, LobbyPanel.BoxTop, Width, Motion.Full);
             // The outline of the panel it covers.
             var outline = list.contentArea.transform.Find("BorderImage");
             if (outline)
@@ -152,8 +152,6 @@ namespace QuickLobby
                 copy.raycastTarget = false;
                 copy.rectTransform.offsetMin = copy.rectTransform.offsetMax = Vector2.zero;     // the panel's may be on the move
             }
-            var words = LobbyPanel.Words(transform, like, title, 24f, Color.white, TextAlignmentOptions.Center);
-            LobbyPanel.Place(words.rectTransform, new Vector2(0f, 1f), Edge, Edge - 2f, Width - 2f * Edge, TitleHeight);
         }
 
         protected MPButton RowButton(Transform parent, string name, float x, float y, float width, Action onClick, out Image fill, out Image hover)

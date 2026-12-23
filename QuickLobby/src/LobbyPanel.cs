@@ -1,10 +1,11 @@
-// What QuickLobby adds to the lobby's own panel at the top right: Invite Default in the left of its bar, where it works with the
-// panel closed, and inside it Default Friends, which opens the list to pick them in, and for the host Lobby Setup.
-// All are copies of one of the panel's own buttons, so they keep the game's look and sounds and a controller can reach them.
+// What QuickLobby does to the lobby's own panel at the top right. Its bar becomes a title with Invite Default in it (LobbyTitle.cs),
+// and inside it are Default Friends, which opens the list to pick them in, and for the host Lobby Setup.
+// The buttons are copies of one of the panel's own, so they keep the game's look and sounds and a controller can reach them.
 using System;
 using System.Collections.Generic;
 using RoR2;
 using RoR2.UI;
+using RoR2.UI.SkinControllers;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,27 +14,29 @@ namespace QuickLobby
 {
     class LobbyPanel : MonoBehaviour
     {
-        // Tune the colours and the split here.
-        static readonly Color TickColour = new Color(0.42f, 0.9f, 0.82f, 1f);
-        const float InviteWidth = 144f;     // of the bar's 311; much less and its words shrink
+        // The only two heights of the box under the title, so what is below stays put between menus of the same size. The lobby
+        // menu and Lobby Setup are small. Default Friends is large, or small when the whole list fits.
+        // At Small, a player with 8 artifacts and no Karma, or 4 and Karma, still has nothing folded.
+        public const float Small = 316f, Large = 440f;
 
-        const string InviteLabel = "Invite Default";
-        const float Gap = 2f, BarHeight = 36f, TickSpace = 28f;
-        const float AddedHeight = 34f;      // one button and the space under it, which the panel grows by for each
+        public const float BoxTop = LobbyTitle.Height + 2f;
         const float ResultSeconds = 5f;     // and until it can be pressed again, so a double press doesn't send everyone two invites
 
         static bool failed;
 
         LobbyUserList list;
-        MPButton header, invite, choose, setUp;
+        MPButton header, choose, setUp;
+        LobbyTitle title;
         FriendPicker picker;
         LobbySetup setup;
-        GameObject tick;
         Cascade dropdown;
         PushDown space;
+        Folding folding;                    // null if the game's column has changed
+        readonly List<GameObject> hidden = new List<GameObject>();
         UIJuice gameMotion;                 // what slid the dropdown in before
         float closedHeight, gameWidth, resultUntil;
-        bool contentShown;
+        string result;                      // what the last press of Invite Default did, for a few seconds
+        bool resultTicked, contentShown;
 
         // The width of the column below, from Difficulty down, which the game's own panel is 73 wider than. Its own again if the
         // column is ever too narrow for the words.
@@ -78,14 +81,17 @@ namespace QuickLobby
             closedHeight = ((RectTransform)transform).sizeDelta.y;
             gameWidth = ((RectTransform)transform).sizeDelta.x;
 
-            // The panel stacks its parts and gives each the full width, so the bar's two halves are placed by hand, and the
-            // space they stood in is kept for what is below.
-            header.GetComponent<LayoutElement>().ignoreLayout = true;
-            GetComponent<VerticalLayoutGroup>().padding.top = (int)(BarHeight + Gap);
-            invite = CopyButton(template, transform, InviteLabel, Invite);
-            invite.GetComponent<LayoutElement>().ignoreLayout = true;
-            Place((RectTransform)invite.transform, new Vector2(0f, 1f), 0f, 0f, InviteWidth, BarHeight);
-            tick = Tick(invite.transform);
+            var side = transform.parent.parent;
+            var rules = side ? side.GetComponentInChildren<RuleBookViewer>() : null;
+            var like = SectionTitle(rules);
+            var gameArrow = header.transform.Find("Icon Area/Button Image, Open");
+            if (!like || !gameArrow) throw new MissingMemberException("The titles in the lobby have changed.");
+            Arrow.Sprite = gameArrow.GetComponent<Image>().sprite;
+
+            // The panel stacks its parts, so the title is placed by hand, and the space it stood in is kept for what is below.
+            GetComponent<VerticalLayoutGroup>().padding.top = (int)BoxTop;
+            title = new LobbyTitle(this, header, template, like, Invite);
+            HideVisibility();
 
             choose = CopyButton(template, template.transform.parent, "", () => Open(picker, choose));
             choose.transform.SetAsFirstSibling();
@@ -97,7 +103,8 @@ namespace QuickLobby
             setup = Overlay.Create<LobbySetup>(this, list, template);
             NameCount();
             dropdown = Cascade.Add(list.contentArea);
-            space = new PushDown(transform, BarHeight + Gap);
+            space = new PushDown(transform, rules, BoxTop);
+            if (rules) folding = new Folding(rules, template);
             gameMotion = list.contentArea.GetComponent<UIJuice>();
             if (gameMotion) gameMotion.enabled = false;
             OnClick(header, AfterHeader);
@@ -117,6 +124,28 @@ namespace QuickLobby
             return null;
         }
 
+        // From what each section is made of, because the sections themselves aren't there yet.
+        static Image SectionTitle(RuleBookViewer rules)
+        {
+            var made = rules && rules.categoryPrefab ? rules.categoryPrefab.transform.Find("Header") : null;
+            return made ? made.GetComponent<Image>() : null;
+        }
+
+        // The line over the players, which only says Private or Public. The title says it now, and the players get the room.
+        void HideVisibility()
+        {
+            // Not the first list there, which belongs to a menu that this line can open elsewhere.
+            var players = Array.Find(list.contentArea.GetComponentsInChildren<ScrollRect>(true), s => s.transform.parent.GetComponent<VerticalLayoutGroup>());
+            if (!players) return;
+            foreach (Transform part in players.transform.parent)
+            {
+                if (part == players.transform) return;
+                if (!part.gameObject.activeSelf) continue;
+                part.gameObject.SetActive(false);
+                hidden.Add(part.gameObject);
+            }
+        }
+
         // Any of the ones in the row at the bottom, shown or not. The panel's own fields for them are empty in the lobby.
         static MPButton WordedButton(GameObject content)
         {
@@ -133,15 +162,12 @@ namespace QuickLobby
         {
             if (!setup) return;
             bool inLobby = PlatformSystems.lobbyManager.isInLobby, can = Friends.CanInvite, hosting = inLobby && LobbySetup.CanUse;
-            Show(invite.gameObject, inLobby);
-            float left = inLobby ? InviteWidth + Gap : 0f;
-            Place((RectTransform)header.transform, new Vector2(0f, 1f), left, 0f, Width - left, BarHeight);
+            Show(title.Invite.gameObject, inLobby);
             Show(choose.gameObject, inLobby);
             Show(setUp.gameObject, hosting);
-            invite.interactable = choose.interactable = can;
+            choose.interactable = can;
             var rt = (RectTransform)transform;
-            float height = closedHeight + (inLobby ? AddedHeight : 0f) + (hosting ? AddedHeight : 0f);
-            var size = new Vector2(Width, height);
+            var size = new Vector2(Width, BoxTop + Small);
             if (rt.sizeDelta != size) rt.sizeDelta = size;
 
             // The header opens and closes the panel under the list, so pressing it puts whatever is over it away.
@@ -149,22 +175,39 @@ namespace QuickLobby
             if (shown != contentShown) { picker.Close(); setup.Close(); }
             if (!can) picker.Close(false);
             if (!hosting) setup.Close(false);
-            Stretch(height - BarHeight - Gap);
+            Stretch();
             contentShown = shown;
             if (resultUntil > 0f && Time.unscaledTime > resultUntil) ShowResult(null, false);
+            title.Step(result ?? (picker.IsOpen ? "Default Friends" : setup.IsOpen ? "Lobby Setup" : null),
+                picker.IsOpen ? (Friends.Count == 0 ? "None Chosen" : Friends.Count + " Chosen") : inLobby ? About() : "",
+                space.Target > 0f, can, resultTicked);
+        }
+
+        // "Private, 1 of 4"
+        static string About()
+        {
+            var lobby = PlatformSystems.lobbyManager;
+            var data = lobby.newestLobbyData;
+            int most = data != null && data.totalMaxPlayers > 0 ? data.totalMaxPlayers : RoR2Application.maxPlayers;
+            string who = LobbySetup.VisibilityName();
+            return (who == "" ? "" : who + ", ") + lobby.calculatedTotalPlayerCount + " of " + most;
         }
 
         // One box for all three: it goes to the height of what is open, and whatever is on screen is drawn at the height it has.
-        void Stretch(float dropdownHeight)
+        void Stretch()
         {
-            dropdown.Full = dropdownHeight;
-            float target = picker.IsOpen ? picker.Motion.Full : setup.IsOpen ? setup.Motion.Full : contentShown ? dropdownHeight : 0f;
+            dropdown.Full = Small;
+            float target = picker.IsOpen ? picker.Motion.Full : setup.IsOpen ? setup.Motion.Full : contentShown ? Small : 0f;
             if (target != space.Target)
             {
                 bool closing = target < space.Height && (dropdown.Closing || picker.Motion.Closing || setup.Motion.Closing);
-                space.To(target, closing, Mathf.Max(dropdown.LeavingFirst, picker.Motion.LeavingFirst, setup.Motion.LeavingFirst));
+                float seconds = closing ? PushDown.BoxSeconds / Cascade.CloseSpeed : PushDown.BoxSeconds;
+                float wait = Mathf.Max(dropdown.LeavingFirst, picker.Motion.LeavingFirst, setup.Motion.LeavingFirst);
+                space.To(target, seconds, wait);
+                if (folding != null) folding.Decide(target > 0f, space.Room(target), seconds, wait);
             }
-            space.Step();
+            if (folding != null) folding.Step();
+            space.Step(folding != null && folding.Moving);
             dropdown.Aside(picker.Motion.Covers || setup.Motion.Covers);
             if (list.contentArea.activeSelf) dropdown.Stretch(space.Height);
             foreach (var box in new[] { picker.Motion, setup.Motion })
@@ -186,6 +229,13 @@ namespace QuickLobby
         void AfterHeader()
         {
             bool open = list.contentArea.activeSelf || dropdown.Closing;
+            // Default Friends, opened by the invite button with the dropdown closed. The press closes it, and opens nothing.
+            if (open && picker.IsOpen && !dropdown.Closing)
+            {
+                list.contentArea.SetActive(false);
+                picker.Close();
+                return;
+            }
             list.contentArea.SetActive(true);
             if (open) dropdown.Open(space.Height);
             else dropdown.Close();
@@ -196,11 +246,11 @@ namespace QuickLobby
             if (resultUntil > 0f) return;
             var friends = Friends.Count == 0 ? null : Friends.InviteDefaults();
             // None chosen, or none who are still on the friends list.
-            if (friends == null || friends.Count == 0) { Open(picker, invite); return; }
+            if (friends == null || friends.Count == 0) { Open(picker, title.Invite); return; }
             int here = friends.FindAll(f => f.State == FriendState.InLobby).Count, offline = friends.FindAll(f => f.State == FriendState.Offline).Count;
             if (friends.Exists(f => f.Invited)) ShowResult("Invited", true);
             else if (here == friends.Count) ShowResult("All Here", true);
-            else if (here + offline < friends.Count) ShowResult("Failed", false);
+            else if (here + offline < friends.Count) ShowResult("Invite Failed", false);
             else ShowResult(here > 0 ? "Rest Offline" : "All Offline", false);
         }
 
@@ -214,57 +264,29 @@ namespace QuickLobby
             choose.GetComponentInChildren<TMP_Text>(true).text = "Default Friends" + (Friends.Count > 0 ? " (" + Friends.Count + ")" : "");
         }
 
-        // On the button itself for a few seconds. Null puts its own words back.
+        // In the title for a few seconds. Null puts its own words back.
         void ShowResult(string words, bool ticked)
         {
+            result = words;
+            resultTicked = ticked;
             resultUntil = words == null ? 0f : Time.unscaledTime + ResultSeconds;
-            var label = invite.GetComponentInChildren<TMP_Text>(true);
-            label.text = words ?? InviteLabel;
-            label.margin = Vector4.zero;
-            float width = label.GetPreferredValues(label.text).x;       // before the margin, which it would count
-            label.margin = new Vector4(ticked ? TickSpace : 0f, 0f, 0f, 0f);
-            tick.SetActive(ticked);
-            if (!ticked) return;
-            float middle = (InviteWidth + TickSpace) / 2f;
-            Place((RectTransform)tick.transform, new Vector2(1f, 0.5f), middle - width / 2f - 8f, BarHeight / 2f, 20f, 20f);
         }
 
-        // Drawn from two strokes, since the game's font has no tick.
-        static GameObject Tick(Transform parent)
-        {
-            var holder = Box(parent, "Tick", Color.clear);
-            Stroke(holder.transform, 1f, 10f, 8f, 17f);
-            Stroke(holder.transform, 7f, 17f, 19f, 3f);
-            holder.gameObject.SetActive(false);
-            return holder.gameObject;
-        }
-
-        static void Stroke(Transform parent, float x1, float y1, float x2, float y2)
-        {
-            const float thick = 4f;
-            var line = Box(parent, "Stroke", TickColour);
-            var along = new Vector2(x2 - x1, y1 - y2);
-            Place(line.rectTransform, new Vector2(0.5f, 0.5f), (x1 + x2) / 2f, (y1 + y2) / 2f, along.magnitude + thick / 2f, thick);
-            line.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg);
-            var shadow = line.gameObject.AddComponent<Shadow>();        // as the words beside it have
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
-        }
+        void OnDestroy() { if (folding != null) folding.LetGo(); }
 
         void Remove()
         {
             if (closedHeight > 0f) ((RectTransform)transform).sizeDelta = new Vector2(gameWidth, closedHeight);
-            if (header)
-            {
-                header.GetComponent<LayoutElement>().ignoreLayout = false;
-                GetComponent<VerticalLayoutGroup>().padding.top = 0;
-            }
-            if (invite) Destroy(invite.gameObject);
+            GetComponent<VerticalLayoutGroup>().padding.top = 0;
+            if (title != null) title.Remove();
+            foreach (var part in hidden) if (part) part.SetActive(true);
             if (choose) Destroy(choose.gameObject);
             if (setUp) Destroy(setUp.gameObject);
             if (picker) Destroy(picker.gameObject);
             if (setup) Destroy(setup.gameObject);
             if (dropdown) dropdown.Remove();
             if (space != null) space.Remove();
+            if (folding != null) folding.Remove();
             if (gameMotion) gameMotion.enabled = true;
             Destroy(this);
         }
@@ -284,6 +306,18 @@ namespace QuickLobby
             go.GetComponentInChildren<TMP_Text>(true).text = label;
             go.SetActive(true);
             return button;
+        }
+
+        // In colours of its own. The game's would come back with every change of its look.
+        public static void Recolour(MPButton button, Color normal, Color hover)
+        {
+            foreach (var skin in button.GetComponents<ButtonSkinController>()) DestroyImmediate(skin);
+            var colours = button.colors;
+            colours.normalColor = colours.selectedColor = normal;
+            colours.highlightedColor = colours.pressedColor = hover;
+            colours.disabledColor = new Color(normal.r, normal.g, normal.b, 0.5f);
+            colours.colorMultiplier = 1f;
+            button.colors = colours;
         }
 
         public static void OnClick(MPButton button, Action onClick)
