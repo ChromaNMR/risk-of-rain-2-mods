@@ -80,6 +80,7 @@ namespace QuickLobby
                     Remembered.FillHostScreen();
                     // The game's own fade, the one Singleplayer uses: it hosts once the screen is fully black. Hosting sooner
                     // freezes the game on loading the lobby before the fade is drawn, so the menu cuts to black.
+                    Pointer.KeepFree();
                     Host("transition_command \"host 1\";");
                 }
                 catch (Exception e)
@@ -107,6 +108,7 @@ namespace QuickLobby
         {
             waiting = false;
             hostScreenUntil = Time.realtimeSinceStartup + 2f * GiveUpAfter;
+            Pointer.KeepFree();
             Host("transition_command \"disconnect\";");
         }
 
@@ -175,6 +177,7 @@ namespace QuickLobby
             // Opening the host screen fills in the server name and swaps a game mode you don't own for one you do. It is also
             // the right place to be left if hosting fails.
             menu.SetSubview(MultiplayerMenuController.Subview.HostGame);
+            Pointer.KeepFree();
             Host("host 1");     // what the Start Game button sends
             Plugin.Log.LogInfo("Opened a lobby " + (Time.unscaledTime - openedAt).ToString("0.0") + " seconds after the multiplayer menu.");
         }
