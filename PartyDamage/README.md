@@ -7,7 +7,7 @@ Shows every player's damage live, what most of yours came from, and a graph. It 
 ## What You See
 
 - **Total Damage:** each player's survivor icon, total, share of the team's damage and a bar. It counts their minions: drones, turrets and other allies.
-- **Your Top Sources:** the three things that dealt most of your own damage, with their share of it. A source is a skill, an item, an equipment, a minion or a damage over time like Bleed.
+- **Your Top Sources:** the three things that dealt most of your own damage, with their share of it. It lists fewer when the panel would reach your skill icons. A source is a skill, an item, an equipment, a minion or a damage over time like Bleed.
 - **A live graph** of the damage each player and their minions dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Each line ends in the player's survivor icon, and its colour matches their bar. Run time is along the bottom, and dashed lines mark the start of a stage. When the run timer is stopped, the graph still moves while anyone is fighting.
 
 **Best with [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/):** all of this goes inside its stats panel, under your own stats and DPS. Without it, the panel goes in the same place, on the right under the objective.

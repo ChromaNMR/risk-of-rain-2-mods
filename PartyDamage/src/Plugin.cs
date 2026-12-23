@@ -71,7 +71,7 @@ namespace PartyDamage
             // Someone who has already moved the panel to a place of their own keeps it there.
             bool moved = HudX.Value != (float)HudX.DefaultValue || HudY.Value != (float)HudY.DefaultValue || HudSize.Value != (float)HudSize.DefaultValue;
             UnderObjective = Config.Bind("Panel", "Panel Under Objective", !moved,
-                "Put the panel on the right of the screen, under the objective, where it follows the size of the game's HUD and hides with it. Off lets you place it yourself with Panel X, Panel Y and Text Size. Only without LookingGlass, whose panel it joins.");
+                "Put the panel on the right of the screen, under the objective, where it follows the size of the game's HUD and hides with it. The game's prompts, such as chest prices, move left to make room. Off lets you place it yourself with Panel X, Panel Y and Text Size. Only without LookingGlass, whose panel it joins.");
             ReportKey = Config.Bind("Report", "Report Key", new KeyboardShortcut(KeyCode.None),
                 "Not set by default. Prints every player's damage and best hit, with its cause, to your chat and to the text file. Host only.");
             WindowSeconds = Config.Bind("Report", "Chain Window Seconds", 1f, new ConfigDescription(
@@ -785,9 +785,18 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
         static float hudSeen = float.PositiveInfinity;
         const float GiveUpAfter = 5f;       // seconds with a HUD that has no objective in it
 
+        // The game's prompts, such as a chest's price, end up under the panel, so they move left while it is there.
+        // LookingGlass moves them to the same place for its own.
+        const string PromptPath = "MainContainer/MainUIArea/SpringCanvas/RightCluster/ContextNotification";
+        const float PromptX = -240f;
+        static Transform prompt;
+        static Vector3 promptWas;
+
         public static void Hide()
         {
             if (root != null) UnityEngine.Object.Destroy(root);
+            if (prompt) prompt.localPosition = promptWas;
+            prompt = null;
             root = null;
             text = null;
             textRoom = null;
@@ -869,6 +878,12 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
             text.fontSize = stripText ? stripText.fontSize : 12f;
             textRoom = text.GetComponent<LayoutElement>();
             if (!textRoom) textRoom = text.gameObject.AddComponent<LayoutElement>();
+
+            var hud = objective.GetComponentInParent<HUD>();
+            prompt = hud ? hud.transform.Find(PromptPath) : null;
+            if (!prompt) return;
+            promptWas = prompt.localPosition;
+            prompt.localPosition = new Vector3(PromptX, promptWas.y, promptWas.z);
         }
 
         static void Build()

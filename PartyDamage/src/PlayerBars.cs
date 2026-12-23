@@ -299,6 +299,9 @@ namespace PartyDamage
         {
             bool full = Plugin.Style.Value == PanelStyle.BarsAndYourSources;
             var top = full ? YourSources() : new List<SourceShare>();
+            // Only the ones there is room for: a full party and a few objectives leave little under LookingGlass's stats.
+            int fit = Mathf.Max(0, Mathf.FloorToInt(Room(y + SourceGap + HeadHeight, k) / SourceHeight));
+            if (top.Count > fit) top.RemoveRange(fit, top.Count - fit);
             sourceHeading.gameObject.SetActive(top.Count > 0);
             if (top.Count > 0)
             {
@@ -359,7 +362,7 @@ namespace PartyDamage
             return Mathf.Floor((start - floor) / pixels - 2f);
         }
 
-        // The top of an icon that is below `start` and in the panel's way, or 0.
+        // The top of an icon that is in the panel's way anywhere below `start`, or 0. It can be above `start`: then there is no room.
         static float Under(Component icon, float start)
         {
             if (!icon || !icon.gameObject.activeInHierarchy) return 0f;
@@ -367,8 +370,8 @@ namespace PartyDamage
             var rt = icon.transform as RectTransform;
             if (!canvas || !rt) return 0f;
             Parts.OnScreen(rt, canvas, iconAt);
-            float top = Mathf.Max(iconAt[1].y, iconAt[2].y);
-            return top < start && iconAt[2].x > panelAt[1].x && iconAt[1].x < panelAt[2].x ? top : 0f;
+            float top = Mathf.Max(iconAt[1].y, iconAt[2].y), bottom = Mathf.Min(iconAt[0].y, iconAt[3].y);
+            return bottom < start && iconAt[2].x > panelAt[1].x && iconAt[1].x < panelAt[2].x ? top : 0f;
         }
 
         static readonly Vector2[] panelAt = new Vector2[4], iconAt = new Vector2[4];
