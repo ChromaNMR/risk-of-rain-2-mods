@@ -26,6 +26,7 @@ namespace RainCheck
         readonly ScrollRect scroll;
         readonly Glide box = new Glide(0f);
         float stillFor;                     // how long the column has been still
+        bool moved;
 
         public float Height { get { return box.Value; } }
         public float Target { get { return box.Target; } }
@@ -66,14 +67,20 @@ namespace RainCheck
             Canvas.willRenderCanvases += KeepIcons;
         }
 
+        // The box's own next height, which the sections go by. Step then moves the column to it.
+        public void Advance()
+        {
+            moved = box.Moving;
+            if (moved) box.Step(LobbyCascade.Step);
+        }
+
         public void Step(bool folding)
         {
             float step = LobbyCascade.Step;
             if (folding) Stir();
-            if (scrollBar) scrollBar.alpha = Mathf.MoveTowards(scrollBar.alpha, box.Moving || folding ? 0f : 1f, step / BarSeconds);
-            if (!box.Moving) { stillFor += step; return; }
-            box.Step(step);
-            Push();
+            if (scrollBar) scrollBar.alpha = Mathf.MoveTowards(scrollBar.alpha, moved || folding ? 0f : 1f, step / BarSeconds);
+            if (moved) Push();
+            else stillFor += step;
         }
 
         // Only once the box has reached it.

@@ -1,7 +1,8 @@
 // The sections below the Lobby title, Difficulty, Expansions, Artifacts and Karma, each folding down to its title. An arrow in
 // the title does it by hand, which is kept for the next lobby. Opening the box under Lobby folds them by itself, from the bottom
 // up and only as many as it takes for the rest to fit, and closing it opens those again. The box under a title is what shrinks,
-// so its bottom edge travels up under the title and covers what is in it on the way.
+// so its bottom edge travels up under the title and covers what is in it on the way. The last section goes the other way when the
+// Lobby box folds it: its box stays on the floor of the menu and its title is pushed down over it, like the rest of the column.
 using System.Collections.Generic;
 using RoR2;
 using RoR2.UI;
@@ -37,9 +38,9 @@ namespace RainCheck
             readonly TextAnchor alignment;
             readonly RectTransform text;        // the line that says there are none, which has its box a little further in
             readonly float inset;
-            readonly Vector2 textMin, textFrom, textTo;
+            readonly Vector2 textMin, textMax, textFrom, textTo;
             readonly List<CanvasGroup> over = new List<CanvasGroup>();
-            bool pinned;
+            int pinned;                         // 0 as the game has it, 1 from the top, 2 from the bottom
 
             public Part(Transform t)
             {
@@ -61,6 +62,7 @@ namespace RainCheck
                     {
                         text = words.rectTransform;
                         textMin = text.anchorMin;
+                        textMax = text.anchorMax;
                         textFrom = text.offsetMin;
                         textTo = text.offsetMax;
                     }
@@ -118,7 +120,7 @@ namespace RainCheck
                 return rt;
             }
 
-            void ShowEdge(bool on, float height)
+            void ShowEdge(bool on, float height, float whole)
             {
                 if (!edge) return;
                 // Only one thing under a title shows at a time, and the bottom of the section is the bottom of that one.
@@ -131,7 +133,7 @@ namespace RainCheck
                 outline.enabled = !on;
                 if (!shown) return;
                 edge.color = outline.color;
-                edge.rectTransform.sizeDelta = new Vector2(0f, Mathf.Max(height, least));
+                edge.rectTransform.sizeDelta = new Vector2(0f, Mathf.Max(whole, least));
                 if (window.anchorMax.y == 0f) window.sizeDelta = new Vector2(0f, height);
             }
 
@@ -141,18 +143,19 @@ namespace RainCheck
                 return found ? found : go.AddComponent<CanvasGroup>();
             }
 
-            // open: 1 open, 0 folded. Returns the height it takes.
-            public float Shrink(float open, bool moving)
+            // open: 1 open, 0 folded. pressed: from the top down, by its title, instead of from the bottom up. Returns the height it
+            // takes.
+            public float Shrink(float open, bool moving, bool pressed)
             {
                 bool held = moving || open < 1f;
                 float full = Full, height = full * open;
-                Pin(held, full);
+                Pin(!held ? 0 : pressed ? 2 : 1, full);
                 hold.minHeight = hold.preferredHeight = height;
                 hold.enabled = held;
                 // Only while it moves: what the game opens or outlines past the edge of the box would be cut too.
                 if (moving && !cut.enabled) FindOver();
                 cut.enabled = moving;
-                ShowEdge(moving, height - inset);
+                ShowEdge(moving, height - inset, pressed ? full - inset : height - inset);
                 group.alpha = height > inset ? 1f : 0f;
                 group.blocksRaycasts = group.interactable = !held;      // a controller would walk into them
                 foreach (var g in over) if (g) g.alpha = held ? Mathf.Clamp01(1f - (full - height) / OverHeight) : 1f;
@@ -167,21 +170,24 @@ namespace RainCheck
             }
 
             // Left to the game, what is in the box moves as it shrinks: it centres the rows that fit, so they bob up and down, and
-            // squeezes the text. Held from the top, it stays put.
-            void Pin(bool on, float full)
+            // squeezes the text. Held from the edge that stays where it is, it stays put.
+            void Pin(int to, float full)
             {
-                if (pinned == on) return;
-                pinned = on;
-                if (grid) grid.childAlignment = on ? (TextAnchor)((int)alignment % 3) : alignment;
+                if (pinned == to) return;
+                pinned = to;
+                int column = (int)alignment % 3;
+                if (grid) grid.childAlignment = to == 0 ? alignment : (TextAnchor)(to == 1 ? column : 6 + column);
                 if (!text) return;
-                text.anchorMin = on ? new Vector2(textMin.x, text.anchorMax.y) : textMin;
-                text.offsetMin = on ? new Vector2(textFrom.x, textTo.y - (full - inset + textTo.y - textFrom.y)) : textFrom;
-                text.offsetMax = textTo;
+                float height = full - inset + textTo.y - textFrom.y;
+                text.anchorMin = to == 1 ? new Vector2(textMin.x, textMax.y) : textMin;
+                text.anchorMax = to == 2 ? new Vector2(textMax.x, textMin.y) : textMax;
+                text.offsetMin = to == 1 ? new Vector2(textFrom.x, textTo.y - height) : textFrom;
+                text.offsetMax = to == 2 ? new Vector2(textTo.x, textFrom.y + height) : textTo;
             }
 
             public void Remove()
             {
-                Shrink(1f, false);
+                Shrink(1f, false, false);
                 Object.Destroy(hold);
                 Object.Destroy(cut);
                 if (window) Object.Destroy(window.gameObject);
@@ -216,7 +222,9 @@ namespace RainCheck
             public LayoutElement Hold;          // the height while folded or moving. Off while open, so the game's own holds
             public Arrow Arrow;
             public Glide Open;                  // 1 open, 0 folded
+            public float At = 1f;               // how open it is drawn, which only differs from Open while it is pressed
             public bool ByHand, ByItself, KeptOpen, Counted;
+            public bool Pressed;                // its title comes down over it. Until it is open again
 
             public bool Folded { get { return ByHand || ByItself; } }
             public bool Shown { get { return Rules && Rules.gameObject.activeSelf; } }
@@ -248,10 +256,16 @@ namespace RainCheck
         readonly HashSet<Transform> known = new HashSet<Transform>();
         readonly float start = Time.unscaledTime;
         Section follow;                 // one being opened by hand, which is scrolled into view
-        float room;
+        float room, rest;
+        float floor;                    // what is left under the last section with the box open
+        float landed;                   // and what was when it opened, so going on to a taller menu doesn't bring it back up
         bool boxOpen;
 
         public bool Moving { get; private set; }
+
+        // How much taller the box under Lobby has to be for the last title to come down as far as its section reached, now that
+        // whole sections have folded and left more room than was needed.
+        public float Extra { get; private set; }
 
         public Folding(RuleBookViewer rules, MPButton template)
         {
@@ -262,11 +276,13 @@ namespace RainCheck
         }
 
         // When the box under Lobby goes to another height, which leaves this much room. Not again while it stays there, so a new
-        // game mode that brings other artifacts doesn't fold anything on its own.
-        public void Decide(bool boxOpen, float room, float seconds, float wait)
+        // game mode that brings other artifacts doesn't fold anything on its own. rest: the room with the box closed.
+        public void Decide(bool boxOpen, float room, float rest, float seconds, float wait)
         {
+            bool opening = boxOpen && !this.boxOpen;
             this.boxOpen = boxOpen;
             this.room = room;
+            this.rest = rest;
             foreach (var s in sections)
             {
                 s.ByItself = false;
@@ -276,7 +292,30 @@ namespace RainCheck
             if (boxOpen)
                 for (int i = sections.Count - 1; i > 0 && Needed() > room; i--)
                     if (sections[i].Shown && !sections[i].ByHand && !sections[i].KeptOpen) sections[i].ByItself = true;
+            Land(opening);
             foreach (var s in sections) Go(s, seconds, wait);
+        }
+
+        // Where the last title comes down, and whether it does.
+        void Land(bool opening)
+        {
+            var last = sections.FindLast(s => s.Shown);
+            if (last == null) return;
+            float under = rest;         // the last section with the box closed. Below 0 when they don't all fit, and it scrolls
+            foreach (var s in sections) if (s.Shown) under -= s.ByHand ? LobbyTitle.Height : s.Full;
+            if (!boxOpen)
+            {
+                Extra = 0f;
+                if (under < floor - 0.5f) last.Pressed = false;
+                return;
+            }
+            float left = Mathf.Max(0f, room - Needed());
+            float most = Mathf.Max(0f, opening ? under : Mathf.Min(under, landed));
+            Extra = sections.Exists(s => s.ByItself) ? Mathf.Max(0f, left - most) : 0f;
+            floor = left - Extra;
+            if (opening) landed = floor;
+            foreach (var s in sections) if (s != last) s.Pressed = false;
+            last.Pressed = last.ByItself && under >= 0f && (last.Pressed || last.Open.Value == 1f && !last.Open.Moving);
         }
 
         float Needed()
@@ -295,6 +334,11 @@ namespace RainCheck
         void Press(Section s)
         {
             bool open = s.Folded;
+            if (s.Pressed)
+            {
+                s.Pressed = false;
+                s.Open = new Glide(s.At);
+            }
             s.ByItself = false;
             s.ByHand = !open;
             s.KeptOpen = open && boxOpen;
@@ -303,7 +347,8 @@ namespace RainCheck
             Go(s, open ? PushDown.BoxSeconds : PushDown.BoxSeconds / LobbyCascade.CloseSpeed, 0f);
         }
 
-        public void Step()
+        // roomNow: what the column has with the box as it is at this moment.
+        public void Step(float roomNow)
         {
             int before = sections.Count;
             foreach (Transform child in rules.categoryContainer)
@@ -315,15 +360,20 @@ namespace RainCheck
                 known.Add(child);
                 Add(made);
             }
-            if (boxOpen && (sections.Count != before || Time.unscaledTime - start < FillingSeconds)) Decide(true, room, PushDown.BoxSeconds, 0f);
+            if (boxOpen && (sections.Count != before || Time.unscaledTime - start < FillingSeconds)) Decide(true, room, rest, PushDown.BoxSeconds, 0f);
 
             Moving = false;
+            float above = 0f;
             foreach (var s in sections)
             {
                 if (!s.Rules) continue;
                 s.Open.Step(LobbyCascade.Step);
                 Moving |= s.Open.Moving;
+                s.At = s.Open.Value;
+                if (s.Pressed && s.Open.Moving) s.At = Mathf.Clamp01((roomNow - floor - above - LobbyTitle.Height) / Mathf.Max(1f, s.Full - LobbyTitle.Height));
+                if (s.Pressed && !s.Folded && !s.Open.Moving) s.Pressed = false;
                 Apply(s);
+                if (s.Shown) above += s.Hold.enabled ? s.Hold.preferredHeight : s.Full;
                 s.Arrow.Step(!s.Folded);
                 Count(s);
             }
@@ -373,13 +423,13 @@ namespace RainCheck
         static void Apply(Section s)
         {
             s.FindParts();
-            bool held = s.Open.Moving || s.Open.Value < 1f;
+            bool held = s.Open.Moving || s.At < 1f;
             if (!held && !s.Hold.enabled) return;
             float height = LobbyTitle.Height;
             foreach (var pair in s.Parts)
             {
                 if (!pair.Key) continue;
-                float part = pair.Value.Shrink(s.Open.Value, s.Open.Moving);
+                float part = pair.Value.Shrink(s.At, s.Open.Moving, s.Pressed);
                 if (pair.Key.gameObject.activeSelf) height += part;
             }
             s.Hold.minHeight = s.Hold.preferredHeight = height;

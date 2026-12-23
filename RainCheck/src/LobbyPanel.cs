@@ -15,7 +15,7 @@ namespace RainCheck
     class LobbyPanel : MonoBehaviour
     {
         // The only two heights of the box under the title, so what is below stays put between menus of the same size. The lobby
-        // menu and Lobby Setup are small. Default Friends is large, or small when the whole list fits.
+        // menu is small, and the others are too when what is in them fits. Folding.Extra adds a little to either.
         // At Small, a player with 8 artifacts and no Karma, or 4 and Karma, still has nothing folded.
         public const float Small = 316f, Large = 440f;
 
@@ -34,7 +34,7 @@ namespace RainCheck
         Folding folding;                    // null if the game's column has changed
         readonly List<GameObject> hidden = new List<GameObject>();
         UIJuice gameMotion;                 // what slid the dropdown in before
-        float closedHeight, gameWidth, resultUntil;
+        float closedHeight, gameWidth, resultUntil, asked, dropdownHeight = Small;
         string result;                      // what the last press of Invite Default did, for a few seconds
         bool resultTicked, contentShown;
 
@@ -165,7 +165,7 @@ namespace RainCheck
             Show(setUp.gameObject, hosting);
             choose.interactable = can;
             var rt = (RectTransform)transform;
-            var size = new Vector2(Width, BoxTop + Small);
+            var size = new Vector2(Width, BoxTop + dropdownHeight);
             if (rt.sizeDelta != size) rt.sizeDelta = size;
 
             // The header opens and closes the panel under the list, so pressing it puts whatever is over it away.
@@ -194,17 +194,26 @@ namespace RainCheck
         // One box for all three: it goes to the height of what is open, and whatever is on screen is drawn at the height it has.
         void Stretch()
         {
-            dropdown.Full = Small;
-            float target = picker.IsOpen ? picker.Motion.Full : setup.IsOpen ? setup.Motion.Full : contentShown ? Small : 0f;
-            if (target != space.Target)
+            var over = picker.IsOpen ? picker : setup.IsOpen ? (Overlay)setup : null;
+            float ask = over ? over.Height : contentShown ? Small : 0f;
+            float seconds = PushDown.BoxSeconds, wait = 0f;
+            if (ask != asked)
             {
-                bool closing = target < space.Height && (dropdown.Closing || picker.Motion.Closing || setup.Motion.Closing);
-                float seconds = closing ? PushDown.BoxSeconds / LobbyCascade.CloseSpeed : PushDown.BoxSeconds;
-                float wait = Mathf.Max(dropdown.LeavingFirst, picker.Motion.LeavingFirst, setup.Motion.LeavingFirst);
-                space.To(target, seconds, wait);
-                if (folding != null) folding.Decide(target > 0f, space.Room(target), seconds, wait);
+                asked = ask;
+                bool closing = ask < space.Height && (dropdown.Closing || picker.Motion.Closing || setup.Motion.Closing);
+                if (closing) seconds /= LobbyCascade.CloseSpeed;
+                wait = Mathf.Max(dropdown.LeavingFirst, picker.Motion.LeavingFirst, setup.Motion.LeavingFirst);
+                if (folding != null) folding.Decide(ask > 0f, space.Room(ask), space.Room(0f), seconds, wait);
             }
-            if (folding != null) folding.Step();
+            float extra = folding != null ? folding.Extra : 0f;
+            // Each keeps the height it had while it leaves, so nothing in it jumps.
+            if (over) over.Grow(extra);
+            else if (contentShown) dropdownHeight = Small + extra;
+            dropdown.Full = dropdownHeight;
+            if (ask + extra != space.Target) space.To(ask + extra, seconds, wait);
+
+            space.Advance();
+            if (folding != null) folding.Step(space.Room(space.Height));
             space.Step(folding != null && folding.Moving);
             dropdown.Aside(picker.Motion.Covers || setup.Motion.Covers);
             if (list.contentArea.activeSelf) dropdown.Stretch(space.Height);

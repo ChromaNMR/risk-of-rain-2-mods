@@ -31,9 +31,24 @@ namespace RainCheck
         protected LobbyPanel panel;
         protected LobbyUserList list;
         protected MPButton template;
-        MPButton openedFrom;
+        MPButton openedFrom, done;
 
         public LobbyCascade Motion { get; private set; }
+
+        // The size these contents asked for. The box can be a little taller, with Done at the bottom of it.
+        public float Height { get; private set; }
+
+        public void Grow(float extra)
+        {
+            if (Motion.Full == Height + extra) return;
+            Motion.Full = Height + extra;
+            PlaceDone();
+        }
+
+        void PlaceDone()
+        {
+            LobbyPanel.Place((RectTransform)done.transform, new Vector2(0f, 1f), Edge, Motion.Full - Edge - DoneHeight, Width - 2f * Edge, DoneHeight);
+        }
 
         public static T Create<T>(LobbyPanel panel, LobbyUserList list, MPButton template) where T : Overlay
         {
@@ -75,8 +90,8 @@ namespace RainCheck
             }
             var stops = Fill(template.GetComponentInChildren<TMP_Text>(true));
 
-            var done = LobbyPanel.CopyButton(template, transform, "Done", () => Close());
-            LobbyPanel.Place((RectTransform)done.transform, new Vector2(0f, 1f), Edge, Motion.Full - Edge - DoneHeight, Width - 2f * Edge, DoneHeight);
+            done = LobbyPanel.CopyButton(template, transform, "Done", () => Close());
+            PlaceDone();
             stops.Add(done);
             Loop(stops);
             Select(stops[0]);
@@ -142,7 +157,7 @@ namespace RainCheck
         // The box itself, the first of the two sizes that these contents and Done fit in.
         protected void Frame(float contentHeight)
         {
-            Motion.Full = contentHeight + Around <= LobbyPanel.Small ? LobbyPanel.Small : LobbyPanel.Large;
+            Height = Motion.Full = contentHeight + Around <= LobbyPanel.Small ? LobbyPanel.Small : LobbyPanel.Large;
             LobbyPanel.Place((RectTransform)transform, new Vector2(0f, 1f), 0f, LobbyPanel.BoxTop, Width, Motion.Full);
             // The outline of the panel it covers.
             var outline = list.contentArea.transform.Find("BorderImage");
