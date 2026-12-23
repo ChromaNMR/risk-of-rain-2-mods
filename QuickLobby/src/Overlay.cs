@@ -32,7 +32,8 @@ namespace QuickLobby
         protected LobbyUserList list;
         protected MPButton template;
         MPButton openedFrom;
-        Cascade motion;
+
+        public Cascade Motion { get; private set; }
 
         public static T Create<T>(LobbyPanel panel, LobbyUserList list, MPButton template) where T : Overlay
         {
@@ -43,7 +44,7 @@ namespace QuickLobby
             overlay.panel = panel;
             overlay.list = list;
             overlay.template = template;
-            overlay.motion = Cascade.Add(root.gameObject);
+            overlay.Motion = Cascade.Add(root.gameObject);
             root.gameObject.SetActive(false);
             return overlay;
         }
@@ -57,7 +58,7 @@ namespace QuickLobby
         protected virtual void Leaving() { }
 
         // False while it is only still on its way out.
-        protected bool IsOpen { get { return open == this; } }
+        public bool IsOpen { get { return open == this; } }
 
         public void Open(MPButton from)
         {
@@ -74,13 +75,13 @@ namespace QuickLobby
             }
             var stops = Fill(template.GetComponentInChildren<TMP_Text>(true));
 
-            var rt = (RectTransform)transform;
             var done = LobbyPanel.CopyButton(template, transform, "Done", () => Close());
-            LobbyPanel.Place((RectTransform)done.transform, new Vector2(0f, 1f), Edge, rt.sizeDelta.y - Edge - DoneHeight, Width - 2f * Edge, DoneHeight);
+            LobbyPanel.Place((RectTransform)done.transform, new Vector2(0f, 1f), Edge, Motion.Full - Edge - DoneHeight, Width - 2f * Edge, DoneHeight);
             stops.Add(done);
             Loop(stops);
             Select(stops[0]);
-            motion.Open();
+            Motion.Under = panel.DropdownShown;
+            Motion.Open(panel.BoxHeight);
         }
 
         // animate: leaves the way it came, for a close the player asked for. It takes no more presses meanwhile.
@@ -88,14 +89,14 @@ namespace QuickLobby
         {
             if (open != this)
             {
-                if (!animate && motion.Closing) motion.Drop();
+                if (!animate && Motion.Closing) Motion.Drop();
                 return;
             }
             open = null;
             bool hadController = OnController();
             Leaving();
-            if (animate) motion.Close();
-            else motion.Drop();
+            if (animate) Motion.Close();
+            else Motion.Drop();
             if (hadController && openedFrom && openedFrom.isActiveAndEnabled) Select(openedFrom);
         }
 
@@ -141,10 +142,16 @@ namespace QuickLobby
         // The box itself, tall enough for these contents, its title and Done.
         protected void Frame(TMP_Text like, string title, float contentHeight)
         {
-            LobbyPanel.Place((RectTransform)transform, new Vector2(0f, 1f), 0f, 38f, Width, RowsTop + contentHeight + Edge + DoneHeight + Edge);
+            Motion.Full = RowsTop + contentHeight + Edge + DoneHeight + Edge;
+            LobbyPanel.Place((RectTransform)transform, new Vector2(0f, 1f), 0f, 38f, Width, Motion.Full);
             // The outline of the panel it covers.
             var outline = list.contentArea.transform.Find("BorderImage");
-            if (outline) Instantiate(outline.gameObject, transform).GetComponent<Image>().raycastTarget = false;
+            if (outline)
+            {
+                var copy = Instantiate(outline.gameObject, transform).GetComponent<Image>();
+                copy.raycastTarget = false;
+                copy.rectTransform.offsetMin = copy.rectTransform.offsetMax = Vector2.zero;     // the panel's may be on the move
+            }
             var words = LobbyPanel.Words(transform, like, title, 24f, Color.white, TextAlignmentOptions.Center);
             LobbyPanel.Place(words.rectTransform, new Vector2(0f, 1f), Edge, Edge - 2f, Width - 2f * Edge, TitleHeight);
         }

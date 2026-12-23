@@ -1,7 +1,6 @@
-// How the lobby's dropdown, Default Friends and Lobby Setup come and go: the empty box fades in, then what is in it slides in from
-// the right, from the top down. Closing plays the same thing backwards, a little faster. It is the motion of RainCheck's own
-// screen, so the two mods move alike side by side.
-using System;
+// How what is in the lobby's dropdown, Default Friends and Lobby Setup comes and goes: it slides in from the right, from the top
+// down, while the box still grows. Closing plays the same thing backwards, a little faster. It is the motion of RainCheck's own
+// screen, so the two mods move alike side by side. PushDown moves the box itself.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,14 +10,15 @@ namespace QuickLobby
     // Switched on only while something moves.
     class Cascade : MonoBehaviour
     {
-        // Tune the motion here, in seconds. The numbers are those in RainCheck's Cascade.cs, less the 0.2 it waits for the lobby's
-        // panels to leave, so change both. Opening takes PartsAt + Spread + PartSeconds in all.
-        const float PanelSeconds = 0.08f;   // the empty box fading in
-        const float PartsAt = 0.06f;        // when the first part starts
-        const float Spread = 0.22f;         // from the first part starting to the last
-        const float PartSeconds = 0.2f;     // each part arriving
-        const float CloseSpeed = 1.5f;      // how much faster it closes than it opens
-        const float Shift = 30f;            // how far to the right a part starts
+        // Tune the motion here, in seconds. Spread, PartSeconds, CloseSpeed and Shift are those in RainCheck's Cascade.cs, so
+        // change both. Opening takes PartsAt + Spread + PartSeconds in all.
+        const float PartsAt = 0.12f;            // when the first part starts, once the box has room for it
+        const float Spread = 0.22f;             // from the first part starting to the last
+        const float PartSeconds = 0.2f;         // each part arriving
+        public const float CloseSpeed = 1.5f;   // how much faster it closes than it opens
+        const float AsideSpeed = 2.4f;          // and how much faster the dropdown's parts make way for a box over them
+        const float FadeSeconds = 0.16f;        // a box over the dropdown fading in
+        const float Shift = 30f;                // how far to the right a part starts
 
         const float Length = PartsAt + Spread + PartSeconds;
 
@@ -30,69 +30,125 @@ namespace QuickLobby
         }
 
         readonly List<Piece> pieces = new List<Piece>();
+        readonly List<RectTransform> outline = new List<RectTransform>();
         CanvasGroup box;
         Mask mask;
-        Image cutout;                       // null when the box has a picture of its own to cut to
-        float clock;
-        bool gathered;
+        Cutout cutout;                      // null when the box has a fill of its own to cut to
+        float clock, height;
+        bool gathered, aside;
+
+        // The box's height once it is open.
+        public float Full;
+
+        // The dropdown is showing under this one, in the same outline, so this one fades instead of growing from nothing.
+        public bool Under;
 
         // Still on screen, but on its way out.
         public bool Closing { get; private set; }
 
-        public static Cascade Add(GameObject box)
+        // Hides what is under it. Not in the last moments of closing.
+        public bool Covers { get { return gameObject.activeInHierarchy && (!Closing || clock > FadeSeconds); } }
+
+        // How long the box waits before it closes, so that it closes on parts that have begun to leave.
+        public float LeavingFirst { get { return Closing ? Mathf.Max(0f, clock - PushDown.BoxSeconds) / CloseSpeed : 0f; } }
+
+        // Unscaled, and no longer than a frame at 30 a second: the first frame is a slow one while a box is filled, and would
+        // otherwise finish the motion before it was ever seen.
+        public static float Step { get { return Mathf.Min(Time.unscaledDeltaTime, 1f / 30f); } }
+
+        public static Cascade Add(GameObject root)
         {
-            var c = box.AddComponent<Cascade>();
+            var c = root.AddComponent<Cascade>();
             c.enabled = false;
-            c.box = Group(box.transform);
-            // The parts reach closer to the edge than they slide, so they are cut off there. A Mask, since the panel is tilted, and
-            // only while they move, so it never cuts a button's hover outline.
-            if (!box.GetComponent<Graphic>())
+            c.box = Group(root.transform);
+            // What is in the box is cut off at its edge while that moves, and while the parts do, which slide further than their
+            // margin. A Mask, since the panel is tilted. Not at rest, where it would cut the buttons' hover outlines.
+            if (!root.GetComponent<Graphic>())
             {
-                c.cutout = box.AddComponent<Image>();
+                c.cutout = root.AddComponent<Cutout>();
                 c.cutout.raycastTarget = false;
                 c.cutout.enabled = false;
+                foreach (Transform child in root.transform) if (IsOutline(child)) c.outline.Add((RectTransform)child);
             }
-            c.mask = box.AddComponent<Mask>();
+            c.mask = root.AddComponent<Mask>();
             c.mask.showMaskGraphic = !c.cutout;
             c.mask.enabled = false;
             return c;
         }
 
         // Once the box is switched on. One that was still closing turns round where it is.
-        public void Open()
+        public void Open(float boxHeight)
         {
             if (!Closing) clock = 0f;
-            Closing = false;
+            Closing = aside = false;
             Begin();
+            Stretch(boxHeight);
         }
 
         // Switches the box off when it is done.
         public void Close()
         {
             Closing = true;
+            aside = false;
             Begin();
         }
 
         // Off at once, with no motion.
         public void Drop()
         {
-            Closing = false;
+            Closing = aside = false;
+            enabled = false;
             gameObject.SetActive(false);
+        }
+
+        // Its parts make way for a box over it, and come back when that goes.
+        public void Aside(bool on)
+        {
+            if (on == aside || Closing || !gameObject.activeInHierarchy) return;
+            aside = on;
+            Begin();
         }
 
         public void Remove()
         {
+            Stretch(Full);
             Destroy(this);
             Destroy(mask);
             if (cutout) Destroy(cutout);
         }
 
+        // The box as it is now, whatever height it will have. The dropdown's own layout would squeeze what is in it, so that one
+        // keeps its size and only its outline and the cut move.
+        public void Stretch(float boxHeight)
+        {
+            height = boxHeight;
+            if (cutout)
+            {
+                cutout.Height = height;
+                foreach (var part in outline) part.offsetMin = new Vector2(part.offsetMin.x, Full - height);
+            }
+            else
+            {
+                var rt = (RectTransform)transform;
+                if (rt.sizeDelta.y != height) rt.sizeDelta = new Vector2(rt.sizeDelta.x, height);
+            }
+            Cut();
+        }
+
+        void Cut()
+        {
+            bool on = enabled || Mathf.Abs(height - Full) > 0.1f;
+            if (mask.enabled == on) return;
+            if (cutout) cutout.enabled = on;
+            mask.enabled = on;
+        }
+
         void Begin()
         {
             Settle();       // where each part belongs is only known once it is there
-            box.blocksRaycasts = !Closing;
-            Cut(true);
+            box.blocksRaycasts = !Closing && !aside;
             enabled = true;
+            Cut();
         }
 
         void OnEnable() { Canvas.willRenderCanvases += Apply; }
@@ -102,16 +158,15 @@ namespace QuickLobby
             Canvas.willRenderCanvases -= Apply;
             if (!mask) return;      // still being added
             Settle();
-            Cut(false);
+            Cut();
         }
 
-        // Unscaled, and no step is longer than a frame at 30 a second: the first frame is a slow one while a box is filled, and
-        // would otherwise finish it before it was ever seen.
         void Update()
         {
-            float step = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
-            clock = Mathf.MoveTowards(clock, Closing ? 0f : Length, Closing ? step * CloseSpeed : step);
-            if (Closing && clock <= 0f) { Drop(); enabled = false; }
+            if (Closing) clock = Mathf.MoveTowards(clock, 0f, Step * CloseSpeed);
+            else if (aside) clock = Mathf.MoveTowards(clock, PartsAt, Step * AsideSpeed);
+            else clock = Mathf.MoveTowards(clock, Length, Step);
+            if (Closing && clock <= 0f && (Under || height <= 0f)) Drop();
             else if (!Closing && clock >= Length) enabled = false;
         }
 
@@ -123,12 +178,26 @@ namespace QuickLobby
                 gathered = true;
                 Gather(transform);
             }
-            box.alpha = Mathf.Clamp01(clock / PanelSeconds);
+            box.alpha = Under ? Mathf.Clamp01(clock / FadeSeconds) : 1f;
             foreach (var p in pieces)
             {
-                float rest = 1f - Mathf.Clamp01((clock - PartsAt - p.Delay) / PartSeconds);
-                Place(p, 1f - rest * rest * rest);
+                // Making way, the top ones go first, since those of the box over them come in there first.
+                float there = There(p.Delay);
+                Place(p, aside ? Mathf.Min(there, There(Spread - p.Delay)) : there);
             }
+        }
+
+        float There(float delay)
+        {
+            float rest = 1f - Mathf.Clamp01((clock - PartsAt - delay) / PartSeconds);
+            return 1f - rest * rest * rest;
+        }
+
+        // The box's own fill and outline, which its layout leaves alone.
+        static bool IsOutline(Transform part)
+        {
+            var layout = part.GetComponent<LayoutElement>();
+            return layout && layout.ignoreLayout;
         }
 
         // Every part in the box, by how far down it is. A list gives the rows in sight, and a part that only stacks others gives
@@ -137,9 +206,7 @@ namespace QuickLobby
         {
             foreach (Transform child in parent)
             {
-                if (!child.gameObject.activeSelf) continue;
-                var layout = child.GetComponent<LayoutElement>();
-                if (layout && layout.ignoreLayout) continue;        // the box's own fill and outline
+                if (!child.gameObject.activeSelf || IsOutline(child)) continue;
                 var scroll = child.GetComponent<ScrollRect>();
                 if (scroll)
                 {
@@ -155,8 +222,7 @@ namespace QuickLobby
         void Add(Transform part)
         {
             var rect = (RectTransform)part;
-            float height = ((RectTransform)transform).rect.height;
-            float delay = height > 0f ? Spread * Mathf.Clamp01(Down(part, 1) / height) : 0f;
+            float delay = Full > 0f ? Spread * Mathf.Clamp01(Down(part, 1) / Full) : 0f;
             pieces.Add(new Piece { Rect = rect, Group = Group(part), Home = rect.anchoredPosition.x, Delay = delay });
         }
 
@@ -178,12 +244,6 @@ namespace QuickLobby
             box.blocksRaycasts = true;
         }
 
-        void Cut(bool on)
-        {
-            if (cutout) cutout.enabled = on;
-            mask.enabled = on;
-        }
-
         static void Place(Piece p, float there)
         {
             if (!p.Rect) return;
@@ -195,6 +255,35 @@ namespace QuickLobby
         {
             var group = part.GetComponent<CanvasGroup>();
             return group ? group : part.gameObject.AddComponent<CanvasGroup>();
+        }
+    }
+
+    // What a Mask cuts to: the top of a box, down to a height of its own.
+    class Cutout : MaskableGraphic
+    {
+        float height;
+
+        public float Height
+        {
+            set
+            {
+                if (height == value) return;
+                height = value;
+                SetVerticesDirty();
+            }
+        }
+
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            var r = GetPixelAdjustedRect();
+            float bottom = r.yMax - height;
+            mesh.AddVert(new Vector3(r.xMin, bottom), color, Vector2.zero);
+            mesh.AddVert(new Vector3(r.xMin, r.yMax), color, Vector2.zero);
+            mesh.AddVert(new Vector3(r.xMax, r.yMax), color, Vector2.zero);
+            mesh.AddVert(new Vector3(r.xMax, bottom), color, Vector2.zero);
+            mesh.AddTriangle(0, 1, 2);
+            mesh.AddTriangle(2, 3, 0);
         }
     }
 }

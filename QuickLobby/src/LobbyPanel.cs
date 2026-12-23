@@ -30,6 +30,7 @@ namespace QuickLobby
         LobbySetup setup;
         GameObject tick;
         Cascade dropdown;
+        PushDown space;
         UIJuice gameMotion;                 // what slid the dropdown in before
         float closedHeight, gameWidth, resultUntil;
         bool contentShown;
@@ -44,6 +45,10 @@ namespace QuickLobby
                 return column >= 300f ? column : gameWidth;
             }
         }
+
+        // The box under the bar, whatever is in it.
+        public float BoxHeight { get { return space.Height; } }
+        public bool DropdownShown { get { return list.contentArea.activeSelf && !dropdown.Closing; } }
 
         // Every frame for every such panel. The multiplayer menu has one too, and the pause menu; neither gets the buttons.
         public static void AfterListUpdate(LobbyUserList __instance)
@@ -92,6 +97,7 @@ namespace QuickLobby
             setup = Overlay.Create<LobbySetup>(this, list, template);
             NameCount();
             dropdown = Cascade.Add(list.contentArea);
+            space = new PushDown(transform, BarHeight + Gap);
             gameMotion = list.contentArea.GetComponent<UIJuice>();
             if (gameMotion) gameMotion.enabled = false;
             OnClick(header, AfterHeader);
@@ -139,12 +145,34 @@ namespace QuickLobby
             if (rt.sizeDelta != size) rt.sizeDelta = size;
 
             // The header opens and closes the panel under the list, so pressing it puts whatever is over it away.
-            bool shown = list.contentArea.activeSelf && !dropdown.Closing;
+            bool shown = DropdownShown;
             if (shown != contentShown) { picker.Close(); setup.Close(); }
             if (!can) picker.Close(false);
             if (!hosting) setup.Close(false);
+            Stretch(height - BarHeight - Gap);
             contentShown = shown;
             if (resultUntil > 0f && Time.unscaledTime > resultUntil) ShowResult(null, false);
+        }
+
+        // One box for all three: it goes to the height of what is open, and whatever is on screen is drawn at the height it has.
+        void Stretch(float dropdownHeight)
+        {
+            dropdown.Full = dropdownHeight;
+            float target = picker.IsOpen ? picker.Motion.Full : setup.IsOpen ? setup.Motion.Full : contentShown ? dropdownHeight : 0f;
+            if (target != space.Target)
+            {
+                bool closing = target < space.Height && (dropdown.Closing || picker.Motion.Closing || setup.Motion.Closing);
+                space.To(target, closing, Mathf.Max(dropdown.LeavingFirst, picker.Motion.LeavingFirst, setup.Motion.LeavingFirst));
+            }
+            space.Step();
+            dropdown.Aside(picker.Motion.Covers || setup.Motion.Covers);
+            if (list.contentArea.activeSelf) dropdown.Stretch(space.Height);
+            foreach (var box in new[] { picker.Motion, setup.Motion })
+            {
+                if (!box.gameObject.activeSelf) continue;
+                box.Under = contentShown;
+                box.Stretch(space.Height);
+            }
         }
 
         void OnDisable()
@@ -159,7 +187,7 @@ namespace QuickLobby
         {
             bool open = list.contentArea.activeSelf || dropdown.Closing;
             list.contentArea.SetActive(true);
-            if (open) dropdown.Open();
+            if (open) dropdown.Open(space.Height);
             else dropdown.Close();
         }
 
@@ -236,6 +264,7 @@ namespace QuickLobby
             if (picker) Destroy(picker.gameObject);
             if (setup) Destroy(setup.gameObject);
             if (dropdown) dropdown.Remove();
+            if (space != null) space.Remove();
             if (gameMotion) gameMotion.enabled = true;
             Destroy(this);
         }
