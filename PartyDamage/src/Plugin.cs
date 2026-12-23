@@ -17,6 +17,7 @@ using ChromaShared;
 using HarmonyLib;
 using RoR2;
 using RoR2.Stats;
+using RoR2.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -24,8 +25,8 @@ using UnityEngine.UI;
 
 namespace PartyDamage
 {
-    // The names are what the setting shows.
-    public enum PanelStyle { Classic, Short }
+    // The names are what the setting shows, with spaces put in.
+    public enum PanelStyle { BarsAndYourSources, Short, Classic }
 
     [BepInDependency("droppod.lookingglass", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("chroma.raincheck", BepInDependency.DependencyFlags.SoftDependency)]
@@ -38,7 +39,7 @@ namespace PartyDamage
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
-        internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits;
+        internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits, UnderObjective;
         internal static ConfigEntry<int> TopHitsKept, GraphMinutes;
         internal static ConfigEntry<PanelStyle> Style;
         internal static bool Integrated;
@@ -49,24 +50,28 @@ namespace PartyDamage
             Log = Logger;
             ShowHud = Config.Bind("Panel", "Show Panel", true,
                 "Show the damage section while you host a run. It goes into the LookingGlass stats panel when that mod is installed, and into its own panel otherwise. Off hides it; the report key and the text file still work.");
-            Style = Config.Bind("Panel", "Panel Style", PanelStyle.Classic,
-                "Classic lists the totals as text, with the live graph under them. Short shows each player's icon, total, share of the team's damage and a bar. It takes less of the screen, and leaves out the graph, the survivor and minion damage and Most Damage Dealt, whatever their settings say.");
+            Style = Config.Bind("Panel", "Panel Style", PanelStyle.BarsAndYourSources,
+                "Bars And Your Sources shows each player's icon, total, share of the team's damage and a bar, then the three things that dealt most of your own damage, then the live graph. Short is only the players, and takes the least of the screen. Classic lists the totals as text, with the live graph under them. It is the only one that shows survivor and minion damage and Most Damage Dealt.");
             ShowSplit = Config.Bind("Panel", "Show Survivor And Minion Damage", true,
-                "Under each player's total, show how much the survivor dealt and how much their minions dealt: drones, turrets and other allies. Costs one line for each player who has minion damage. Off shows only the total, which counts both either way.");
+                "Only in the Classic style. Under each player's total, show how much the survivor dealt and how much their minions dealt: drones, turrets and other allies. Costs one line for each player who has minion damage. Off shows only the total, which counts both either way.");
             ShowMostDamage = Config.Bind("Panel", "Show Most Damage Dealt", false,
-                "Show each player's biggest single hit and its cause under Total Damage, counting hits by their minions. Off keeps the panel short. The report key and the text file have it either way.");
+                "Only in the Classic style. Show each player's biggest single hit and its cause under Total Damage, counting hits by their minions. Off keeps the panel short. The report key and the text file have it either way.");
             ShowGraph = Config.Bind("Panel", "Show Live Graph", true,
-                "Show a graph under Total Damage of the damage each player and their minions dealt over the last few minutes. Each line is in the colour of that player's name and ends in their survivor's icon.");
+                "Show a graph of the damage each player and their minions dealt over the last few minutes, in every style but Short. Each line is in that player's colour and ends in their survivor's icon. In Bars And Your Sources it gets shorter to stay above your skill icons, and hides when there is too little room.");
             GraphMinutes = Config.Bind("Panel", "Live Graph Minutes", 5,
                 new ConfigDescription("How many minutes of the run the live graph covers. More shows a longer trend; fewer shows recent fights in more detail.",
                     new AcceptableValueRange<int>(1, 20)));
             HudKey = Config.Bind("Panel", "Panel Key", new KeyboardShortcut(KeyCode.F7), "Shows or hides the panel during a run.");
-            HudX = Config.Bind("Panel", "Panel X", 430f, new ConfigDescription("Distance of the panel from the left edge, in UI pixels on a 1920 by 1080 screen. Only without LookingGlass, whose panel it joins.",
+            HudX = Config.Bind("Panel", "Panel X", 430f, new ConfigDescription("Distance of the panel from the left edge, in UI pixels on a 1920 by 1080 screen. Only with Panel Under Objective off, and without LookingGlass.",
                 new AcceptableValueRange<float>(0f, 1900f)));
-            HudY = Config.Bind("Panel", "Panel Y", 200f, new ConfigDescription("Distance of the panel from the top edge, in UI pixels on a 1920 by 1080 screen. Only without LookingGlass, whose panel it joins.",
+            HudY = Config.Bind("Panel", "Panel Y", 200f, new ConfigDescription("Distance of the panel from the top edge, in UI pixels on a 1920 by 1080 screen. Only with Panel Under Objective off, and without LookingGlass.",
                 new AcceptableValueRange<float>(0f, 1060f)));
-            HudSize = Config.Bind("Panel", "Text Size", 22f, new ConfigDescription("Text size of the panel. Bigger is easier to read and covers more of the screen. Only without LookingGlass, whose panel it joins.",
+            HudSize = Config.Bind("Panel", "Text Size", 22f, new ConfigDescription("Text size of the panel. Bigger is easier to read and covers more of the screen. Only with Panel Under Objective off, and without LookingGlass.",
                 new AcceptableValueRange<float>(10f, 40f)));
+            // Someone who has already moved the panel to a place of their own keeps it there.
+            bool moved = HudX.Value != (float)HudX.DefaultValue || HudY.Value != (float)HudY.DefaultValue || HudSize.Value != (float)HudSize.DefaultValue;
+            UnderObjective = Config.Bind("Panel", "Panel Under Objective", !moved,
+                "Put the panel on the right of the screen, under the objective, where it follows the size of the game's HUD and hides with it. Off lets you place it yourself with Panel X, Panel Y and Text Size. Only without LookingGlass, whose panel it joins.");
             ReportKey = Config.Bind("Report", "Report Key", new KeyboardShortcut(KeyCode.None),
                 "Not set by default. Prints every player's damage and best hit, with its cause, to your chat and to the text file. Host only.");
             WindowSeconds = Config.Bind("Report", "Chain Window Seconds", 1f, new ConfigDescription(
@@ -89,7 +94,9 @@ namespace PartyDamage
                 Tracker.Init();
                 Ledger.Init();
                 RainCheckLink.Register();
-                Integrated = LookingGlassHook.Apply(new Harmony(Guid));
+                var harmony = new Harmony(Guid);
+                Tracker.WatchBlasts(harmony);
+                Integrated = LookingGlassHook.Apply(harmony);
                 SettingsPage.Add(this, Config, Log, "Every player's damage, live, and what caused their biggest hit. For the host.");
                 GlobalEventManager.onServerDamageDealt += OnDamage;
                 Run.onRunStartGlobal += run => Tracker.Reset();
@@ -144,7 +151,7 @@ namespace PartyDamage
                 {
                     string text = Tracker.Report(true);
                     RoR2.Chat.AddMessage(text);
-                    Tracker.WriteFile(text);
+                    Tracker.WriteFile(text + Tracker.SourceReport());
                     Ledger.Flush();
                 }
                 if (HudKey.Value.IsDown()) ShowHud.Value = !ShowHud.Value;
@@ -230,6 +237,7 @@ namespace PartyDamage
         public static void Reset()
         {
             records.Clear();
+            ResetSources();
             inflictorNames.Clear();
             pending.Clear();
             samples.Clear();
@@ -418,7 +426,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
             if (NetworkServer.active) { WriteGraph(); Ledger.Flush(); }
             if (NetworkServer.active && records.Count > 0)
             {
-                string text = Report(true);
+                string text = Report(true) + SourceReport();
                 Plugin.Log.LogInfo(text);
                 WriteFile(text);
             }
@@ -474,6 +482,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 Coefficient = d.procCoefficient
             };
             rec.Recent.Enqueue(hit);
+            AddSource(owner, minion, r, hit);
             while (rec.Recent.Count > 0 && lastHitAt - rec.Recent.Peek().At > Plugin.WindowSeconds.Value) rec.Recent.Dequeue();
 
             if (Ledger.Wants(amount))
@@ -669,8 +678,8 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
         // The section shown under the LookingGlass stats, or in the own panel.
         public static string PanelText()
         {
-            // The Short style is all drawn by PlayerBars.
-            if (Plugin.Style.Value == PanelStyle.Short) return "";
+            // The other styles are drawn by PlayerBars.
+            if (Plugin.Style.Value != PanelStyle.Classic) return "";
             var rows = Rows();
             var sb = new StringBuilder("<margin-left=0.6em><size=115%>Total Damage</size>");
             foreach (var row in rows)
@@ -766,28 +775,100 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
         }
     }
 
-    // Always-on panel: its own overlay canvas, so it does not depend on the game's HUD layout.
+    // PartyDamage's own panel, for when LookingGlass isn't there. It goes under the objective in the game's HUD, or on an overlay
+    // canvas of its own, wherever the player puts it.
     static class Hud
     {
         static GameObject root;
         static TextMeshProUGUI text;
+        static LayoutElement textRoom;      // only under the objective
+        static float hudSeen = float.PositiveInfinity;
+        const float GiveUpAfter = 5f;       // seconds with a HUD that has no objective in it
 
         public static void Hide()
         {
             if (root != null) UnityEngine.Object.Destroy(root);
             root = null;
             text = null;
+            textRoom = null;
+            hudSeen = float.PositiveInfinity;
         }
 
         public static void Refresh()
         {
+            bool dock = Plugin.UnderObjective.Value;
+            if (root != null && (dock ? !textRoom && Objective() : (bool)textRoom)) Hide();
+            if (dock && root == null)
+            {
+                Dock();
+                if (root == null && !(Time.unscaledTime - hudSeen > GiveUpAfter)) return;
+            }
             if (root == null) Build();
+            if (textRoom)
+            {
+                text.text = Plugin.Section ?? "";
+                float tall = text.text.Length > 0 ? text.preferredHeight : 0f;
+                if (textRoom.preferredHeight != tall) textRoom.minHeight = textRoom.preferredHeight = tall;
+                LiveGraph.Attach(root.transform, text);
+                PlayerBars.Attach(root.transform, text);
+                return;
+            }
             text.fontSize = Plugin.HudSize.Value;
             var rt = text.rectTransform;
             rt.anchoredPosition = new Vector2(Plugin.HudX.Value, -Plugin.HudY.Value);
             text.text = Plugin.Section ?? "";
             LiveGraph.Attach(text.transform, text);
             PlayerBars.Attach(text.transform, text);
+        }
+
+        static ObjectivePanelController Objective()
+        {
+            foreach (var hud in HUD.readOnlyInstanceList)
+            {
+                var found = hud.GetComponentInChildren<ObjectivePanelController>();
+                if (found) return found;
+            }
+            return null;
+        }
+
+        // A copy of the objective's own panel with the objectives taken out, so it has the same width, background and tilt.
+        // LookingGlass makes its panel the same way.
+        static void Dock()
+        {
+            // There is no HUD while a stage loads. The panel comes back with it.
+            if (HUD.readOnlyInstanceList.Count == 0) { hudSeen = float.PositiveInfinity; return; }
+            if (float.IsPositiveInfinity(hudSeen)) hudSeen = Time.unscaledTime;
+            var objective = Objective();
+            if (!objective) return;
+
+            var strip = objective.transform.Find("StripContainer/ObjectiveStrip/Label");
+            var stripText = strip ? strip.GetComponent<TextMeshProUGUI>() : null;
+            var made = UnityEngine.Object.Instantiate(objective.gameObject, objective.transform.parent);
+            made.name = "PartyDamagePanel";
+            foreach (string extra in new[] { "StripContainer", "Minimap" })
+            {
+                var part = made.transform.Find(extra);
+                if (part) UnityEngine.Object.DestroyImmediate(part.gameObject);
+            }
+            UnityEngine.Object.DestroyImmediate(made.GetComponent<ObjectivePanelController>());
+            var setter = made.GetComponent<HudObjectiveTargetSetter>();
+            if (setter) UnityEngine.Object.DestroyImmediate(setter);
+            text = made.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (!text) { UnityEngine.Object.Destroy(made); return; }
+            var language = text.GetComponent<LanguageTextMeshController>();
+            if (language) UnityEngine.Object.DestroyImmediate(language);
+
+            root = made;
+            hudSeen = float.PositiveInfinity;   // the next stage has a new HUD, and gets its own wait
+            root.transform.SetAsLastSibling();
+            text.gameObject.SetActive(true);
+            text.alignment = TextAlignmentOptions.TopLeft;
+            text.enableWordWrapping = false;
+            text.enableAutoSizing = false;
+            text.color = Color.white;
+            text.fontSize = stripText ? stripText.fontSize : 12f;
+            textRoom = text.GetComponent<LayoutElement>();
+            if (!textRoom) textRoom = text.gameObject.AddComponent<LayoutElement>();
         }
 
         static void Build()

@@ -165,8 +165,8 @@ namespace PartyDamage
         const float IconSize = 22f;
 
         // TimeHeight is the strip for the times. The right side leaves room for half an icon, which sits on the end of its line.
-        const float Height = 150f, TimeHeight = 16f, Inset = 6f, Right = Inset + IconSize / 2f;
-        const float PlotHeight = Height - TimeHeight - Inset;
+        const float ClassicHeight = 150f, TimeHeight = 16f, Inset = 6f, Right = Inset + IconSize / 2f;
+        static float height;
 
         static GameObject root;
         static Transform holder;
@@ -189,16 +189,35 @@ namespace PartyDamage
         // when the graph is already there.
         public static void Attach(Transform panel, TextMeshProUGUI text)
         {
+            // In Bars And Your Sources, PlayerBars has the graph.
+            if (Plugin.Style.Value == PanelStyle.BarsAndYourSources) return;
             bool wanted = Plugin.ShowGraph.Value && Plugin.Style.Value == PanelStyle.Classic && Plugin.Section != null;
             if (!wanted || !panel || !text) { if (root) Hide(); return; }
-            if (!root || holder != panel) { Hide(); Build(panel, text); Refresh(); }
-            Parts.Place(root, panel, text, 300f, Height);
+            if (!root || holder != panel) { Hide(); height = ClassicHeight; Build(panel, text); Refresh(); }
+            Parts.Place(root, panel, text, 300f, height);
 
             var rt = (RectTransform)root.transform;
             float width = text.rectTransform.rect.width;
             if (logged || width < 1f) return;
             logged = true;
             Plugin.Log.LogInfo("Live graph placed in " + panel.name + ": " + rt.rect.width + " x " + rt.rect.height + " under text " + width + " x " + text.rectTransform.rect.height);
+        }
+
+        // Puts the graph in a box of another panel, which sets its size.
+        public static void Fill(RectTransform box, TextMeshProUGUI text, float boxHeight)
+        {
+            if (root && holder == box)
+            {
+                if (height == boxHeight) return;
+                height = boxHeight;
+                Refresh();
+                return;
+            }
+            Hide();
+            height = boxHeight;
+            Build(box, text);
+            Parts.Stretch((RectTransform)root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Refresh();
         }
 
         static void Build(Transform panel, TextMeshProUGUI text)
@@ -245,13 +264,15 @@ namespace PartyDamage
         {
             if (!root) return;
             var data = Tracker.Window(Plugin.GraphMinutes.Value * 60f);
+            float plotHeight = height - TimeHeight - Inset;
             float top = 1f, step = 1f;
             if (data != null && data.Max > 0f)
             {
-                // A round step that gives two to four lines across.
-                float raw = data.Max / 4f, power = Mathf.Pow(10f, Mathf.Floor(Mathf.Log10(raw))), r = raw / power;
+                // A round step that gives two to four lines across, or fewer in a short graph, where their labels would touch.
+                float raw = data.Max / Mathf.Clamp(plotHeight / 30f, 1.2f, 4f), power = Mathf.Pow(10f, Mathf.Floor(Mathf.Log10(raw))), r = raw / power;
                 step = (r <= 1f ? 1f : r <= 2f ? 2f : r <= 5f ? 5f : 10f) * power;
                 top = data.Max * 1.06f;
+                if (step > top) step /= 2f;   // always at least one line
             }
             plot.Set(data, top, step);
 
@@ -260,7 +281,7 @@ namespace PartyDamage
             {
                 float at = i * step / top;
                 // The top line's label would run out of the panel, so it goes under its line.
-                bool under = at * PlotHeight + 15f > PlotHeight + Inset;
+                bool under = at * plotHeight + 15f > plotHeight + Inset;
                 var label = Label(used++, Tracker.Tick(i * step), under ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.BottomLeft);
                 var corner = new Vector2(0f, at);
                 Parts.Stretch(label.rectTransform, corner, corner, new Vector2(2f, under ? -15f : 0f), new Vector2(70f, under ? 0f : 15f));
@@ -279,7 +300,7 @@ namespace PartyDamage
                     var icon = IconAt(shown++);
                     icon.Show(line.Icon, line.Colour);
                     // Held above the bottom line, so it never covers the times.
-                    float half = IconSize / 2f, y = Mathf.Max(line.Points[line.Points.Count - 1].y / top, half / PlotHeight);
+                    float half = IconSize / 2f, y = Mathf.Max(line.Points[line.Points.Count - 1].y / top, half / plotHeight);
                     var tip = new Vector2(1f, y);
                     Parts.Stretch(icon.Edge.rectTransform, tip, tip, new Vector2(-half, -half), new Vector2(half, half));
                     icon.Edge.transform.SetAsLastSibling();

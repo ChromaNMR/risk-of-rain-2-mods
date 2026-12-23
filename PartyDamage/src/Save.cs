@@ -1,5 +1,5 @@
 // The RainCheck link: PartyDamage's per-run data goes into each RainCheck save and comes back when that save is loaded,
-// so the cause of each best hit and the graph carry across a save and load instead of starting over.
+// so what dealt the damage, the cause of each best hit and the graph carry across a save and load instead of starting over.
 // RainCheck is found by name and called by reflection, so PartyDamage still loads, and works as before, without it.
 using System;
 using System.Collections.Generic;
@@ -25,7 +25,7 @@ namespace PartyDamage
                     api = a.GetType("RainCheck.Api", false);
                     if (api != null) break;
                 }
-                if (api == null) { Plugin.Log.LogInfo("RainCheck is not installed, so best hits and the graph do not carry across a load."); return; }
+                if (api == null) { Plugin.Log.LogInfo("RainCheck is not installed, so sources, best hits and the graph do not carry across a load."); return; }
                 var register = api.GetMethod("Register", BindingFlags.Public | BindingFlags.Static);
                 if (register == null)
                 {
@@ -93,7 +93,7 @@ namespace PartyDamage
             return key;
         }
 
-        // Everything a save needs: each player's best hit with the chain before it, and the graph samples so far.
+        // Everything a save needs: each player's best hit with the chain before it, the graph samples so far, and what each player's damage came from.
         public static XElement SaveState()
         {
             var e = new XElement("partyDamage", new XAttribute("version", 2));
@@ -128,6 +128,7 @@ namespace PartyDamage
                 }
                 e.Add(list);
             }
+            foreach (var s in SaveSources()) e.Add(s);
             return e.HasElements ? e : null;
         }
 
@@ -136,6 +137,7 @@ namespace PartyDamage
         {
             pending.Clear();
             oldSamples = false;
+            LoadSources(e);
             foreach (var b in e.Elements("best"))
             {
                 var peak = new Peak

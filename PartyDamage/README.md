@@ -1,16 +1,16 @@
 # PartyDamage
 
-Shows every player's damage live, with a graph, and records what caused each player's biggest single hit.
+Shows every player's damage live, what most of yours came from, and a graph. It also records what caused each player's biggest single hit.
 
-**Who needs it:** only the host, and only the host sees it. The host's game is the only one that sees every hit.
+**Who needs it:** only the host, and only the host sees it. The host's game is the only one that knows what made each hit.
 
 ## What You See
 
-- **Total Damage** for each player, as short numbers. It counts their minions: drones, turrets and other allies.
-- **Survivor and minion damage** under that total, for each player whose minions have dealt any.
-- **A live graph** of the damage each player and their minions dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Each line ends in the player's survivor icon, and its colour matches their name. Run time is along the bottom, and dashed lines mark the start of a stage. When the run timer is stopped, the graph still moves while anyone is fighting.
+- **Total Damage:** each player's survivor icon, total, share of the team's damage and a bar. It counts their minions: drones, turrets and other allies.
+- **Your Top Sources:** the three things that dealt most of your own damage, with their share of it. A source is a skill, an item, an equipment, a minion or a damage over time like Bleed.
+- **A live graph** of the damage each player and their minions dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Each line ends in the player's survivor icon, and its colour matches their bar. Run time is along the bottom, and dashed lines mark the start of a stage. When the run timer is stopped, the graph still moves while anyone is fighting.
 
-**Best with [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/):** the totals and the graph go inside its stats panel, under your own stats and DPS. Without it, they have a panel of their own.
+**Best with [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/):** all of this goes inside its stats panel, under your own stats and DPS. Without it, the panel goes in the same place, on the right under the objective.
 
 Survivor and minion damage are the game's own numbers, called Damage Dealt and Minion Damage Dealt there. Biggest hits count minions, which the game's Most Damage Dealt does not.
 
@@ -18,7 +18,7 @@ Survivor and minion damage are the game's own numbers, called Damage Dealt and M
 
 These are written to `BepInEx/PartyDamage` by themselves:
 
-- **last-report.txt**, when a run ends: every player's total, its survivor and minion parts, their biggest hit, what caused it, and the hits just before it.
+- **last-report.txt**, when a run ends: every player's total, its survivor and minion parts, everything it came from, their biggest hit, what caused it, and the hits just before it.
 - **graphs**, at every stage and when a run ends: a web page showing total damage over the whole run, and a .csv beside it.
 - **top-hits.json** and **top-hits.csv**: the 100 biggest hits from all your runs, each with its cause.
 
@@ -31,13 +31,14 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show Panel | On | Shows the damage section |
-| Panel Style | Classic | Classic is text with the graph under it. Short is icons and bars: it takes less space, and leaves out the graph, survivor and minion damage, and biggest hits |
-| Show Survivor And Minion Damage | On | Splits each total into survivor and minion damage, on a line under it |
-| Show Most Damage Dealt | Off | Adds each player's biggest hit and its cause |
-| Show Live Graph | On | Shows the graph |
+| Panel Style | Bars And Your Sources | Short is only the players, in the least space. Classic is text with the graph under it, and the only one with the next two settings |
+| Show Survivor And Minion Damage | On | Classic only. Splits each total into survivor and minion damage, on a line under it |
+| Show Most Damage Dealt | Off | Classic only. Adds each player's biggest hit and its cause |
+| Show Live Graph | On | Shows the graph, in every style but Short. In Bars And Your Sources it shrinks or hides if it would reach your skill icons |
 | Live Graph Minutes | 5 | How far back the graph goes, from 1 to 20 |
 | Panel Key | F7 | Shows or hides the panel during a run |
-| Panel X, Panel Y, Text Size | 430, 200, 22 | Place and size of the panel, without LookingGlass |
+| Panel Under Objective | On | Off lets you place the panel yourself, without LookingGlass |
+| Panel X, Panel Y, Text Size | 430, 200, 22 | Place and size of the panel when Panel Under Objective is off |
 | Report Key | Not set | Prints the report to your chat |
 | Chain Window Seconds | 1 | How many seconds of hits before the biggest one are kept |
 | Open Graph Key | Not set | Opens the graph in your browser |
@@ -47,7 +48,7 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 
 ## With Other Mods
 
-- **RainCheck:** each save carries every player's biggest hit and the graph, and loading brings them back.
+- **RainCheck:** each save carries every player's sources, biggest hit and graph, and loading brings them back. Saves from before 1.2.0 have no sources, so those count from the load.
 - **LookingGlass:** if an update changes its panel, PartyDamage goes back to its own.
 
 ## Bugs And Ideas

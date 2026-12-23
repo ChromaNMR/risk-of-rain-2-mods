@@ -1,14 +1,17 @@
-// The Short panel style: a heading, then for each player their survivor's icon, name, total, share of the team's damage and a bar.
-// The bars are measured against whoever has the most, so the leader's is always full.
+// The two drawn panel styles. Both have a heading, then for each player their survivor's icon, name, total, share of the team's
+// damage and a bar. The bars are measured against whoever has the most, so the leader's is always full.
+// Bars And Your Sources adds what most of your own damage came from, and the live graph.
 using System.Collections.Generic;
 using System.Linq;
+using RoR2;
+using RoR2.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PartyDamage
 {
-    // What the Short style and the live graph are both made from.
+    // What the drawn styles and the live graph are made from.
     static class Parts
     {
         public static T Add<T>(string name, Transform parent) where T : Graphic
@@ -35,6 +38,16 @@ namespace PartyDamage
             var corner = new Vector2(0f, 1f);
             Stretch(rt, corner, corner, new Vector2(x, -y - height), new Vector2(x + width, -y));
         }
+
+        // Where something lands on the screen, in pixels: its bottom left, top left, top right and bottom right corners.
+        public static void OnScreen(RectTransform rt, Canvas canvas, Vector2[] result)
+        {
+            var camera = canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.rootCanvas.worldCamera;
+            rt.GetWorldCorners(corners);
+            for (int i = 0; i < 4; i++) result[i] = RectTransformUtility.WorldToScreenPoint(camera, corners[i]);
+        }
+
+        static readonly Vector3[] corners = new Vector3[4];
 
         // An empty block that sits under the text of the panel it goes in.
         public static GameObject Block(string name, Transform panel, TextMeshProUGUI text)
@@ -105,7 +118,7 @@ namespace PartyDamage
     [RequireComponent(typeof(CanvasRenderer))]
     class Bar : MaskableGraphic
     {
-        static readonly Vector3[] corners = new Vector3[4];
+        static readonly Vector2[] corners = new Vector2[4];
 
         protected override void OnPopulateMesh(VertexHelper vh)
         {
@@ -113,12 +126,8 @@ namespace PartyDamage
             var r = rectTransform.rect;
             if (r.width <= 0f || r.height <= 0f || !canvas) return;
 
-            // Where the bar lands on the screen, in pixels.
-            var camera = canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.rootCanvas.worldCamera;
-            rectTransform.GetWorldCorners(corners);
-            Vector2 low = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
-            Vector2 high = RectTransformUtility.WorldToScreenPoint(camera, corners[1]);
-            Vector2 end = RectTransformUtility.WorldToScreenPoint(camera, corners[3]);
+            Parts.OnScreen(rectTransform, canvas, corners);
+            Vector2 low = corners[0], high = corners[1], end = corners[3];
             float pixels = Vector2.Distance(low, high);
             if (pixels < 0.01f) return;
             float pixel = r.height / pixels;
@@ -159,6 +168,8 @@ namespace PartyDamage
         static readonly Color ShareColour = new Color(0.84f, 0.85f, 0.89f, 1f);
         const float TextSize = 14f, HeadSize = 16f, Width = 266f, Side = 10f, Gap = 8f, Top = 14f, HeadHeight = 25f, RowHeight = 30f;
         const float IconSize = 25f, NameX = 32f, LineHeight = 17f, BarY = 20.5f, BarHeight = 2.4f, ShareWidth = 36f, Space = 6f;
+        const float SourceGap = 8f, SourceHeight = 21f, SourceIcon = 19f, SourceNameX = 26f, GraphGap = 6f, GraphHeight = 108f, LeastGraph = 50f;
+        const int SourcesShown = 3;
 
         class Row
         {
@@ -168,13 +179,23 @@ namespace PartyDamage
             public Bar Track, Fill;
         }
 
+        class SourceRow
+        {
+            public GameObject Root;
+            public Image Icon;
+            public RawImage Portrait;
+            public TextMeshProUGUI Name, Share;
+        }
+
         static GameObject root;
         static Transform holder;
-        static TextMeshProUGUI source, heading;
+        static TextMeshProUGUI source, heading, sourceHeading;
+        static RectTransform graphBox;
         static readonly List<Row> rows = new List<Row>();
+        static readonly List<SourceRow> sourceRows = new List<SourceRow>();
         static float height;
 
-        static bool Wanted { get { return Plugin.Style.Value == PanelStyle.Short && Plugin.Section != null; } }
+        static bool Wanted { get { return Plugin.Style.Value != PanelStyle.Classic && Plugin.Section != null; } }
 
         public static void Hide()
         {
@@ -182,6 +203,7 @@ namespace PartyDamage
             root = null;
             holder = null;
             rows.Clear();
+            sourceRows.Clear();
         }
 
         // Called each time the panel holding `text` is filled, so it costs nothing when the bars are already there.
@@ -200,6 +222,11 @@ namespace PartyDamage
                 Parts.Stretch(back.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -Gap * source.fontSize / TextSize));
                 heading = Words("Heading", root.transform, TextAlignmentOptions.TopLeft);
                 heading.text = "Total Damage";
+                sourceHeading = Words("Sources Heading", root.transform, TextAlignmentOptions.TopLeft);
+                sourceHeading.text = "Your Top Sources";
+                graphBox = (RectTransform)new GameObject("Graph", typeof(RectTransform)).transform;
+                graphBox.gameObject.layer = root.layer;
+                graphBox.SetParent(root.transform, false);
                 Refresh();
             }
             Parts.Place(root, panel, text, Width * source.fontSize / TextSize, height);
@@ -239,6 +266,119 @@ namespace PartyDamage
             return rows[i];
         }
 
+        static SourceRow SourceRowAt(int i)
+        {
+            if (i == sourceRows.Count)
+            {
+                var go = new GameObject("Source", typeof(RectTransform));
+                go.layer = root.layer;
+                go.transform.SetParent(root.transform, false);
+                var made = new SourceRow { Root = go, Icon = Parts.Add<Image>("Icon", go.transform), Portrait = Parts.Add<RawImage>("Portrait", go.transform) };
+                made.Icon.preserveAspect = true;
+                made.Name = Words("Name", go.transform, TextAlignmentOptions.Left);
+                made.Name.overflowMode = TextOverflowModes.Ellipsis;
+                made.Name.enableAutoSizing = true;
+                made.Share = Words("Share", go.transform, TextAlignmentOptions.Right);
+                made.Share.color = ShareColour;
+                sourceRows.Add(made);
+            }
+            sourceRows[i].Root.SetActive(true);
+            return sourceRows[i];
+        }
+
+        // Yours is the player at this PC, dead or alive.
+        static List<SourceShare> YourSources()
+        {
+            var you = LocalUserManager.GetFirstLocalUser();
+            var master = you != null ? you.cachedMaster : null;
+            return master ? Tracker.TopSources(master, SourcesShown) : new List<SourceShare>();
+        }
+
+        // Your sources and the graph, from `y` down. Returns where they end.
+        static float Extras(float y, float k)
+        {
+            bool full = Plugin.Style.Value == PanelStyle.BarsAndYourSources;
+            var top = full ? YourSources() : new List<SourceShare>();
+            sourceHeading.gameObject.SetActive(top.Count > 0);
+            if (top.Count > 0)
+            {
+                y += SourceGap;
+                sourceHeading.fontSize = HeadSize * k;
+                Across(sourceHeading.rectTransform, y, HeadHeight, k);
+                y += HeadHeight;
+            }
+            for (int i = 0; i < top.Count; i++, y += SourceHeight)
+            {
+                var row = SourceRowAt(i);
+                var look = top[i].Look;
+                Across((RectTransform)row.Root.transform, y, SourceHeight, k);
+                float middle = (SourceHeight - SourceIcon) / 2f;
+                Parts.Box(row.Icon.rectTransform, 0f, middle * k, SourceIcon * k, SourceIcon * k);
+                Parts.Box(row.Portrait.rectTransform, 0f, middle * k, SourceIcon * k, SourceIcon * k);
+                row.Icon.sprite = look.Icon;
+                row.Icon.color = look.Tint;
+                row.Icon.enabled = look.Icon;
+                row.Portrait.texture = look.Portrait;
+                row.Portrait.enabled = look.Portrait;
+                row.Share.fontSize = row.Name.fontSizeMax = TextSize * k;
+                // A long name gets a little smaller before it is cut short.
+                row.Name.fontSizeMin = row.Name.fontSizeMax * 0.75f;
+                Parts.Stretch(row.Share.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                row.Share.text = top[i].Share < 0.01f ? "<1%" : (100 * top[i].Share).ToString("0") + "%";
+                Parts.Stretch(row.Name.rectTransform, Vector2.zero, Vector2.one, new Vector2(SourceNameX * k, 0f), new Vector2(-row.Share.preferredWidth - Space * k, 0f));
+                row.Name.text = look.Name;
+            }
+            for (int i = top.Count; i < sourceRows.Count; i++) sourceRows[i].Root.SetActive(false);
+
+            // The graph takes what room is left, up to its full height.
+            float tall = full && Plugin.ShowGraph.Value ? Mathf.Min(GraphHeight, Room(y + GraphGap, k)) : 0f;
+            graphBox.gameObject.SetActive(tall >= LeastGraph);
+            if (tall < LeastGraph) return y;
+            y += GraphGap;
+            Across(graphBox, y, tall, k);
+            LiveGraph.Fill(graphBox, source, tall * k);
+            return y + tall;
+        }
+
+        // How far the panel can go on below `y` before it is behind your skill icons or off the screen.
+        // LookingGlass's panel is above them, and its own stats leave little room once a few players are listed.
+        static float Room(float y, float k)
+        {
+            var canvas = root.GetComponentInParent<Canvas>();
+            float width = ((RectTransform)root.transform).rect.width;
+            if (!canvas || width < 1f) return GraphHeight;
+            Parts.OnScreen((RectTransform)root.transform, canvas, panelAt);
+            float pixels = Vector2.Distance(panelAt[1], panelAt[2]) / width * k;
+            if (pixels < 0.01f) return GraphHeight;
+            float start = Mathf.Min(panelAt[1].y, panelAt[2].y) - y * pixels, floor = 0f;
+            foreach (var hud in HUD.readOnlyInstanceList)
+            {
+                foreach (var icon in hud.skillIcons) floor = Mathf.Max(floor, Under(icon, start));
+                foreach (var icon in hud.equipmentIcons) floor = Mathf.Max(floor, Under(icon, start));
+            }
+            return Mathf.Floor((start - floor) / pixels - 2f);
+        }
+
+        // The top of an icon that is below `start` and in the panel's way, or 0.
+        static float Under(Component icon, float start)
+        {
+            if (!icon || !icon.gameObject.activeInHierarchy) return 0f;
+            var canvas = icon.GetComponentInParent<Canvas>();
+            var rt = icon.transform as RectTransform;
+            if (!canvas || !rt) return 0f;
+            Parts.OnScreen(rt, canvas, iconAt);
+            float top = Mathf.Max(iconAt[1].y, iconAt[2].y);
+            return top < start && iconAt[2].x > panelAt[1].x && iconAt[1].x < panelAt[2].x ? top : 0f;
+        }
+
+        static readonly Vector2[] panelAt = new Vector2[4], iconAt = new Vector2[4];
+
+        // A strip the width of the panel, `y` down from its top.
+        static void Across(RectTransform strip, float y, float tall, float k)
+        {
+            Parts.Stretch(strip, new Vector2(0f, 1f), Vector2.one, new Vector2(Side * k, -(y + tall) * k), new Vector2(-Side * k, -y * k));
+        }
+
         public static void Refresh()
         {
             if (!root) return;
@@ -246,13 +386,13 @@ namespace PartyDamage
             double all = players.Sum(p => (double)p.Total), most = players.Count > 0 ? players[0].Total : 0;
             float k = source.fontSize / TextSize;
             heading.fontSize = HeadSize * k;
-            Parts.Stretch(heading.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(Side * k, -(Top + HeadHeight) * k), new Vector2(-Side * k, -Top * k));
+            Across(heading.rectTransform, Top, HeadHeight, k);
             for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
                 var row = RowAt(i);
                 float y = Top + HeadHeight + i * RowHeight;
-                Parts.Stretch((RectTransform)row.Root.transform, new Vector2(0f, 1f), Vector2.one, new Vector2(Side * k, -(y + RowHeight) * k), new Vector2(-Side * k, -y * k));
+                Across((RectTransform)row.Root.transform, y, RowHeight, k);
 
                 Color colour = Tracker.Colour(p.Key);
                 Parts.Box(row.Face.Edge.rectTransform, 0f, 0f, IconSize * k, IconSize * k);
@@ -274,7 +414,7 @@ namespace PartyDamage
                 row.Fill.SetVerticesDirty();
             }
             for (int i = players.Count; i < rows.Count; i++) rows[i].Root.SetActive(false);
-            height = (Top + HeadHeight + players.Count * RowHeight) * k;
+            height = Extras(Top + HeadHeight + players.Count * RowHeight, k) * k;
         }
 
         // Text along the top of a row, from `left` to `right` in from its sides.

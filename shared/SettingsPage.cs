@@ -5,7 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
@@ -39,7 +41,12 @@ namespace ChromaShared
             foreach (var key in config.Keys)
             {
                 var option = Option(config[key], atNextLaunch.Contains(key.Key));
-                if (option != null) { ModSettingsManager.AddOption(option, info.GUID, info.Name); added++; }
+                if (option != null)
+                {
+                    ModSettingsManager.AddOption(option, info.GUID, info.Name);
+                    if (option is ChoiceOption) SpaceChoices(config[key].SettingType);
+                    added++;
+                }
                 else log.LogWarning("Mod Options has no control for " + key.Key + "; change it in the config file.");
             }
             log.LogInfo("Added " + added + " of " + config.Count + " settings to Mod Options.");
@@ -49,6 +56,19 @@ namespace ChromaShared
                 if (icon) ModSettingsManager.SetModIcon(icon, info.GUID, info.Name);
             }
             catch (Exception e) { log.LogInfo("No icon in Mod Options: " + e.Message); }
+        }
+
+        // Risk Of Options shows a choice by its name in the code, and has no way to give it another. So its own list of texts is
+        // changed: BarsAndGraph reads as "Bars And Graph". If that list ever moves, the names only lose their spaces.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void SpaceChoices(Type type)
+        {
+            var api = typeof(ChoiceOption).Assembly.GetType("RiskOfOptions.Lib.LanguageApi");
+            var field = api != null ? api.GetField("LanguageEntries", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public) : null;
+            var texts = field != null ? field.GetValue(null) as Dictionary<string, string> : null;
+            if (texts == null) return;
+            foreach (var token in texts.Keys.Where(t => t.Contains(".ITEM.") && Enum.IsDefined(type, texts[t])).ToList())
+                texts[token] = Regex.Replace(texts[token], "(?<=[a-z])(?=[A-Z])", " ");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
