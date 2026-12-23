@@ -58,22 +58,39 @@ namespace PartyDamage
 
         static void AddOldMinions(List<Row> rows)
         {
-            if (rows.Count == 0) return;
+            // Waits for every name, because this only happens once.
+            if (rows.Count == 0 || rows.Any(r => r.Key == null)) return;
             oldSamples = false;
-            var seen = new Dictionary<string, ulong>();
             foreach (var row in rows)
-            {
-                string name = SampleName(row, seen);
-                seen[name] = row.Total;
                 foreach (var s in samples)
-                    if (s.Totals.ContainsKey(name)) s.Totals[name] += row.Minions;
-            }
+                    if (s.Totals.ContainsKey(row.Key)) s.Totals[row.Key] += row.Minions;
         }
+
+        // The game drops a player's name when they disconnect, and for everyone while a run closes. It keeps their character, and
+        // gives it back if they rejoin, so the last name seen is kept with the character.
+        static readonly Dictionary<CharacterMaster, string> names = new Dictionary<CharacterMaster, string>();
+        // The name each character's samples are kept under. It is settled once, so two players who share a name never swap lines.
+        static readonly Dictionary<CharacterMaster, string> keys = new Dictionary<CharacterMaster, string>();
 
         public static string PlayerName(CharacterMaster master)
         {
-            var pc = master ? master.playerCharacterMasterController : null;
-            return pc && pc.networkUser ? pc.networkUser.userName : (master ? master.name : "?");
+            if (!master) return "?";
+            var pc = master.playerCharacterMasterController;
+            string name = pc && pc.networkUser ? pc.networkUser.userName : null;
+            // What the game gives while Steam is still looking a name up.
+            if (!string.IsNullOrEmpty(name) && name != "???" && name != "[unknown]") names[master] = name;
+            return names.TryGetValue(master, out name) ? name : "Player";
+        }
+
+        static string SampleKey(CharacterMaster master, string name)
+        {
+            string key;
+            if (keys.TryGetValue(master, out key)) return key;
+            if (!names.ContainsKey(master)) return null;
+            key = name;
+            for (int n = 2; keys.ContainsValue(key); n++) key = name + " (" + n + ")";
+            keys[master] = key;
+            return key;
         }
 
         // Everything a save needs: each player's best hit with the chain before it, and the graph samples so far.
@@ -105,7 +122,9 @@ namespace PartyDamage
                         ulong v;
                         if (s.Totals.TryGetValue(sampleNames[i], out v)) sb.Append(v);
                     }
-                    list.Add(new XElement("s", new XAttribute("time", s.Time), new XAttribute("stage", s.Stage), new XAttribute("v", sb.ToString())));
+                    var el = new XElement("s", new XAttribute("time", s.Timer), new XAttribute("stage", s.Stage), new XAttribute("v", sb.ToString()));
+                    if (s.Time > s.Timer) el.Add(new XAttribute("stopped", s.Time - s.Timer));
+                    list.Add(el);
                 }
                 e.Add(list);
             }
@@ -139,25 +158,28 @@ namespace PartyDamage
             var namesEl = e.Element("names");
             var samplesEl = e.Element("samples");
             if (namesEl == null || samplesEl == null) return;
-            var names = namesEl.Elements("n").Select(n => n.Value).ToList();
+            var saved = namesEl.Elements("n").Select(n => n.Value).ToList();
             samples.Clear();
             sampleNames.Clear();
-            sampleNames.AddRange(names);
+            sampleNames.AddRange(saved);
+            keys.Clear();   // settled again, now the saved names are known
             foreach (var s in samplesEl.Elements("s"))
             {
-                var sample = new Sample { Time = (float)s.Attribute("time"), Stage = (int)s.Attribute("stage") };
+                float timer = (float)s.Attribute("time");
+                var sample = new Sample { Time = timer + ((float?)s.Attribute("stopped") ?? 0f), Timer = timer, Stage = (int)s.Attribute("stage") };
                 var parts = ((string)s.Attribute("v") ?? "").Split(',');
-                for (int i = 0; i < parts.Length && i < names.Count; i++)
+                for (int i = 0; i < parts.Length && i < saved.Count; i++)
                 {
                     ulong v;
                     if (parts[i].Length > 0 && ulong.TryParse(parts[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out v))
-                        sample.Totals[names[i]] = v;
+                        sample.Totals[saved[i]] = v;
                 }
                 samples.Add(sample);
             }
             if (samples.Count > 0)
             {
                 lastSampleTime = samples[samples.Count - 1].Time;
+                stopped = lastSampleTime - samples[samples.Count - 1].Timer;
                 lastStage = samples[samples.Count - 1].Stage;
                 oldSamples = ((int?)e.Attribute("version") ?? 1) < 2;
             }

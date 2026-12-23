@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- New Panel Style setting. Short shows each player's icon, total, share of the team's damage and a bar, in less space. Classic is the panel as it was, and still the default.
+- New player colours that are easier to tell apart, also for colour-blind players. K, M and B are now grey, because they used to share the players' colours.
+- Fixed a player who disconnects, and everyone in the report when a run closes, being called PlayerMaster(Clone). It also split their graph line in two.
+- Fixed the graphs stopping while the run timer is stopped, such as in the Void Fields. They now carry on whenever anyone is fighting, and end on the run's final totals.
+- Each graph's .csv has a new Timer Stopped column, for the seconds of fighting while the timer was stopped.
+- Fixed two players with the same name swapping graph lines, and a third one being left out.
+
 ## 1.1.0
 
 - Total Damage now counts minions: drones, turrets and other allies. It used to leave them out.

@@ -24,6 +24,9 @@ using UnityEngine.UI;
 
 namespace PartyDamage
 {
+    // The names are what the setting shows.
+    public enum PanelStyle { Classic, Short }
+
     [BepInDependency("droppod.lookingglass", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("chroma.raincheck", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(SettingsPage.Guid, BepInDependency.DependencyFlags.SoftDependency)]
@@ -31,12 +34,13 @@ namespace PartyDamage
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.partydamage";
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
         internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits;
         internal static ConfigEntry<int> TopHitsKept, GraphMinutes;
+        internal static ConfigEntry<PanelStyle> Style;
         internal static bool Integrated;
         internal static ConfigEntry<float> GraphInterval, WindowSeconds, HudX, HudY, HudSize;
 
@@ -45,6 +49,8 @@ namespace PartyDamage
             Log = Logger;
             ShowHud = Config.Bind("Panel", "Show Panel", true,
                 "Show the damage section while you host a run. It goes into the LookingGlass stats panel when that mod is installed, and into its own panel otherwise. Off hides it; the report key and the text file still work.");
+            Style = Config.Bind("Panel", "Panel Style", PanelStyle.Classic,
+                "Classic lists the totals as text, with the live graph under them. Short shows each player's icon, total, share of the team's damage and a bar. It takes less of the screen, and leaves out the graph, the survivor and minion damage and Most Damage Dealt, whatever their settings say.");
             ShowSplit = Config.Bind("Panel", "Show Survivor And Minion Damage", true,
                 "Under each player's total, show how much the survivor dealt and how much their minions dealt: drones, turrets and other allies. Costs one line for each player who has minion damage. Off shows only the total, which counts both either way.");
             ShowMostDamage = Config.Bind("Panel", "Show Most Damage Dealt", false,
@@ -87,6 +93,7 @@ namespace PartyDamage
                 SettingsPage.Add(this, Config, Log, "Every player's damage, live, and what caused their biggest hit. For the host.");
                 GlobalEventManager.onServerDamageDealt += OnDamage;
                 Run.onRunStartGlobal += run => Tracker.Reset();
+                Run.onServerGameOver += (run, ending) => Tracker.OnGameOver();
                 Run.onRunDestroyGlobal += run => { Tracker.OnRunEnd(); Hud.Hide(); };
                 Log.LogInfo("PartyDamage loaded. Panel: " + (Integrated ? "inside the LookingGlass stats panel" : "own panel") + ". Text file: " + Tracker.FilePath);
             }
@@ -113,15 +120,16 @@ namespace PartyDamage
             try
             {
                 bool live = NetworkServer.active && Run.instance != null;
-                if (!live) { Hud.Hide(); LiveGraph.Hide(); Section = null; return; }
+                if (!live) { Hud.Hide(); HideParts(); Section = null; return; }
                 Tracker.Tick();
                 if (ShowHud.Value && Time.unscaledTime >= nextSection)
                 {
                     nextSection = Time.unscaledTime + 0.5f;
                     Section = Tracker.PanelText();
                     LiveGraph.Refresh();
+                    PlayerBars.Refresh();
                 }
-                if (!ShowHud.Value) { Section = null; nextSection = 0f; LiveGraph.Hide(); }
+                if (!ShowHud.Value) { Section = null; nextSection = 0f; HideParts(); }
                 if (GraphKey.Value.IsDown())
                 {
                     string path = Tracker.WriteGraph();
@@ -148,8 +156,14 @@ namespace PartyDamage
                 ShowHud.Value = false;
                 Section = null;
                 Hud.Hide();
-                LiveGraph.Hide();
+                HideParts();
             }
+        }
+
+        static void HideParts()
+        {
+            LiveGraph.Hide();
+            PlayerBars.Hide();
         }
     }
 
@@ -157,7 +171,8 @@ namespace PartyDamage
     // its text the first time something reads it: a new best hit, a top hit, the report or a save.
     class Hit
     {
-        public float Time;
+        public float Time;      // on the run timer
+        public float At;        // in seconds since the game opened. The run timer can be stopped while hits land
         public float Amount;
         public string MinionToken;
         public string Inflictor;
@@ -219,7 +234,11 @@ namespace PartyDamage
             pending.Clear();
             samples.Clear();
             sampleNames.Clear();
+            names.Clear();
+            keys.Clear();
             oldSamples = false;
+            stopped = 0f;
+            lastHitAt = float.NegativeInfinity;
             lastSampleTime = float.NegativeInfinity;
             lastStage = -1;
             graphStem = "run-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
@@ -227,7 +246,8 @@ namespace PartyDamage
 
         class Sample
         {
-            public float Time;
+            public float Time;      // on the graph's clock
+            public float Timer;     // on the run timer
             public int Stage;
             public Dictionary<string, ulong> Totals = new Dictionary<string, ulong>();
         }
@@ -238,38 +258,55 @@ namespace PartyDamage
         static int lastStage = -1;
         static string graphStem = "run-unknown";
 
+        // The run timer stops in places like the Void Fields and in some boss fights, but the damage there still counts. So the graph
+        // has its own clock: the run timer, plus the time spent fighting while that was stopped. Only fighting, or a visit to the
+        // shop would be a long flat line.
+        const float FightSeconds = 5f;   // how long after a player's last hit still counts as fighting
+        static float stopped, lastHitAt = float.NegativeInfinity;
+
+        static float Now() { return Run.instance.GetRunStopwatch() + stopped; }
+
         // Called every frame while hosting. Samples every player's total damage on a timer and at each stage start.
         public static void Tick()
         {
             var run = Run.instance;
-            float now = run.GetRunStopwatch();
+            // OnGameOver took the last sample. More would add a flat line for as long as the end screen is open.
+            if (run.isGameOverServer) return;
+            if (run.isRunStopwatchPaused && UnityEngine.Time.time - lastHitAt < FightSeconds) stopped += UnityEngine.Time.deltaTime;
+            float now = Now();
             int stage = run.stageClearCount + 1;
             ClaimPending();
             if (oldSamples) AddOldMinions(Rows());
             // A RainCheck load puts the run clock back; sample again straight away.
             if (now < lastSampleTime) lastSampleTime = float.NegativeInfinity;
             if (stage == lastStage && now - lastSampleTime < Math.Max(1f, Plugin.GraphInterval.Value)) return;
-            var rows = Rows();
-            if (rows.Count == 0) return;
-            var sample = new Sample { Time = now, Stage = stage };
-            foreach (var row in rows)
-            {
-                string name = SampleName(row, sample.Totals);
-                sample.Totals[name] = row.Total;
-                if (!sampleNames.Contains(name)) sampleNames.Add(name);
-            }
             bool stageChanged = lastStage != -1 && stage != lastStage;
-            samples.Add(sample);
-            lastSampleTime = now;
-            lastStage = stage;
+            if (!AddSample()) return;
             // Written at every stage start too, so a crash or quit never loses the graph.
             if (stageChanged) { WriteGraph(); Ledger.Flush(); }
         }
 
-        // A player's name in the samples. Two players can share a name, so the second gets a number.
-        static string SampleName(Row row, Dictionary<string, ulong> taken)
+        static bool AddSample()
         {
-            return taken.ContainsKey(row.Name) ? row.Name + " (2)" : row.Name;
+            var sample = new Sample { Time = Now(), Timer = Run.instance.GetRunStopwatch(), Stage = Run.instance.stageClearCount + 1 };
+            foreach (var row in Rows())
+            {
+                if (row.Key == null) continue;
+                sample.Totals[row.Key] = row.Total;
+                if (!sampleNames.Contains(row.Key)) sampleNames.Add(row.Key);
+            }
+            if (sample.Totals.Count == 0) return false;
+            samples.Add(sample);
+            lastSampleTime = sample.Time;
+            lastStage = sample.Stage;
+            return true;
+        }
+
+        // The game has just settled everyone's final stats, so this is where the graph meets the numbers on the end screen.
+        public static void OnGameOver()
+        {
+            try { if (NetworkServer.active && Run.instance != null) AddSample(); }
+            catch (Exception e) { Plugin.Log.LogError("PartyDamage could not take the run's last sample: " + e); }
         }
 
         static string Esc(string v)
@@ -286,7 +323,7 @@ namespace PartyDamage
                 string dir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(FilePath), "graphs");
                 Directory.CreateDirectory(dir);
 
-                var csv = new StringBuilder("Time (s),Stage");
+                var csv = new StringBuilder("Time (s),Stage,Timer Stopped (s)");
                 foreach (var n in sampleNames) csv.Append(",").Append("\"").Append(n.Replace("\"", "\"\"")).Append("\"");
                 csv.Append("\r\n");
                 var json = new StringBuilder("{\"names\":[");
@@ -294,10 +331,11 @@ namespace PartyDamage
                 bool first = true;
                 foreach (var sm in samples)
                 {
-                    csv.Append(sm.Time.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append(",").Append(sm.Stage);
+                    string timer = sm.Timer.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                    csv.Append(timer).Append(",").Append(sm.Stage).Append(",").Append((sm.Time - sm.Timer).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
                     if (!first) json.Append(",");
                     first = false;
-                    json.Append("[").Append(sm.Time.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append(",").Append(sm.Stage);
+                    json.Append("[").Append(sm.Time.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append(",").Append(timer).Append(",").Append(sm.Stage);
                     foreach (var n in sampleNames)
                     {
                         ulong v;
@@ -312,7 +350,7 @@ namespace PartyDamage
 
                 File.WriteAllText(System.IO.Path.Combine(dir, graphStem + ".csv"), csv.ToString());
                 string html = System.IO.Path.Combine(dir, graphStem + ".html");
-                File.WriteAllText(html, GraphPage.Replace("__DATA__", json.ToString()));
+                File.WriteAllText(html, GraphPage.Replace("__COLOURS__", "'" + string.Join("','", graphColours) + "'").Replace("__DATA__", json.ToString()));
                 return html;
             }
             catch (Exception e)
@@ -335,12 +373,13 @@ canvas{display:block;width:100%;height:calc(100vh - 52px)}
 <canvas id='c'></canvas>
 <script>
 var D=__DATA__;
-var cols=['#7ec8ff','#7dff9a','#ffd35e','#ff6b6b','#c79bff','#ff9f5e'];
+var cols=[__COLOURS__];
 var cv=document.getElementById('c'),cx=cv.getContext('2d');
 function fmt(v){if(v<999.5)return String(Math.round(v));var u=['','K','M','B','T'],i=0;while(v>=999.995&&i<4){v/=1000;i++;}return v.toFixed(2)+' '+u[i];}
 function clock(t){t=Math.floor(t);var h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+('0'+m).slice(-2):m)+':'+('0'+s).slice(-2);}
+function timer(t){var p=D.pts,i=1;while(i<p.length-1&&p[i][0]<t)i++;var a=p[i-1],b=p[i];return b[0]>a[0]?a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]):b[1];}
 var lg='';
-D.names.forEach(function(nm,k){var last=null;D.pts.forEach(function(p){if(p[k+2]!==null)last=p[k+2];});lg+='<span class=k><i style=background:'+cols[k%cols.length]+'></i>'+nm.replace(/</g,'&lt;')+' '+(last===null?'':fmt(last))+'</span>';});
+D.names.forEach(function(nm,k){var last=null;D.pts.forEach(function(p){if(p[k+3]!==null)last=p[k+3];});lg+='<span class=k><i style=background:'+cols[k%cols.length]+'></i>'+nm.replace(/</g,'&lt;')+' '+(last===null?'':fmt(last))+'</span>';});
 document.getElementById('legend').innerHTML=lg;
 function draw(){
 var dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
@@ -349,7 +388,7 @@ var L=84,R=24,T=32,B=40,pw=w-L-R,ph=h-T-B,pts=D.pts;
 if(pts.length<2){cx.fillStyle='#aaa';cx.fillText('Not enough samples yet',L,T+20);return;}
 var t0=pts[0][0],t1=pts[pts.length-1][0];if(t1<=t0)t1=t0+1;
 var log=document.getElementById('log').checked,lo=Infinity,hi=0;
-pts.forEach(function(p){for(var i=2;i<p.length;i++){var v=p[i];if(v!==null&&v>0){if(v<lo)lo=v;if(v>hi)hi=v;}}});
+pts.forEach(function(p){for(var i=3;i<p.length;i++){var v=p[i];if(v!==null&&v>0){if(v<lo)lo=v;if(v>hi)hi=v;}}});
 if(!isFinite(lo)){lo=1;hi=10;}
 if(hi<=lo){lo=lo*0.9;hi=hi*1.1+1;}
 var a,b,ticks=[],e,m,v;
@@ -364,12 +403,12 @@ cx.font='12px Segoe UI';cx.textAlign='right';cx.textBaseline='middle';
 ticks.forEach(function(v){var y=Y(v);cx.strokeStyle='#262a35';cx.beginPath();cx.moveTo(L,y);cx.lineTo(L+pw,y);cx.stroke();cx.fillStyle='#9aa';cx.fillText(fmt(v),L-8,y);});
 cx.textAlign='center';cx.textBaseline='top';
 var n=Math.max(2,Math.floor(pw/110)),j;
-for(j=0;j<=n;j++){var t=t0+(t1-t0)*j/n;cx.fillStyle='#9aa';cx.fillText(clock(t),X(t),T+ph+8);}
+for(j=0;j<=n;j++){var t=t0+(t1-t0)*j/n;cx.fillStyle='#9aa';cx.fillText(clock(timer(t)),X(t),T+ph+8);}
 cx.setLineDash([4,4]);
-for(var i=0;i<pts.length;i++){if(i===0||pts[i][1]!==pts[i-1][1]){var x=X(pts[i][0]);cx.strokeStyle='#4a5066';cx.beginPath();cx.moveTo(x,T);cx.lineTo(x,T+ph);cx.stroke();cx.fillStyle='#c8cce0';cx.textAlign='left';cx.textBaseline='bottom';var edge=x>L+pw-70;cx.textAlign=edge?'right':'left';cx.fillText('Stage '+pts[i][1],edge?x-4:x+4,T-6);}}
+for(var i=0;i<pts.length;i++){if(i===0||pts[i][2]!==pts[i-1][2]){var x=X(pts[i][0]);cx.strokeStyle='#4a5066';cx.beginPath();cx.moveTo(x,T);cx.lineTo(x,T+ph);cx.stroke();cx.fillStyle='#c8cce0';cx.textAlign='left';cx.textBaseline='bottom';var edge=x>L+pw-70;cx.textAlign=edge?'right':'left';cx.fillText('Stage '+pts[i][2],edge?x-4:x+4,T-6);}}
 cx.setLineDash([]);
 D.names.forEach(function(nm,k){cx.strokeStyle=cols[k%cols.length];cx.lineWidth=2;cx.beginPath();var started=false;
-pts.forEach(function(p){var v=p[k+2];if(v===null||v===undefined){started=false;return;}var x=X(p[0]),y=Y(v);if(!started){cx.moveTo(x,y);started=true;}else cx.lineTo(x,y);});cx.stroke();});
+pts.forEach(function(p){var v=p[k+3];if(v===null||v===undefined){started=false;return;}var x=X(p[0]),y=Y(v);if(!started){cx.moveTo(x,y);started=true;}else cx.lineTo(x,y);});cx.stroke();});
 }
 document.getElementById('log').onchange=draw;window.onresize=draw;draw();
 </script></body></html>";
@@ -418,12 +457,14 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 records[owner] = rec;
             }
 
+            lastHitAt = UnityEngine.Time.time;
             float amount = r.damageDealt;
             float now = Run.instance.GetRunStopwatch();
             var d = r.damageInfo;
             var hit = new Hit
             {
                 Time = now,
+                At = lastHitAt,
                 Amount = amount,
                 MinionToken = minion && r.attackerBody != null ? r.attackerBody.baseNameToken : null,
                 Inflictor = InflictorName(d.inflictor),
@@ -433,7 +474,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 Coefficient = d.procCoefficient
             };
             rec.Recent.Enqueue(hit);
-            while (rec.Recent.Count > 0 && now - rec.Recent.Peek().Time > Plugin.WindowSeconds.Value) rec.Recent.Dequeue();
+            while (rec.Recent.Count > 0 && lastHitAt - rec.Recent.Peek().At > Plugin.WindowSeconds.Value) rec.Recent.Dequeue();
 
             if (Ledger.Wants(amount))
             {
@@ -531,6 +572,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
         public class Row
         {
             public string Name;
+            public string Key;      // this player's name in the samples, null until the game knows it
             public ulong Survivor, Minions, Best;
             public Record Rec;
             public CharacterMaster Master;
@@ -551,9 +593,11 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 // The game's best hit leaves out minions, so one of theirs counts when it is bigger.
                 ulong best = sheet.GetStatValueULong(StatDef.highestDamageDealt);
                 if (rec != null && rec.Best != null) best = Math.Max(best, (ulong)rec.Best.Amount);
+                string name = PlayerName(pc.master);
                 rows.Add(new Row
                 {
-                    Name = PlayerName(pc.master),
+                    Name = name,
+                    Key = SampleKey(pc.master, name),
                     Survivor = sheet.GetStatValueULong(StatDef.totalDamageDealt),
                     Minions = sheet.GetStatValueULong(StatDef.totalMinionDamageDealt),
                     Best = best,
@@ -605,33 +649,34 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
 
         public static string Format(ulong v) { return v.ToString("N0"); }
 
-        // 1286321 becomes "1.29 M". The unit is coloured so the size reads at a glance: K blue, M green, B gold, T red.
+        // 1286321 becomes "1.29 M". The unit is grey, because every other colour here stands for a player.
         static readonly string[] unitNames = { "", "K", "M", "B", "T" };
-        static readonly string[] unitColors = { "#ffffff", "#7ec8ff", "#7dff9a", "#ffd35e", "#ff6b6b" };
+        const string UnitColour = "#c3cad5";
 
-        public static string Short(ulong v)
+        // `brief` keeps three digits, "531 K" instead of "530.87 K", for where there is little room.
+        public static string Short(ulong v, bool brief = false)
         {
             if (v < 1000) return v.ToString();
             double d = v;
             int u = 0;
             while (d >= 1000 && u < unitNames.Length - 1) { d /= 1000; u++; }
+            int places = !brief || d < 10 ? 2 : d < 100 ? 1 : 0;
             // 999,999 would round up to "1000.00 K", so step up a unit instead.
-            if (Math.Round(d, 2) >= 1000 && u < unitNames.Length - 1) { d /= 1000; u++; }
-            return d.ToString("0.00") + " <color=" + unitColors[u] + ">" + unitNames[u] + "</color>";
+            if (Math.Round(d, places) >= 1000 && u < unitNames.Length - 1) { d /= 1000; u++; places = 2; }
+            return d.ToString("F" + places) + " <color=" + UnitColour + ">" + unitNames[u] + "</color>";
         }
 
         // The section shown under the LookingGlass stats, or in the own panel.
         public static string PanelText()
         {
+            // The Short style is all drawn by PlayerBars.
+            if (Plugin.Style.Value == PanelStyle.Short) return "";
             var rows = Rows();
             var sb = new StringBuilder("<margin-left=0.6em><size=115%>Total Damage</size>");
-            var seen = new Dictionary<string, ulong>();
             foreach (var row in rows)
             {
-                string key = SampleName(row, seen);
-                seen[key] = row.Total;
                 // With the graph on, the names are its legend.
-                string name = Plugin.ShowGraph.Value ? "<color=" + GraphColour(key) + ">" + row.Name + "</color>" : row.Name;
+                string name = Plugin.ShowGraph.Value ? "<color=" + NameColour(row.Key) + ">" + row.Name + "</color>" : row.Name;
                 sb.Append("\n").Append(name).Append(": ").Append(Short(row.Total));
                 if (Plugin.ShowSplit.Value && row.Minions > 0)
                     sb.Append("\n<size=80%><color=#c4c4c4>Survivor ").Append(Short(row.Survivor))
@@ -691,7 +736,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
         static void After(ref string __result)
         {
             string section = Plugin.Section;
-            if (section != null) __result = __result + "\n" + section;
+            if (!string.IsNullOrEmpty(section)) __result = __result + "\n" + section;
         }
 
         // The graph goes inside the same panel, under the text. CalculateStuff is where LookingGlass makes and fills it.
@@ -710,12 +755,13 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
         static void AfterPanel(Transform ___statTracker, TextMeshProUGUI ___textComponent)
         {
             if (failed) return;
-            try { LiveGraph.Attach(___statTracker, ___textComponent); }
+            try { LiveGraph.Attach(___statTracker, ___textComponent); PlayerBars.Attach(___statTracker, ___textComponent); }
             catch (Exception e)
             {
                 failed = true;
                 LiveGraph.Hide();
-                Plugin.Log.LogError("PartyDamage's live graph failed and is off: " + e);
+                PlayerBars.Hide();
+                Plugin.Log.LogError("PartyDamage's part of the LookingGlass panel failed and is off: " + e);
             }
         }
     }
@@ -741,6 +787,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
             rt.anchoredPosition = new Vector2(Plugin.HudX.Value, -Plugin.HudY.Value);
             text.text = Plugin.Section ?? "";
             LiveGraph.Attach(text.transform, text);
+            PlayerBars.Attach(text.transform, text);
         }
 
         static void Build()

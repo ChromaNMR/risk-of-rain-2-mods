@@ -23,13 +23,13 @@ namespace PartyDamage
         public float Start, End, Max;
         public List<GraphLine> Lines = new List<GraphLine>();   // lowest first, so the highest is drawn on top
         public List<float> Stages = new List<float>();       // when a stage started
-        public List<float> Times = new List<float>();        // the run times marked along the bottom
+        public List<Vector2> Times = new List<Vector2>();    // marked along the bottom: where, and the run timer there
     }
 
     static partial class Tracker
     {
-        // Tune the line colours here. The same order as the browser graph, so a player has one colour in both.
-        static readonly string[] graphColours = { "#7ec8ff", "#7dff9a", "#ffd35e", "#ff6b6b", "#c79bff", "#ff9f5e" };
+        // Tune the players' colours here, for every panel and graph. In this order, neighbours stay apart for colour-blind players too.
+        static readonly string[] graphColours = { "#3987e5", "#d95926", "#199e70", "#c98500", "#9085e9", "#d55181" };
         const int MaxPoints = 200;   // per line; more can't be seen at this size
 
         // Seconds between the times along the bottom: the first that gives five or fewer.
@@ -41,20 +41,57 @@ namespace PartyDamage
             return i < 0 ? "#ffffff" : graphColours[i % graphColours.Length];
         }
 
+        public static Color Colour(string sampleName)
+        {
+            Color colour;
+            ColorUtility.TryParseHtmlString(GraphColour(sampleName), out colour);
+            return colour;
+        }
+
+        // The same colour lightened, because thin letters over the game need more contrast than a line or a bar.
+        static string NameColour(string sampleName)
+        {
+            return "#" + ColorUtility.ToHtmlStringRGB(Color.Lerp(Colour(sampleName), Color.white, 0.4f));
+        }
+
+        // Turns a time on one of the graph's two clocks into the other, through the samples either side of it.
+        static float OtherClock(float t, bool fromTimer)
+        {
+            var end = new Sample { Time = Now(), Timer = Run.instance.GetRunStopwatch() };
+            var a = samples[0];
+            foreach (var b in samples.Skip(1).Concat(new[] { end }))
+            {
+                float at = fromTimer ? b.Timer : b.Time;
+                if (at >= t || b == end)
+                {
+                    float from = fromTimer ? a.Timer : a.Time, x = fromTimer ? a.Time : a.Timer, y = fromTimer ? b.Time : b.Timer;
+                    return at > from ? Mathf.Lerp(x, y, (t - from) / (at - from)) : y;
+                }
+                a = b;
+            }
+            return t;
+        }
+
         // The last `seconds` of the run from the samples, ending at the totals as they are now.
         public static GraphData Window(float seconds)
         {
             if (samples.Count == 0) return null;
-            float now = Run.instance.GetRunStopwatch();
+            float now = Now(), timer = Run.instance.GetRunStopwatch();
             var data = new GraphData { End = now, Start = Mathf.Max(now - seconds, samples[0].Time) };
             float span = data.End - data.Start;
             if (span < 1f) return null;
 
-            // Round run times, so they read the same as the game's own timer. One at the very left would stick out of the panel.
+            // Round times on the run timer, so they read the same as the game's own. One at the very left would stick out of the panel.
             float every = timeSteps.FirstOrDefault(x => span / x <= 5f);
             if (every <= 0f) every = timeSteps[timeSteps.Length - 1];
-            for (float t = Mathf.Ceil(data.Start / every) * every; t <= data.End; t += every)
-                if (t - data.Start > span * 0.04f) data.Times.Add(t);
+            float timerStart = OtherClock(data.Start, false);
+            for (float t = Mathf.Ceil(timerStart / every) * every; t <= timer; t += every)
+            {
+                float at = OtherClock(t, true);
+                if (at - data.Start > span * 0.04f) data.Times.Add(new Vector2(at, t));
+            }
+            // The timer has been stopped for everything on show, so say where it stopped.
+            if (timer - timerStart < 1f) data.Times = new List<Vector2> { new Vector2(data.Start + span / 2f, timer) };
 
             // From the last sample at or before the left edge.
             int first = samples.Count - 1;
@@ -63,16 +100,11 @@ namespace PartyDamage
                 if (samples[i].Stage != samples[i - 1].Stage && samples[i].Time > data.Start) data.Stages.Add(samples[i].Time);
             int step = 1 + (samples.Count - first) / MaxPoints;
 
-            var totals = new Dictionary<string, ulong>();
             foreach (var row in Rows())
             {
-                string name = SampleName(row, totals);
-                totals[name] = row.Total;
-                var line = new GraphLine();
-                Color colour;
-                ColorUtility.TryParseHtmlString(GraphColour(name), out colour);
-                line.Colour = colour;
-                line.Icon = Portrait(row.Master);
+                string name = row.Key;
+                if (name == null) continue;
+                var line = new GraphLine { Colour = Colour(name), Icon = Portrait(row.Master) };
 
                 double from = -1;   // this player's total at the left edge
                 for (int i = first; i < samples.Count; i++)
@@ -104,7 +136,7 @@ namespace PartyDamage
         }
 
         // From the prefab and not the body in the stage, so a dead player keeps their icon.
-        static Texture Portrait(CharacterMaster master)
+        public static Texture Portrait(CharacterMaster master)
         {
             var body = master && master.bodyPrefab ? master.bodyPrefab.GetComponent<CharacterBody>() : null;
             return body ? body.portraitIcon : null;
@@ -130,25 +162,18 @@ namespace PartyDamage
         internal const float LineWidth = 1f, GridWidth = 0.6f;
         static readonly Color LabelColour = new Color(0.72f, 0.76f, 0.80f, 1f);
 
-        const float IconSize = 22f, IconEdge = 1.5f;   // the edge is in the player's line colour
-        static readonly Color IconBack = new Color(0.07f, 0.08f, 0.11f, 1f);
+        const float IconSize = 22f;
 
         // TimeHeight is the strip for the times. The right side leaves room for half an icon, which sits on the end of its line.
         const float Height = 150f, TimeHeight = 16f, Inset = 6f, Right = Inset + IconSize / 2f;
         const float PlotHeight = Height - TimeHeight - Inset;
-
-        class Icon
-        {
-            public Image Edge;
-            public RawImage Face;
-        }
 
         static GameObject root;
         static Transform holder;
         static TextMeshProUGUI source;
         static GraphPlot plot;
         static readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
-        static readonly List<Icon> icons = new List<Icon>();
+        static readonly List<Face> icons = new List<Face>();
         static bool logged;
 
         public static void Hide()
@@ -164,23 +189,13 @@ namespace PartyDamage
         // when the graph is already there.
         public static void Attach(Transform panel, TextMeshProUGUI text)
         {
-            if (!Plugin.ShowGraph.Value || Plugin.Section == null || !panel || !text) { if (root) Hide(); return; }
+            bool wanted = Plugin.ShowGraph.Value && Plugin.Style.Value == PanelStyle.Classic && Plugin.Section != null;
+            if (!wanted || !panel || !text) { if (root) Hide(); return; }
             if (!root || holder != panel) { Hide(); Build(panel, text); Refresh(); }
+            Parts.Place(root, panel, text, 300f, Height);
 
             var rt = (RectTransform)root.transform;
             float width = text.rectTransform.rect.width;
-            if (text.transform == panel)
-            {
-                // The text is the panel itself (PartyDamage's own, or LookingGlass's detached one), so hang below its last line.
-                rt.sizeDelta = new Vector2(300f, Height);
-                rt.anchoredPosition = new Vector2(0f, -text.preferredHeight);
-            }
-            else
-            {
-                // LookingGlass's panel stacks what is in it, so being last is enough.
-                if (rt.GetSiblingIndex() != panel.childCount - 1) rt.SetAsLastSibling();
-                if (width > 1f) rt.sizeDelta = new Vector2(width, Height);
-            }
             if (logged || width < 1f) return;
             logged = true;
             Plugin.Log.LogInfo("Live graph placed in " + panel.name + ": " + rt.rect.width + " x " + rt.rect.height + " under text " + width + " x " + text.rectTransform.rect.height);
@@ -190,41 +205,14 @@ namespace PartyDamage
         {
             holder = panel;
             source = text;
-            root = new GameObject("PartyDamageGraph", typeof(RectTransform), typeof(LayoutElement));
-            root.layer = panel.gameObject.layer;
-            root.transform.SetParent(panel, false);
-            var rt = (RectTransform)root.transform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-            rt.sizeDelta = new Vector2(280f, Height);
-            var layout = root.GetComponent<LayoutElement>();
-            layout.ignoreLayout = text.transform == panel;
-            layout.minHeight = layout.preferredHeight = Height;
-            layout.flexibleWidth = 1f;
+            root = Parts.Block("PartyDamageGraph", panel, text);
 
             var go = new GameObject("Plot", typeof(RectTransform), typeof(CanvasRenderer));
             go.layer = root.layer;
             go.transform.SetParent(root.transform, false);
             plot = go.AddComponent<GraphPlot>();
             plot.raycastTarget = false;
-            Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight), new Vector2(-Right, -Inset));
-        }
-
-        static void Stretch(RectTransform rt, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
-        {
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.offsetMin = offsetMin;
-            rt.offsetMax = offsetMax;
-        }
-
-        static T Part<T>(string name, Transform parent) where T : Graphic
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = root.layer;
-            go.transform.SetParent(parent, false);
-            var part = go.AddComponent<T>();
-            part.raycastTarget = false;
-            return part;
+            Parts.Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight), new Vector2(-Right, -Inset));
         }
 
         // Labels and icons are kept and reused, so a refresh makes nothing new.
@@ -232,7 +220,7 @@ namespace PartyDamage
         {
             if (i == labels.Count)
             {
-                var made = Part<TextMeshProUGUI>("Label", plot.transform);
+                var made = Parts.Add<TextMeshProUGUI>("Label", plot.transform);
                 made.font = source.font;
                 made.color = LabelColour;
                 made.enableWordWrapping = false;
@@ -246,20 +234,9 @@ namespace PartyDamage
             return label;
         }
 
-        static Icon IconAt(int i)
+        static Face IconAt(int i)
         {
-            if (i == icons.Count)
-            {
-                var made = new Icon { Edge = Part<Image>("Icon", plot.transform) };
-                // Portraits are partly see-through, so a solid back keeps the lines and other icons from showing in them.
-                var back = Part<Image>("Back", made.Edge.transform);
-                back.color = IconBack;
-                made.Face = Part<RawImage>("Face", made.Edge.transform);
-                var edge = new Vector2(IconEdge, IconEdge);
-                Stretch(back.rectTransform, Vector2.zero, Vector2.one, edge, -edge);
-                Stretch(made.Face.rectTransform, Vector2.zero, Vector2.one, edge, -edge);
-                icons.Add(made);
-            }
+            if (i == icons.Count) icons.Add(new Face(plot.transform));
             icons[i].Edge.gameObject.SetActive(true);
             return icons[i];
         }
@@ -286,27 +263,25 @@ namespace PartyDamage
                 bool under = at * PlotHeight + 15f > PlotHeight + Inset;
                 var label = Label(used++, Tracker.Tick(i * step), under ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.BottomLeft);
                 var corner = new Vector2(0f, at);
-                Stretch(label.rectTransform, corner, corner, new Vector2(2f, under ? -15f : 0f), new Vector2(70f, under ? 0f : 15f));
+                Parts.Stretch(label.rectTransform, corner, corner, new Vector2(2f, under ? -15f : 0f), new Vector2(70f, under ? 0f : 15f));
             }
             if (data != null)
             {
-                foreach (float t in data.Times)
+                foreach (var t in data.Times)
                 {
-                    var foot = new Vector2((t - data.Start) / (data.End - data.Start), 0f);
-                    var label = Label(used++, Tracker.ClockText(t), TextAlignmentOptions.Top);
-                    Stretch(label.rectTransform, foot, foot, new Vector2(-25f, -TimeHeight), new Vector2(25f, -2f));
+                    var foot = new Vector2((t.x - data.Start) / (data.End - data.Start), 0f);
+                    var label = Label(used++, Tracker.ClockText(t.y), TextAlignmentOptions.Top);
+                    Parts.Stretch(label.rectTransform, foot, foot, new Vector2(-25f, -TimeHeight), new Vector2(25f, -2f));
                 }
                 // Each icon goes in front of the one before, and the lines come lowest first, so the most damage is on top.
                 foreach (var line in data.Lines)
                 {
                     var icon = IconAt(shown++);
-                    icon.Edge.color = line.Colour;
-                    icon.Face.texture = line.Icon;
-                    icon.Face.enabled = line.Icon;
+                    icon.Show(line.Icon, line.Colour);
                     // Held above the bottom line, so it never covers the times.
                     float half = IconSize / 2f, y = Mathf.Max(line.Points[line.Points.Count - 1].y / top, half / PlotHeight);
                     var tip = new Vector2(1f, y);
-                    Stretch(icon.Edge.rectTransform, tip, tip, new Vector2(-half, -half), new Vector2(half, half));
+                    Parts.Stretch(icon.Edge.rectTransform, tip, tip, new Vector2(-half, -half), new Vector2(half, half));
                     icon.Edge.transform.SetAsLastSibling();
                 }
             }
@@ -342,8 +317,8 @@ namespace PartyDamage
                 float y = r.yMin + i * step / top * r.height;
                 Line(vh, new Vector2(r.xMin, y), new Vector2(r.xMax, y), LiveGraph.GridWidth, LiveGraph.GridLine);
             }
-            foreach (float t in data.Times)
-                Upright(vh, r, (t - data.Start) / span, LiveGraph.GridLine, false);
+            foreach (var t in data.Times)
+                Upright(vh, r, (t.x - data.Start) / span, LiveGraph.GridLine, false);
             foreach (float t in data.Stages) Upright(vh, r, (t - data.Start) / span, LiveGraph.StageLine, true);
 
             foreach (var line in data.Lines)

@@ -8,7 +8,7 @@ Shows every player's damage live, with a graph, and records what caused each pla
 
 - **Total Damage** for each player, as short numbers. It counts their minions: drones, turrets and other allies.
 - **Survivor and minion damage** under that total, for each player whose minions have dealt any.
-- **A live graph** of the damage each player and their minions dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Each line ends in the player's survivor icon, and its colour matches their name. Run time is along the bottom, and dashed lines mark the start of a stage.
+- **A live graph** of the damage each player and their minions dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Each line ends in the player's survivor icon, and its colour matches their name. Run time is along the bottom, and dashed lines mark the start of a stage. When the run timer is stopped, the graph still moves while anyone is fighting.
 
 **Best with [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/):** the totals and the graph go inside its stats panel, under your own stats and DPS. Without it, they have a panel of their own.
 
@@ -31,6 +31,7 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show Panel | On | Shows the damage section |
+| Panel Style | Classic | Classic is text with the graph under it. Short is icons and bars: it takes less space, and leaves out the graph, survivor and minion damage, and biggest hits |
 | Show Survivor And Minion Damage | On | Splits each total into survivor and minion damage, on a line under it |
 | Show Most Damage Dealt | Off | Adds each player's biggest hit and its cause |
 | Show Live Graph | On | Shows the graph |

@@ -62,6 +62,8 @@ namespace ChromaShared
             var shortcut = entry as ConfigEntry<KeyboardShortcut>;
             if (shortcut != null) return new KeyBindOption(shortcut, restart);
 
+            if (entry.SettingType.IsEnum) return new ChoiceOption(entry, restart);
+
             var number = entry as ConfigEntry<float>;
             var floats = range as AcceptableValueRange<float>;
             if (number != null && floats != null)
