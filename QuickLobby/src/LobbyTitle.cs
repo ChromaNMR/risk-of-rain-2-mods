@@ -12,7 +12,7 @@ namespace QuickLobby
     class LobbyTitle
     {
         // Tune the colours here. The invite button and the small words are shades of the title's.
-        static readonly Color TitleFill = new Color(0.78f, 0.5f, 0.1f, 1f);             // the edge shines brighter than this, the rest darker
+        static readonly Color TitleFill = new Color(0.36f, 0.42f, 0.5f, 1f);            // the edge shines brighter than this, the rest darker
         static readonly Color InviteFill = Color.Lerp(Color.black, TitleFill, 0.3f);
         static readonly Color InviteHover = Color.Lerp(Color.black, TitleFill, 0.65f);
         static readonly Color SmallWords = Color.Lerp(Color.white, TitleFill, 0.25f);
