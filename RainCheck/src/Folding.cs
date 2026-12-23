@@ -1,6 +1,7 @@
 // The sections below the Lobby title, Difficulty, Expansions, Artifacts and Karma, each folding down to its title. An arrow in
 // the title does it by hand, which is kept for the next lobby. Opening the box under Lobby folds them by itself, from the bottom
-// up and only as many as it takes for the rest to fit, and closing it opens those again.
+// up and only as many as it takes for the rest to fit, and closing it opens those again. The box under a title is what shrinks,
+// so its bottom edge travels up into the title and covers what is in it on the way.
 using System.Collections.Generic;
 using RoR2;
 using RoR2.UI;
@@ -16,16 +17,131 @@ namespace RainCheck
         static readonly Color ArrowHover = new Color(1f, 1f, 1f, 0.18f);
         const float ButtonSize = 42f;
 
+        const float FadeHeight = 14f;       // a box fades out over its last few pixels, where its outline has no room left
+        const float OverHeight = 10f;       // and what is drawn over it, over its first few
+
         const float FillingSeconds = 3f;    // the game fills the sections over the first frames of a lobby
+
+        // One thing under a title: the framed box with the choices in it, or the line that says there are none.
+        class Part
+        {
+            readonly LayoutElement hold;
+            readonly RectMask2D cut;            // cuts what is in the box, and not the box's own outline
+            readonly CanvasGroup group;
+            readonly ILayoutElement[] own;
+            readonly GridLayoutGroup grid;      // null when the choices aren't in rows
+            readonly TextAnchor alignment;
+            readonly RectTransform text;        // the line that says there are none, which has its box a little further in
+            readonly float inset;
+            readonly Vector2 textMin, textFrom, textTo;
+            readonly List<CanvasGroup> over = new List<CanvasGroup>();
+            bool pinned;
+
+            public Part(Transform t)
+            {
+                own = t.GetComponents<ILayoutElement>();
+                hold = t.gameObject.AddComponent<LayoutElement>();
+                hold.layoutPriority = 2;
+                hold.enabled = false;
+                group = GroupOn(t.gameObject);
+                grid = t.GetComponent<GridLayoutGroup>();
+                if (grid) alignment = grid.childAlignment;
+
+                var image = t.GetComponentInChildren<Image>(true);
+                var box = image ? image.transform : t;
+                if (box != t)
+                {
+                    inset = -((RectTransform)box).sizeDelta.y;
+                    var words = box.GetComponentInChildren<TMP_Text>(true);
+                    if (words)
+                    {
+                        text = words.rectTransform;
+                        textMin = text.anchorMin;
+                        textFrom = text.offsetMin;
+                        textTo = text.offsetMax;
+                    }
+                }
+                cut = box.GetComponent<RectMask2D>();
+                if (!cut) cut = box.gameObject.AddComponent<RectMask2D>();
+                cut.enabled = false;
+            }
+
+            static CanvasGroup GroupOn(GameObject go)
+            {
+                var found = go.GetComponent<CanvasGroup>();
+                return found ? found : go.AddComponent<CanvasGroup>();
+            }
+
+            // open: 1 open, 0 folded. Returns the height it takes.
+            public float Shrink(float open, bool moving)
+            {
+                bool held = moving || open < 1f;
+                float full = Full, height = full * open;
+                Pin(held, full);
+                hold.minHeight = hold.preferredHeight = height;
+                hold.enabled = held;
+                // Only while it moves: what the game opens or outlines past the edge of the box would be cut too.
+                if (moving && !cut.enabled) FindOver();
+                cut.enabled = moving;
+                group.alpha = held ? Mathf.Clamp01((height - inset) / FadeHeight) : 1f;
+                group.blocksRaycasts = group.interactable = !held;      // a controller would walk into them
+                foreach (var g in over) if (g) g.alpha = held ? Mathf.Clamp01(1f - (full - height) / OverHeight) : 1f;
+                return height;
+            }
+
+            // The outline and lock of a choice are drawn over everything else in the lobby, so no box can cut them.
+            void FindOver()
+            {
+                over.Clear();
+                foreach (var o in hold.GetComponentsInChildren<RefreshCanvasDrawOrder>(true)) over.Add(GroupOn(o.gameObject));
+            }
+
+            // Left to the game, what is in the box moves as it shrinks: it centres the rows that fit, so they bob up and down, and
+            // squeezes the text. Held from the top, it stays put.
+            void Pin(bool on, float full)
+            {
+                if (pinned == on) return;
+                pinned = on;
+                if (grid) grid.childAlignment = on ? (TextAnchor)((int)alignment % 3) : alignment;
+                if (!text) return;
+                text.anchorMin = on ? new Vector2(textMin.x, text.anchorMax.y) : textMin;
+                text.offsetMin = on ? new Vector2(textFrom.x, textTo.y - (full - inset + textTo.y - textFrom.y)) : textFrom;
+                text.offsetMax = textTo;
+            }
+
+            public void Remove()
+            {
+                Shrink(1f, false);
+                Object.Destroy(hold);
+                Object.Destroy(cut);
+            }
+
+            // The height the game gives it, whatever Hold says.
+            public float Full
+            {
+                get
+                {
+                    float height = 0f;
+                    int priority = int.MinValue;
+                    foreach (var e in own)
+                    {
+                        float wants = Mathf.Max(e.minHeight, e.preferredHeight);
+                        if (wants < 0f || e.layoutPriority < priority) continue;
+                        height = e.layoutPriority > priority ? wants : Mathf.Max(height, wants);
+                        priority = e.layoutPriority;
+                    }
+                    return height;
+                }
+            }
+        }
 
         class Section
         {
             public RuleCategoryController Rules;
             public RectTransform Title;
             public TMP_Text Words;
-            public VerticalLayoutGroup Layout;
+            public readonly Dictionary<Transform, Part> Parts = new Dictionary<Transform, Part>();
             public LayoutElement Hold;          // the height while folded or moving. Off while open, so the game's own holds
-            public RectMask2D Cut;
             public Arrow Arrow;
             public Glide Open;                  // 1 open, 0 folded
             public bool ByHand, ByItself, KeptOpen, Counted;
@@ -33,7 +149,22 @@ namespace RainCheck
             public bool Folded { get { return ByHand || ByItself; } }
             public bool Shown { get { return Rules && Rules.gameObject.activeSelf; } }
             public string Name { get { return Rules.categoryHeaderLanguageController.token; } }
-            public float Full { get { return Mathf.Max(Layout.preferredHeight, LobbyTitle.Height); } }
+            public float Full
+            {
+                get
+                {
+                    float sum = LobbyTitle.Height;
+                    foreach (var p in Parts) if (p.Key && p.Key.gameObject.activeSelf) sum += p.Value.Full;
+                    return sum;
+                }
+            }
+
+            // Everything under the title. The game makes some of it anew, such as the line that says there are no artifacts.
+            public void FindParts()
+            {
+                foreach (Transform t in Rules.transform)
+                    if (t != Title && !Parts.ContainsKey(t)) Parts.Add(t, new Part(t));
+            }
         }
 
         readonly RuleBookViewer rules;
@@ -131,16 +262,13 @@ namespace RainCheck
             {
                 Rules = made,
                 Title = (RectTransform)made.transform.Find("Header"),
-                Words = made.categoryHeaderLanguageController.GetComponent<TMP_Text>(),
-                Layout = made.GetComponent<VerticalLayoutGroup>()
+                Words = made.categoryHeaderLanguageController.GetComponent<TMP_Text>()
             };
             s.Title.GetComponent<LayoutElement>().minHeight = LobbyTitle.Height;    // or the game squeezes the title first
             s.Hold = made.gameObject.AddComponent<LayoutElement>();
             s.Hold.layoutPriority = 2;
             s.Hold.enabled = false;
-            s.Cut = made.GetComponent<RectMask2D>();
-            if (!s.Cut) s.Cut = made.gameObject.AddComponent<RectMask2D>();
-            s.Cut.enabled = false;
+            s.FindParts();
 
             // Over the game's edit button, which fills the whole title.
             float inset = (LobbyTitle.Height - ButtonSize) / 2f;
@@ -170,32 +298,18 @@ namespace RainCheck
 
         static void Apply(Section s)
         {
-            bool still = !s.Open.Moving;
-            float open = s.Open.Value;
-            if (s.Hold.enabled != (!still || open < 1f))
+            s.FindParts();
+            bool held = s.Open.Moving || s.Open.Value < 1f;
+            if (!held && !s.Hold.enabled) return;
+            float height = LobbyTitle.Height;
+            foreach (var pair in s.Parts)
             {
-                s.Hold.enabled = !s.Hold.enabled;
-                if (!s.Hold.enabled) Contents(s, 1f);
+                if (!pair.Key) continue;
+                float part = pair.Value.Shrink(s.Open.Value, s.Open.Moving);
+                if (pair.Key.gameObject.activeSelf) height += part;
             }
-            // Only while it moves: the list Edit opens beside the column could be cut too.
-            if (s.Cut.enabled == still) s.Cut.enabled = !still;
-            if (!s.Hold.enabled) return;
-            s.Hold.minHeight = s.Hold.preferredHeight = LobbyTitle.Height + (s.Full - LobbyTitle.Height) * open;
-            Contents(s, Mathf.Clamp01(open * 1.5f));
-        }
-
-        // Everything under the title. The game makes some of it anew, such as the line that says there are no artifacts.
-        static void Contents(Section s, float alpha)
-        {
-            bool usable = alpha >= 1f;
-            foreach (Transform part in s.Rules.transform)
-            {
-                if (part == s.Title) continue;
-                var group = part.GetComponent<CanvasGroup>();
-                if (!group) group = part.gameObject.AddComponent<CanvasGroup>();
-                group.alpha = alpha;
-                group.blocksRaycasts = group.interactable = usable;     // a controller would walk into them
-            }
+            s.Hold.minHeight = s.Hold.preferredHeight = height;
+            s.Hold.enabled = held;
         }
 
         // A folded Artifacts says how many are on, which is otherwise only seen in what is folded away.
@@ -234,9 +348,8 @@ namespace RainCheck
             foreach (var s in sections)
             {
                 if (!s.Rules) continue;
-                Contents(s, 1f);
+                foreach (var pair in s.Parts) if (pair.Key) pair.Value.Remove();
                 Object.Destroy(s.Hold);
-                Object.Destroy(s.Cut);
                 foreach (var link in s.Title.GetComponentsInChildren<Beside>(true)) Object.Destroy(link);
                 var fold = s.Title.Find("RainCheck Fold");
                 if (fold) Object.Destroy(fold.gameObject);
