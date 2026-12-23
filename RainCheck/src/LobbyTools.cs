@@ -1,6 +1,6 @@
-// The lobby features that have nothing to do with saving: Skip To Lobby (Skip.cs), Invite Default, Lobby Setup and the folding
-// sections (LobbyPanel.cs). They start apart from saving, with patches of their own, so a game update that breaks either one
-// leaves the other working.
+// The lobby features that have nothing to do with saving: Wait For Everyone (ReadyWait.cs), Skip To Lobby (Skip.cs), Invite
+// Default, Lobby Setup and the folding sections (LobbyPanel.cs). They start apart from saving, with patches of their own, so a
+// game update that breaks one leaves the others working.
 using System;
 using System.Reflection;
 using BepInEx.Bootstrap;
@@ -13,23 +13,35 @@ namespace RainCheck
 {
     static class LobbyTools
     {
-        // The mod these came from. With it still installed, both would add the same buttons, so these stay off.
-        public const string QuickLobby = "chroma.quicklobby";
+        // The mods these came from. With one still installed, both would do the same thing, so what came from it stays off.
+        public const string QuickLobby = "chroma.quicklobby", HostReady = "chroma.hostready";
+
+        public static bool HasHostReady { get { return Chainloader.PluginInfos.ContainsKey(HostReady); } }
 
         // False when Skip To Lobby can't do anything, which the Settings tab shows.
         public static bool SkipWorks { get; private set; }
 
+        // The same for Wait For Everyone, in Lobby Setup.
+        public static bool WaitWorks { get; private set; }
+
         public static void Start()
         {
+            if (HasHostReady)
+                Plugin.Log.LogWarning("HostReady is part of RainCheck now. Remove it to use RainCheck's own Wait For Everyone, which is off until then.");
+            else WaitWorks = Try("Wait For Everyone", Plugin.Guid + ".wait", ReadyWait.Start);
             if (Chainloader.PluginInfos.ContainsKey(QuickLobby))
             {
                 Plugin.Log.LogWarning("QuickLobby is part of RainCheck now. Remove it to use RainCheck's own Skip To Lobby, Invite Default and Lobby Setup, which are off until then.");
                 return;
             }
-            try { Remembered.Load(); }
+            try
+            {
+                Remembered.Load();
+                if (ReadyWait.PauseWasAllowed) Remembered.KeepPause(true);
+            }
             catch (Exception e)
             {
-                Plugin.Log.LogError("The lobby features failed to start and are off. Saving still works: " + e);
+                Plugin.Log.LogError("Skip To Lobby, Invite Default and Lobby Setup failed to start and are off. Saving still works: " + e);
                 return;
             }
             SkipWorks = Try("Skip To Lobby", Plugin.Guid + ".skip", StartSkip);
@@ -77,7 +89,7 @@ namespace RainCheck
             h.Patch(panel, postfix: new HarmonyMethod(typeof(LobbyPanel), "AfterListUpdate"));
         }
 
-        static MethodInfo Find(Type type, string method)
+        public static MethodInfo Find(Type type, string method)
         {
             var found = AccessTools.Method(type, method);
             if (found == null) throw new MissingMethodException("The game changed: " + type.Name + "." + method + " not found");

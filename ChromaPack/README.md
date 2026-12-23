@@ -1,6 +1,6 @@
 # ChromaPack
 
-Installs all eight of my Risk of Rain 2 mods at once. The pack has no code of its own, so you can disable or remove any mod you don't want and the rest keep working.
+Installs seven of my Risk of Rain 2 mods at once. The pack has no code of its own, so you can disable or remove any mod you don't want and the rest keep working.
 
 **Who needs it:** only you. Nobody else in your lobby has to install anything.
 
@@ -30,8 +30,7 @@ These work in single player and when you host:
 
 | Mod | What it does |
 | --- | --- |
-| [RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) | Saves a run so you can pick it up later. This is an early version |
-| [HostReady](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/HostReady/) | Makes the lobby wait until everyone has pressed Ready |
+| [RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) | Saves a run so you can pick it up later, and sets up your lobby. This is an early version |
 | [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) | Shows every player's damage, live, with a graph |
 
 If you play with an Xbox controller, disable PlayStationIcons, which has no settings.

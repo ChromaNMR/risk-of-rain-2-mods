@@ -54,8 +54,8 @@ namespace RainCheck
         // What you picked in Lobby Setup, however the lobby is opened.
         public static void ApplySwitches()
         {
-            // Once, since the game keeps these two until it closes. Only away from the game's own default, so HostReady's
-            // Always Allow Multiplayer Pause isn't undone here.
+            // Once, since the game keeps these two until it closes, and a change made on its own host screen should last. Only away
+            // from the game's own default, so another mod that sets them isn't undone here.
             if (switchesSet) return;
             switchesSet = true;
             if (pause.Value) Set("sv_allow_multiplayer_pause", "1");

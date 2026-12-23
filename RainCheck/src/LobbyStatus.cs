@@ -27,7 +27,8 @@ namespace RainCheck
         static readonly Color ShadowColour = new Color(0f, 0f, 0f, 0.85f);        // drop shadow behind the text
         const float ShadowOffset = 0.035f;  // how far the shadow sits down and right, as a share of the strip's height
         const float CutShare = 0.22f;       // how far each cut corner reaches, as a share of the strip's height
-        const float Gap = 6f;       // the same gap HostReady leaves, so the stacked strips look even
+        const float Gap = 6f;       // the same gap WaitingLine leaves, so the two look even
+        public const string StripName = "RainCheckLobbyStatus";    // HostReady looks for it by this name too, so it stays
 
         static CharacterSelectController lobby;
         static VoteInfoPanelController votePanel;
@@ -82,7 +83,7 @@ namespace RainCheck
                 votePanel = UnityEngine.Object.FindObjectsOfType<VoteInfoPanelController>()
                     .FirstOrDefault(v => v.voteController && v.voteController.GetComponent<PreGameController>());
             }
-            // Under the vote box when there is one; under Ready otherwise. HostReady puts its HAHAHA strip under this one.
+            // Under the vote box when there is one; under Ready otherwise. WaitingLine puts who isn't ready under this one.
             var anchor = votePanel ? (RectTransform)votePanel.transform : readyRt;
             if (!strip || strip.transform.parent != anchor.parent) Build(anchor, readyRt);
 
@@ -205,13 +206,12 @@ namespace RainCheck
             shadow.rectTransform.offsetMax = new Vector2(drop, -drop);
         }
 
-        // Named so HostReady can find it and put its HAHAHA strip underneath.
         static void Build(RectTransform anchor, RectTransform ready)
         {
             if (strip) UnityEngine.Object.Destroy(strip);
             shownKey = null;
             shownHeight = -1f;
-            strip = new GameObject("RainCheckLobbyStatus", typeof(RectTransform));
+            strip = new GameObject(StripName, typeof(RectTransform));
             strip.transform.SetParent(anchor.parent, false);
             strip.AddComponent<LayoutElement>().ignoreLayout = true;
             border = Shaped(strip);

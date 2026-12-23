@@ -8,7 +8,7 @@ default:
 build mod:
     pwsh -NoProfile -File scripts/build.ps1 {{mod}}
 
-# Check mods are fit to release: just check, or just check RainCheck,HostReady
+# Check mods are fit to release: just check, or just check RainCheck,PartyDamage
 check *mods:
     pwsh -NoProfile -File scripts/check.ps1 {{mods}}
 

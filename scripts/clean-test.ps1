@@ -1,13 +1,13 @@
 # Starts the game with BepInExPack and one mod at a time, to prove each mod runs without anything else installed.
 # Usage: clean-test.ps1                      every public mod, one launch each
-#        clean-test.ps1 RainCheck,HostReady  only these
+#        clean-test.ps1 RainCheck,PartyDamage  only these
 #        -With Rune580-Risk_Of_Options       adds packages from r2modman's cache to every launch, such as a mod to test beside
 #        -Together                           one launch with all the mods in it
 #        -PlayIntro                          leaves out the skip-intro mod, which is otherwise in every launch to save time
 # The profile it builds is .testprofile in the repo, so r2modman's own profiles are never touched. It stops at the main
 # menu, so it proves a mod loads, not that it does its job in a run.
 param(
-    [string[]]$Mods = @('ActiveHexes', 'FreeMouse', 'HostReady', 'MimicMarker', 'PartyDamage', 'PlayStationIcons', 'QuietWarBonds', 'RainCheck', 'SeekerHud'),
+    [string[]]$Mods = @('ActiveHexes', 'FreeMouse', 'MimicMarker', 'PartyDamage', 'PlayStationIcons', 'QuietWarBonds', 'RainCheck', 'SeekerHud'),
     [string[]]$With = @(),
     [switch]$Together,
     [switch]$PlayIntro,

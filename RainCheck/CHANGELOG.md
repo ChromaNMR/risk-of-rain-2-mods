@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+- HostReady is part of RainCheck now. Its settings carry over the first time you start the game, so you can remove it.
+- Wait For Everyone: the run starts only when every player has pressed Ready, and a line under the lobby box names who isn't. Turn it on under Lobby, then Lobby Setup. Off by default, unless you had it on in HostReady.
+- HostReady's Always Allow Multiplayer Pause is now Multiplayer Pause in Lobby Setup, which is kept for your next lobby.
+
 ## 0.11.0
 
 - Invite Default: one button in the lobby sends a Steam invite to the friends you always play with. Pick them under Lobby, then Default Friends.

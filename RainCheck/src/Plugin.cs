@@ -18,12 +18,13 @@ namespace RainCheck
     [BepInDependency(OtherSaveMod.ProperSave, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(OtherSaveMod.CheepSave, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(LobbyTools.QuickLobby, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(LobbyTools.HostReady, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(SettingsPage.Guid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInPlugin(Guid, "RainCheck", Version)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.raincheck";
-        public const string Version = "0.11.0";
+        public const string Version = "0.12.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -110,6 +111,7 @@ namespace RainCheck
             SkipToLobby = Config.Bind("Lobby", "Skip To Lobby", false,
                 "Host only. On: Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. " +
                 "Back from the lobby still shows the multiplayer menu. Off: Multiplayer opens that menu first, as in the normal game.");
+            ReadyWait.Bind(Config);
             OtherSaveMod.Find();
             SettingsPage.Add(this, Config, Log, "Save a run and pick it up later, and set up your lobby faster. For the host. Saving and loading are in the pause menu.");
             Started = TryStart();

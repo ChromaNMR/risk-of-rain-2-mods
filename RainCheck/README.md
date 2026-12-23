@@ -42,12 +42,19 @@ Press **Lobby**, then **Lobby Setup**. Each change applies at once, for everyone
 | --- | --- |
 | Game Mode | Classic, Eclipse or Simulacrum. Locked once the run is starting |
 | Visibility | Private, Friends Only or Public |
+| Wait For Everyone | On starts the run only once every player has pressed Ready |
 | Multiplayer Pause | On lets any player pause the game for everyone |
 | Remote Operation | On lets dead players pay to come back as a drone |
 | Password | Players type it to join |
 | Open Host Screen | Takes everyone back to the menu and opens Create Multiplayer Game, for the game name, tags and rule voting |
 
-Multiplayer Pause and Remote Operation are kept for your next lobby. Game Mode and Visibility are kept too while Skip To Lobby is on. HostReady's Always Allow Multiplayer Pause turns Multiplayer Pause back on in each new lobby.
+Wait For Everyone, Multiplayer Pause and Remote Operation are kept for your next lobby. Game Mode and Visibility are kept too while Skip To Lobby is on.
+
+### Waiting For Everyone
+
+With **Wait For Everyone** on, the lobby holds when the countdown ends until the last player presses Ready. A line under the RainCheck strip names who isn't ready. Someone who leaves isn't waited on, and players without RainCheck notice nothing but the wait. The host's console command `pregame_start_run` still starts the run at once.
+
+This was a mod of its own, HostReady. Its settings carry over, so remove it: while both are installed, HostReady does the waiting.
 
 ### Folding Sections
 
@@ -102,11 +109,13 @@ Each mod keeps its own saves.
 
 If an update to the other mod stops RainCheck telling what it is doing, RainCheck stops saving and loading rather than risk both mods loading at once. The strip says **Saving Off**, and your saves are kept.
 
+Wait_For_All_Ready_Votes and ReadyConfig change the same Ready vote as Wait For Everyone. Use one or the other.
+
 ## Settings
 
 ![The Settings tab, with what each setting does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/5-settings.jpg)
 
-They're on RainCheck's Settings tab, with the keys in your mod manager's config editor. [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) shows them all too, but RainCheck doesn't need it.
+They're on RainCheck's Settings tab. The keys and the last three are in your mod manager's config editor instead. [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) shows them all too, but RainCheck doesn't need it.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -124,6 +133,9 @@ They're on RainCheck's Settings tab, with the keys in your mod manager's config 
 | Hide Tutorial Box | Off | Hides the Enable Tutorial box above Ready, and keeps the tutorial off |
 | Confirm Leaving | On | Back asks before it leaves a multiplayer lobby, which ends it for everyone in it |
 | Skip To Lobby | Off | Multiplayer on the main menu opens a lobby straight away. Off opens the multiplayer menu first, as in the normal game |
+| Wait For Everyone | Off | The run starts only when every player has pressed Ready. Also in Lobby Setup |
+| Hide Countdown Clock | On | Hides the host's countdown while Wait For Everyone is on. Off shows it, and it stops at zero |
+| Show HAHAHA | Off | On scrolls HAHAHA instead of naming who isn't ready |
 
 ## Good To Know
 

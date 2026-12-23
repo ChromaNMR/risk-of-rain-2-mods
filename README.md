@@ -1,11 +1,10 @@
 # Risk of Rain 2 Mods
 
-Nine mods for Risk of Rain 2. Each needs only BepInExPack and works without the others.
+Eight mods for Risk of Rain 2. Each needs only BepInExPack and works without the others.
 
 | Mod | What it does | Who needs it |
 | --- | --- | --- |
 | [RainCheck](RainCheck) | Save a run and pick it up later, solo or multiplayer, and set up the lobby faster | Host |
-| [HostReady](HostReady) | The lobby waits until everyone has pressed Ready | Host |
 | [PartyDamage](PartyDamage) | Every player's damage, live, with a graph | Host |
 | [ActiveHexes](ActiveHexes) | Every Hex in play and what it is doing to the run | Each player who wants it |
 | [MimicMarker](MimicMarker) | Marks Mimics posing as chests | Each player who wants it |
@@ -14,7 +13,7 @@ Nine mods for Risk of Rain 2. Each needs only BepInExPack and works without the 
 | [QuietWarBonds](QuietWarBonds) | Silences War Bonds' countdown sound | Each player who wants it |
 | [FreeMouse](FreeMouse) | Stops the game taking the mouse after launch until you click into it | Each player who wants it |
 
-[ChromaPack](ChromaPack) installs the first eight at once; FreeMouse isn't on Thunderstore yet. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
+[ChromaPack](ChromaPack) installs the first seven at once; FreeMouse isn't on Thunderstore yet. [ModUpdateCheck](ModUpdateCheck) is for my own use and isn't on Thunderstore, whose rules leave updating to mod managers.
 
 [What each mod puts on screen](SCREENS.md) has a map of every screen, showing which mod each part belongs to.
 

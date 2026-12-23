@@ -390,7 +390,7 @@ namespace RainCheck
 
         static string Hint()
         {
-            if (tab == Tab.Settings) return "Change the keys in Mod Options or your mod manager.";
+            if (tab == Tab.Settings) return "The keys and the Ready line are in Mod Options or your mod manager.";
             if (runs.Count == 0) return null;
             return (Multi ? "Multiplayer" : "Solo") + Names.Sep + "Last played first. " +
                 (tab == Tab.Runs ? "Double-click a run to load its newest save." : "Restore a run to load it.");

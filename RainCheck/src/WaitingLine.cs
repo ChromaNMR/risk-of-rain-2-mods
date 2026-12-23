@@ -1,5 +1,5 @@
 // The line shown while the lobby holds at zero: who isn't ready, or HAHAHA scrolling left. It sits under the countdown box, or
-// under RainCheck's lobby strip when RainCheck shows one there, so the two stack instead of overlapping.
+// under RainCheck's own strip (LobbyStatus.cs) when that is there, so the two stack instead of overlapping.
 // It is a clipped container, so its text never spills outside the box's width.
 using System.Collections.Generic;
 using System.Text;
@@ -8,14 +8,13 @@ using RoR2.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace HostReady
+namespace RainCheck
 {
-    static class Strip
+    static class WaitingLine
     {
         const float Speed = 5f;     // pixels per second; the scroll speed lives here
         const float Gap = 6f;       // space between the strip and whatever sits above it
         const string Repeat = "HAHAHA";
-        const string RainCheckStrip = "RainCheckLobbyStatus";   // RainCheck's lobby strip, a sibling of the box
         static GameObject strip;
         static RectTransform box;
         static RectTransform text;
@@ -26,7 +25,7 @@ namespace HostReady
 
         public static void Show(VoteInfoPanelController panel, VoteController vote)
         {
-            if (strip && scrolling != Plugin.ShowHahaha.Value) { Object.Destroy(strip); strip = null; }
+            if (strip && scrolling != ReadyWait.ShowHahaha.Value) { Object.Destroy(strip); strip = null; }
             if (!strip) Build(panel);
             if (!strip) return;
             strip.SetActive(true);
@@ -65,7 +64,7 @@ namespace HostReady
             if (!box) return;
             var parent = box.parent;
             var above = box;
-            var rc = parent.Find(RainCheckStrip) as RectTransform;
+            var rc = parent.Find(LobbyStatus.StripName) as RectTransform;
             if (rc && rc.gameObject.activeInHierarchy) above = rc;
             above.GetWorldCorners(corners);
             float bottom = Mathf.Min(parent.InverseTransformPoint(corners[0]).y, parent.InverseTransformPoint(corners[2]).y);
@@ -81,9 +80,9 @@ namespace HostReady
             // The green box is the whole vote panel; the timer panel is only its clock on the right.
             box = panel.transform as RectTransform;
             if (!box || !panel.timerLabel) return;
-            scrolling = Plugin.ShowHahaha.Value;
+            scrolling = ReadyWait.ShowHahaha.Value;
 
-            var go = new GameObject("HostReadyStrip", typeof(RectTransform), typeof(RectMask2D), typeof(LayoutElement));
+            var go = new GameObject("RainCheckWaitingLine", typeof(RectTransform), typeof(RectMask2D), typeof(LayoutElement));
             go.GetComponent<LayoutElement>().ignoreLayout = true;   // the panel's layout must not move it
             var rt = (RectTransform)go.transform;
             rt.SetParent(box.parent, false);
@@ -97,7 +96,7 @@ namespace HostReady
             // A copy of the countdown label keeps the game's font and size. The copy lives on the strip,
             // so hiding the clock's own panel does not hide it.
             var copy = Object.Instantiate(panel.timerLabel.gameObject, rt, false);
-            copy.name = "HostReadyText";
+            copy.name = "RainCheckWaitingText";
             copy.SetActive(true);
             label = copy.GetComponent<TMPro.TMP_Text>();
             label.enableWordWrapping = false;

@@ -1,9 +1,0 @@
-{
-  "name": "HostReady",
-  "version_number": "1.0.0",
-  "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
-  "description": "The lobby waits until every player has pressed Ready, and shows who it is waiting for. Can also keep Allow Multiplayer Pause ticked. Only the host needs it.",
-  "dependencies": [
-    "bbepis-BepInExPack-5.4.2122"
-  ]
-}

@@ -7,7 +7,6 @@ The boxes are where things sit on a 16:9 screen, not their exact size. Change th
 | Mod | Where it shows |
 | --- | --- |
 | RainCheck | [Main menu](#main-menu), [lobby](#lobby), [saves screen](#raincheck-saves-screen), [pause menu](#pause-menu), [in a run](#in-a-run) |
-| HostReady | [Lobby](#lobby) |
 | PartyDamage | [In a run](#in-a-run) |
 | ActiveHexes | [In a run](#in-a-run), [scoreboard](#scoreboard) |
 | SeekerHud | [In a run](#in-a-run), as Seeker |
@@ -22,7 +21,6 @@ Check these first when something looks wrong.
 
 | Place | Who is there |
 | --- | --- |
-| Under Ready in the lobby | RainCheck's strip, then HostReady's line under it. HostReady looks for the strip and moves down to make room |
 | Around the health bar | RainCheck's boxes on the left, ActiveHexes' icons underneath |
 | LookingGlass's stats panel | PartyDamage adds its totals and graph to the bottom |
 | The lobby's side panels | RainCheck slides them away when its saves screen opens. The slide when the lobby first opens is the game's own, and Skip To Lobby finishes it before the lobby is in sight |
@@ -38,7 +36,7 @@ Check these first when something looks wrong.
 
 ## Lobby
 
-![The lobby: RainCheck on the right, on Back and around the Ready button, with HostReady between](screens/2-lobby.svg)
+![The lobby: RainCheck on the right, on Back and around the Ready button](screens/2-lobby.svg)
 
 | Number | Mod | What it is |
 | --- | --- | --- |
@@ -48,9 +46,9 @@ Check these first when something looks wrong.
 | 4 | RainCheck | Lobby Setup: the host settings. Host only |
 | 5 | RainCheck | An arrow that folds the section away |
 | 6 | RainCheck | The game's box, which Hide Tutorial Box removes. Off by default |
-| 7 | HostReady | Hides the countdown clock, for the host |
+| 7 | RainCheck | Wait For Everyone hides the countdown clock, for the host. Off by default |
 | 8 | RainCheck | The strip: what starting the run will do. Opens and closes the saves screen |
-| 9 | HostReady | Who isn't ready, or HAHAHA. Only once the countdown has ended |
+| 9 | RainCheck | Who isn't ready, or HAHAHA. Only once the countdown has ended with somebody not ready |
 | 10 | RainCheck | Back closes the saves screen first, and asks before leaving a multiplayer lobby |
 
 ## RainCheck Saves Screen

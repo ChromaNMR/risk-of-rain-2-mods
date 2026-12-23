@@ -1,5 +1,5 @@
-// Lobby Setup: the settings of the skipped Create Multiplayer Game screen, changed in the lobby that is already open. Each press
-// applies at once, for everyone in it.
+// Lobby Setup: the settings of the skipped Create Multiplayer Game screen and Wait For Everyone, changed in the lobby that is
+// already open. Each press applies at once, for everyone in it.
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -16,6 +16,7 @@ namespace RainCheck
     class LobbySetup : Overlay
     {
         const float HintHeight = 50f, FieldWidth = 150f;
+        const int RowCount = 7;
         const int LongestPassword = 32;
         const string Hint = "Changes apply at once. All but the password are kept for next time.";
 
@@ -45,12 +46,15 @@ namespace RainCheck
         protected override List<MPButton> Fill(TMP_Text like)
         {
             rows.Clear();
-            Frame(6 * (RowHeight + RowGap) + HintHeight);
+            Frame(RowCount * (RowHeight + RowGap) + HintHeight);
 
             // Once the run is starting, a new mode would reach only part of it.
             Func<bool> waiting = () => PreGameController.instance && PreGameController.instance.NetworkpregameStateInternal == 0;
             Add(like, "Game Mode", ModeName, () => "What kind of run this is. Difficulty and artifacts can change with it.", null, waiting, NextMode);
             Add(like, "Visibility", VisibilityName, AboutVisibility, null, null, NextVisibility);
+            Add(like, "Wait For Everyone", null,
+                () => ReadyWait.WaitForEveryone.Value ? "The run starts once every player has pressed Ready." : "The run starts when the countdown ends, ready or not.",
+                () => ReadyWait.WaitForEveryone.Value, () => LobbyTools.WaitWorks, () => ReadyWait.WaitForEveryone.Value = !ReadyWait.WaitForEveryone.Value);
             Add(like, "Multiplayer Pause", null,
                 () => PauseOn ? "Any player can pause, which stops the game for everyone." : "Nobody can stop the game. The menu opens over it.",
                 () => PauseOn, null, () => Switch(PreGameController.cvSvAllowMultiplayerPause, Remembered.KeepPause));
@@ -63,7 +67,7 @@ namespace RainCheck
 
             var words = LobbyPanel.Words(transform, like, Hint, 17f, Dim, TextAlignmentOptions.Center);
             words.enableWordWrapping = true;
-            LobbyPanel.Place(words.rectTransform, new Vector2(0f, 1f), Edge + 4f, RowsTop + 6 * (RowHeight + RowGap) + 2f, Width - 2f * Edge - 8f, HintHeight);
+            LobbyPanel.Place(words.rectTransform, new Vector2(0f, 1f), Edge + 4f, RowsTop + RowCount * (RowHeight + RowGap) + 2f, Width - 2f * Edge - 8f, HintHeight);
             hint = words;
 
             Refresh();
