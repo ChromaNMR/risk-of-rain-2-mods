@@ -29,6 +29,8 @@ namespace QuickLobby
         FriendPicker picker;
         LobbySetup setup;
         GameObject tick;
+        Cascade dropdown;
+        UIJuice gameMotion;                 // what slid the dropdown in before
         float closedHeight, gameWidth, resultUntil;
         bool contentShown;
 
@@ -89,6 +91,10 @@ namespace QuickLobby
             picker = Overlay.Create<FriendPicker>(this, list, template);
             setup = Overlay.Create<LobbySetup>(this, list, template);
             NameCount();
+            dropdown = Cascade.Add(list.contentArea);
+            gameMotion = list.contentArea.GetComponent<UIJuice>();
+            if (gameMotion) gameMotion.enabled = false;
+            OnClick(header, AfterHeader);
             contentShown = list.contentArea.activeSelf;
             Update();
             Plugin.Log.LogInfo("Invite Default added to the lobby, for " + Friends.Count + " default friends.");
@@ -133,17 +139,28 @@ namespace QuickLobby
             if (rt.sizeDelta != size) rt.sizeDelta = size;
 
             // The header opens and closes the panel under the list, so pressing it puts whatever is over it away.
-            bool shown = list.contentArea.activeSelf;
-            if (shown != contentShown || !can) picker.Close();
-            if (shown != contentShown || !hosting) setup.Close();
+            bool shown = list.contentArea.activeSelf && !dropdown.Closing;
+            if (shown != contentShown) { picker.Close(); setup.Close(); }
+            if (!can) picker.Close(false);
+            if (!hosting) setup.Close(false);
             contentShown = shown;
             if (resultUntil > 0f && Time.unscaledTime > resultUntil) ShowResult(null, false);
         }
 
         void OnDisable()
         {
-            if (picker) picker.Close();
-            if (setup) setup.Close();
+            if (picker) picker.Close(false);
+            if (setup) setup.Close(false);
+        }
+
+        // The header's own press has just switched the dropdown on or off, so one that is leaving is switched back on to be seen
+        // going. While it goes the press switched it off when it was meant to open.
+        void AfterHeader()
+        {
+            bool open = list.contentArea.activeSelf || dropdown.Closing;
+            list.contentArea.SetActive(true);
+            if (open) dropdown.Open();
+            else dropdown.Close();
         }
 
         void Invite()
@@ -218,6 +235,8 @@ namespace QuickLobby
             if (setUp) Destroy(setUp.gameObject);
             if (picker) Destroy(picker.gameObject);
             if (setup) Destroy(setup.gameObject);
+            if (dropdown) dropdown.Remove();
+            if (gameMotion) gameMotion.enabled = true;
             Destroy(this);
         }
 

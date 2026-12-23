@@ -32,6 +32,7 @@ namespace QuickLobby
         protected LobbyUserList list;
         protected MPButton template;
         MPButton openedFrom;
+        Cascade motion;
 
         public static T Create<T>(LobbyPanel panel, LobbyUserList list, MPButton template) where T : Overlay
         {
@@ -42,6 +43,7 @@ namespace QuickLobby
             overlay.panel = panel;
             overlay.list = list;
             overlay.template = template;
+            overlay.motion = Cascade.Add(root.gameObject);
             root.gameObject.SetActive(false);
             return overlay;
         }
@@ -52,31 +54,48 @@ namespace QuickLobby
         // True if the press only ended something inside, such as typing, so the box stays open.
         protected virtual bool CancelInside() { return false; }
 
+        protected virtual void Leaving() { }
+
+        // False while it is only still on its way out.
+        protected bool IsOpen { get { return open == this; } }
+
         public void Open(MPButton from)
         {
             if (open == this) return;
-            if (open) open.Close();
+            if (open) open.Close(false);
             open = this;
             openedFrom = from;
             gameObject.SetActive(true);
             Layer();
-            foreach (Transform child in transform) Destroy(child.gameObject);
+            foreach (Transform child in transform)
+            {
+                child.gameObject.SetActive(false);      // destroyed only later, so not to be taken for one of the new parts
+                Destroy(child.gameObject);
+            }
             var stops = Fill(template.GetComponentInChildren<TMP_Text>(true));
 
             var rt = (RectTransform)transform;
-            var done = LobbyPanel.CopyButton(template, transform, "Done", Close);
+            var done = LobbyPanel.CopyButton(template, transform, "Done", () => Close());
             LobbyPanel.Place((RectTransform)done.transform, new Vector2(0f, 1f), Edge, rt.sizeDelta.y - Edge - DoneHeight, Width - 2f * Edge, DoneHeight);
             stops.Add(done);
             Loop(stops);
             Select(stops[0]);
+            motion.Open();
         }
 
-        public void Close()
+        // animate: leaves the way it came, for a close the player asked for. It takes no more presses meanwhile.
+        public void Close(bool animate = true)
         {
-            if (open != this) return;
+            if (open != this)
+            {
+                if (!animate && motion.Closing) motion.Drop();
+                return;
+            }
             open = null;
             bool hadController = OnController();
-            gameObject.SetActive(false);
+            Leaving();
+            if (animate) motion.Close();
+            else motion.Drop();
             if (hadController && openedFrom && openedFrom.isActiveAndEnabled) Select(openedFrom);
         }
 

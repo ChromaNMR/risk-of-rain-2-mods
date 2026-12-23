@@ -89,6 +89,7 @@ namespace QuickLobby
 
         void Update()
         {
+            if (!IsOpen) return;        // the lobby itself may be gone
             if (Typing) typedOn = Time.frameCount;
             Refresh();
         }
@@ -258,6 +259,9 @@ namespace QuickLobby
             if (Typing) password.DeactivateInputField();
             return true;
         }
+
+        // Ends the typing, which sets the password, at once and not when the box is gone.
+        protected override void Leaving() { if (Typing) password.DeactivateInputField(); }
 
         // Also for the frame after, because the field can end before whatever else reads the same key.
         static bool JustTyped { get { return Time.frameCount - typedOn <= 1; } }
