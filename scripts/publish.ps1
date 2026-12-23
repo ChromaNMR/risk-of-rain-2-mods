@@ -17,8 +17,10 @@ $Dir = Join-Path $Root $Mod
 function Stop-Publish([string]$Why) { Write-Host $Why -ForegroundColor Red; exit 1 }
 
 # Returns nothing for a 404, so "not there" and "could not ask" stay apart.
+# Thunderstore repeats an answer for five minutes, a 404 too, so a mod published a moment ago would still be missing when the
+# pack asks for it. An address nobody has asked for gets a fresh answer.
 function Get-Live([string]$Path) {
-    $Reply = Invoke-WebRequest "$Server/api/$Path" -SkipHttpErrorCheck -TimeoutSec 30
+    $Reply = Invoke-WebRequest "$Server/api/${Path}?fresh=$([guid]::NewGuid())" -SkipHttpErrorCheck -TimeoutSec 30
     if ($Reply.StatusCode -eq 404) { return }
     if ($Reply.StatusCode -ne 200) { throw "Thunderstore answered $($Reply.StatusCode) for $Path." }
     $Reply.Content | ConvertFrom-Json
@@ -88,7 +90,7 @@ if (-not (Test-Path -LiteralPath $TokenFile)) {
 }
 $Token = Get-Content -LiteralPath $TokenFile | ConvertTo-SecureString
 
-if ((Read-Host "Publish $Mod $Version? It can't be changed afterwards (y/N)") -ne 'y') { Stop-Publish 'Nothing was uploaded.' }
+if ((Read-Host "Publish $Mod ${Version}? It can't be changed afterwards (y/N)") -ne 'y') { Stop-Publish 'Nothing was uploaded.' }
 
 function Send-Api([string]$Path, $Body) {
     $Reply = Invoke-WebRequest "$Server/api/experimental/$Path" -Method Post -Authentication Bearer -Token $Token -AllowUnencryptedAuthentication:($Server -like 'http://127.0.0.1:*') `
