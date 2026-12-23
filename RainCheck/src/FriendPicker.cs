@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     class FriendPicker : Overlay
     {

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     class Beside : MonoBehaviour, ISelectHandler
     {

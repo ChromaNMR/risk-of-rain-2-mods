@@ -8,7 +8,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     class Folding
     {
@@ -95,7 +95,7 @@ namespace QuickLobby
             s.KeptOpen = open && boxOpen;
             Remembered.KeepFolded(s.Name, s.ByHand);
             follow = open ? s : null;
-            Go(s, open ? PushDown.BoxSeconds : PushDown.BoxSeconds / Cascade.CloseSpeed, 0f);
+            Go(s, open ? PushDown.BoxSeconds : PushDown.BoxSeconds / LobbyCascade.CloseSpeed, 0f);
         }
 
         public void Step()
@@ -116,7 +116,7 @@ namespace QuickLobby
             foreach (var s in sections)
             {
                 if (!s.Rules) continue;
-                s.Open.Step(Cascade.Step);
+                s.Open.Step(LobbyCascade.Step);
                 Moving |= s.Open.Moving;
                 Apply(s);
                 s.Arrow.Step(!s.Folded);
@@ -144,7 +144,7 @@ namespace QuickLobby
 
             // Over the game's edit button, which fills the whole title.
             float inset = (LobbyTitle.Height - ButtonSize) / 2f;
-            var area = LobbyPanel.Box(s.Title, "QuickLobby Fold", Color.clear);
+            var area = LobbyPanel.Box(s.Title, "RainCheck Fold", Color.clear);
             area.raycastTarget = true;
             LobbyPanel.Place(area.rectTransform, new Vector2(1f, 1f), 0f, inset, ButtonSize, ButtonSize);
             area.rectTransform.anchorMin = area.rectTransform.anchorMax = Vector2.one;
@@ -238,7 +238,7 @@ namespace QuickLobby
                 Object.Destroy(s.Hold);
                 Object.Destroy(s.Cut);
                 foreach (var link in s.Title.GetComponentsInChildren<Beside>(true)) Object.Destroy(link);
-                var fold = s.Title.Find("QuickLobby Fold");
+                var fold = s.Title.Find("RainCheck Fold");
                 if (fold) Object.Destroy(fold.gameObject);
             }
         }

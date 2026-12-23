@@ -1,4 +1,4 @@
-// RainCheck: save a Risk of Rain 2 run and continue it later, solo or multiplayer. Only the host needs it.
+// RainCheck: save a Risk of Rain 2 run and continue it later, solo or multiplayer, and set up the lobby faster. Only the host needs it.
 // Written in C# 5 because it is built with the .NET Framework csc.exe (no SDK on this machine).
 using System;
 using System.Collections.Generic;
@@ -14,16 +14,18 @@ using UnityEngine.Networking;
 
 namespace RainCheck
 {
-    // Soft, so these load first when installed and OtherSaveMod can see them.
+    // Soft, so these load first when installed and OtherSaveMod and LobbyTools can see them.
     [BepInDependency(OtherSaveMod.ProperSave, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(OtherSaveMod.CheepSave, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(LobbyTools.QuickLobby, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(SettingsPage.Guid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInPlugin(Guid, "RainCheck", Version)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.raincheck";
-        public const string Version = "0.10.0";
+        public const string Version = "0.11.0";
 
+        internal static Plugin Instance;
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> ItemsAtStageStart;
         internal static ConfigEntry<KeyboardShortcut> SafetyKey;
@@ -40,12 +42,14 @@ namespace RainCheck
         internal static ConfigEntry<bool> KeepDifficulty;
         internal static ConfigEntry<bool> HideTutorialBox;
         internal static ConfigEntry<bool> ConfirmLeaving;
+        internal static ConfigEntry<bool> SkipToLobby;
         // False until everything is hooked in. Hooks does nothing while it is false, so a hook that could not be taken back
         // out after a failed start is harmless.
         internal static bool Started { get; private set; }
 
         void Awake()
         {
+            Instance = this;
             Log = Logger;
             ItemsAtStageStart = Config.Bind("Saving", "Save Items At Stage Start", false,
                 "Save items, gold and allies as they were at the start of the stage instead of when you press save. " +
@@ -103,9 +107,13 @@ namespace RainCheck
             ConfirmLeaving = Config.Bind("Lobby", "Confirm Leaving", true,
                 "Host only. On: Back in a multiplayer lobby asks before it leaves, since leaving ends the lobby for everyone in it. " +
                 "Off: one press of Back leaves at once.");
+            SkipToLobby = Config.Bind("Lobby", "Skip To Lobby", false,
+                "Host only. On: Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. " +
+                "Back from the lobby still shows the multiplayer menu. Off: Multiplayer opens that menu first, as in the normal game.");
             OtherSaveMod.Find();
-            SettingsPage.Add(this, Config, Log, "Save a run and pick it up later. For the host. Saving and loading are in the pause menu.");
+            SettingsPage.Add(this, Config, Log, "Save a run and pick it up later, and set up your lobby faster. For the host. Saving and loading are in the pause menu.");
             Started = TryStart();
+            LobbyTools.Start();
         }
 
         // All or nothing. A RainCheck that is only partly hooked in can load a run without its players' items, then

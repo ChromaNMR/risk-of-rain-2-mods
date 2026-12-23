@@ -11,7 +11,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     class LobbySetup : Overlay
     {

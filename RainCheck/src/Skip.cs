@@ -1,4 +1,4 @@
-// Skip To Lobby: pressing Multiplayer fades to black and hosts, from the main menu, as Singleplayer does. The game makes the
+// Skip To Lobby: pressing Multiplayer moves the camera off as always, goes black on the way and hosts. The game makes the
 // Steam lobby itself while the lobby loads, as it does whenever a host has none, so there is nothing to wait for.
 // With crossplay on, online play needs an Epic login, which only the multiplayer menu checks for. There the menu opens as
 // always, and this hosts from it as soon as its lobby is ready.
@@ -15,11 +15,15 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
 
-namespace QuickLobby
+namespace RainCheck
 {
     static class Skip
     {
         const float GiveUpAfter = 10f;      // seconds on the menu; Steam normally makes the lobby in under one
+
+        // Behind the black, where there is nothing to see and no way out, so these are short.
+        const float ServerWithin = 3f;      // seconds for the game to start hosting; it normally takes a few frames
+        const float LobbyWithin = 15f;      // and for the lobby to load, on a slow disk
 
         static bool waiting;                // the menu is open and this will host from it
         static float openedAt = -1f;        // when the menu opened, or -1 before it has
@@ -32,6 +36,7 @@ namespace QuickLobby
         {
             onlineCheck = AccessTools.Field(typeof(MultiplayerMenuController), "checkCanPlayOnlineCoroutine");
             if (onlineCheck == null) throw new MissingFieldException("The game changed: MultiplayerMenuController.checkCanPlayOnlineCoroutine not found");
+            Sweep.FindFields();
         }
 
         // The Multiplayer button makes two calls: one opens the menu, then this one says it is for online play. Only the main
@@ -64,40 +69,46 @@ namespace QuickLobby
 
         static IEnumerator HostNow(MainMenuController menu)
         {
-            // The press has only asked for the menu, which opens on the next update. Transitions stay off because the main menu
-            // opens it again as soon as the Steam lobby exists, a moment before the lobby has loaded.
-            menu.desiredMenuScreen = menu.currentMenuScreen;
+            // Nothing else may change menus on the way.
             menu.SetAllowTransition(false);
             bool loaded = false;
             UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = (scene, mode) => loaded = true;
-            SceneManager.sceneLoaded += onLoaded;
             float pressed = Time.realtimeSinceStartup;
             try
             {
+                yield return Plugin.Instance.StartCoroutine(Sweep.Out(menu));
+                SceneManager.sceneLoaded += onLoaded;
+                // Asked again, because a friend's invite can be accepted during the fade.
+                bool hosting = false;
                 try
                 {
-                    Remembered.Apply();
-                    Remembered.FillHostScreen();
-                    // The game's own fade, the one Singleplayer uses: it hosts once the screen is fully black. Hosting sooner
-                    // freezes the game on loading the lobby before the fade is drawn, so the menu cuts to black.
-                    Pointer.KeepFree();
-                    Host("transition_command \"host 1\";");
+                    if (menu && menu.currentMenuScreen == menu.multiplayerMenuScreen && CanHostNow())
+                    {
+                        Remembered.Apply();
+                        Remembered.FillHostScreen();
+                        Pointer.KeepFree();
+                        Host("host 1");
+                        hosting = true;
+                    }
                 }
-                catch (Exception e)
+                catch (Exception e) { Plugin.Log.LogError("Could not host: " + e); }
+                float sent = Time.realtimeSinceStartup;
+                while (hosting && !loaded && Time.realtimeSinceStartup - sent < (NetworkServer.active ? LobbyWithin : ServerWithin))
                 {
-                    Plugin.Log.LogError("Could not host: " + e);
-                    pressed = -GiveUpAfter;
+                    Sweep.KeepMenuShut(menu);
+                    yield return null;
                 }
-                while (!loaded && (NetworkServer.active || Time.realtimeSinceStartup - pressed < GiveUpAfter)) yield return null;
+                if (loaded) yield return Plugin.Instance.StartCoroutine(Sweep.In());
             }
             finally
             {
                 SceneManager.sceneLoaded -= onLoaded;
+                Sweep.End();
                 if (menu) menu.SetAllowTransition(true);
             }
             if (!loaded)
             {
-                Plugin.Log.LogWarning("The game didn't open a lobby, so the main menu stays open.");
+                Plugin.Log.LogWarning("The game didn't open a lobby, so the multiplayer menu opens.");
                 yield break;
             }
             Plugin.Log.LogInfo("Opened a lobby in " + (Time.realtimeSinceStartup - pressed).ToString("0.0") + " seconds.");
@@ -128,12 +139,15 @@ namespace QuickLobby
         }
 
         // Before the menu makes its Steam lobby, which takes its visibility from here. The game never sets it, so without this
-        // every lobby starts Private.
+        // every lobby starts Private. With Skip To Lobby off, the game mode and visibility are left alone, since you pick them there.
         public static void BeforeMenuOpens()
         {
-            if (!Plugin.SkipToLobby.Value) return;
-            try { Remembered.Apply(); }
-            catch (Exception e) { Plugin.Log.LogError("Could not set the game mode and visibility from last time: " + e); }
+            try
+            {
+                if (Plugin.SkipToLobby.Value) Remembered.Apply();
+                else Remembered.ApplySwitches();
+            }
+            catch (Exception e) { Plugin.Log.LogError("Could not set the lobby up as it was last time: " + e); }
         }
 
         public static void AfterMenuCloses()

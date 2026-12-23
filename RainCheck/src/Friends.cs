@@ -6,7 +6,7 @@ using BepInEx.Configuration;
 using RoR2;
 using Steam = Facepunch.Steamworks.Client;
 
-namespace QuickLobby
+namespace RainCheck
 {
     enum FriendState { InLobby, InGame, Online, Offline }
 

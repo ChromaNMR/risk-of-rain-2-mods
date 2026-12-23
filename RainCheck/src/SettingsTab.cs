@@ -1,4 +1,4 @@
-// The Settings tab of RainCheck's screen: the switches that change how saving and ending behave, each with what it does.
+// The Settings tab of RainCheck's screen: the switches that change how saving, ending and the lobby behave, each with what it does.
 // The keys are not here, because Mod Options and the mod manager already have a way to press one.
 using System;
 using System.Collections.Generic;
@@ -14,7 +14,7 @@ namespace RainCheck
     static class SettingsTab
     {
         const float HeadHeight = 44f, SwitchWidth = 96f;
-        const float FullColumn = 814f;      // the left column with Prefer RainCheck in it, the longest there is in the lobby
+        const float FullColumn = 814f;      // the longest either column gets in the lobby
         static float RowHeight, RowGap, GroupGap;
 
         class Setting
@@ -33,7 +33,7 @@ namespace RainCheck
         {
             width = columnWidth;
             // A little closer together when the longest column wouldn't fit.
-            bool tight = OtherSaveMod.Installed && height < FullColumn;
+            bool tight = height < FullColumn;
             RowHeight = tight ? 88f : 96f;
             RowGap = tight ? 4f : 6f;
             GroupGap = tight ? 8f : 18f;
@@ -77,6 +77,9 @@ namespace RainCheck
             Add("Keep Difficulty", "The difficulty you pick, such as Monsoon, is picked again in every new lobby.\nOff: each lobby starts on the game's own choice.", Plugin.KeepDifficulty);
             Add("Hide Tutorial Box", "Hides the Enable Tutorial box above Ready, and keeps the tutorial off.\nOff: the box is there, as in the game.", Plugin.HideTutorialBox);
             Add("Confirm Leaving", "Back asks before it leaves a multiplayer lobby, which ends it for everyone.\nOff: one press of Back leaves at once.", Plugin.ConfirmLeaving);
+            // Not during a run, where End After Stage needs the room.
+            if (!Run.instance)
+                Add("Skip To Lobby", "Multiplayer on the main menu opens a lobby straight away, set up as your last one.\nOff: it opens the multiplayer menu first.", Plugin.SkipToLobby, () => LobbyTools.SkipWorks);
         }
 
         static void Begin(List<Setting> into, Transform inside)

@@ -2,7 +2,7 @@
 // what starts together lands together.
 using UnityEngine;
 
-namespace QuickLobby
+namespace RainCheck
 {
     class Glide
     {

@@ -6,8 +6,7 @@ The boxes are where things sit on a 16:9 screen, not their exact size. Change th
 
 | Mod | Where it shows |
 | --- | --- |
-| RainCheck | [Lobby](#lobby), [saves screen](#raincheck-saves-screen), [pause menu](#pause-menu), [in a run](#in-a-run) |
-| QuickLobby | [Main menu](#main-menu), [lobby](#lobby) |
+| RainCheck | [Main menu](#main-menu), [lobby](#lobby), [saves screen](#raincheck-saves-screen), [pause menu](#pause-menu), [in a run](#in-a-run) |
 | HostReady | [Lobby](#lobby) |
 | PartyDamage | [In a run](#in-a-run) |
 | ActiveHexes | [In a run](#in-a-run), [scoreboard](#scoreboard) |
@@ -26,28 +25,28 @@ Check these first when something looks wrong.
 | Under Ready in the lobby | RainCheck's strip, then HostReady's line under it. HostReady looks for the strip and moves down to make room |
 | Around the health bar | RainCheck's boxes on the left, ActiveHexes' icons underneath |
 | LookingGlass's stats panel | PartyDamage adds its totals and graph to the bottom |
-| The lobby's side panels | RainCheck slides them away when its saves screen opens. The slide when the lobby first opens is the game's own |
+| The lobby's side panels | RainCheck slides them away when its saves screen opens. The slide when the lobby first opens is the game's own, and Skip To Lobby finishes it before the lobby is in sight |
 
 ## Main Menu
 
-![The main menu: QuickLobby on the Multiplayer button, ModUpdateCheck's notice at the bottom right](screens/1-main-menu.svg)
+![The main menu: RainCheck on the Multiplayer button, ModUpdateCheck's notice at the bottom right](screens/1-main-menu.svg)
 
 | Number | Mod | What it is |
 | --- | --- | --- |
-| 1 | QuickLobby | Multiplayer looks the same, but opens a lobby straight away |
+| 1 | RainCheck | Skip To Lobby: Multiplayer looks the same, but opens a lobby straight away. Off by default |
 | 2 | ModUpdateCheck | Slides in from the right to say which mods are out of date |
 
 ## Lobby
 
-![The lobby: QuickLobby on the right, RainCheck and HostReady around the Ready button, and RainCheck on Back](screens/2-lobby.svg)
+![The lobby: RainCheck on the right, on Back and around the Ready button, with HostReady between](screens/2-lobby.svg)
 
 | Number | Mod | What it is |
 | --- | --- | --- |
-| 1 | QuickLobby | Invite Default |
-| 2 | QuickLobby | The Lobby title, which also says what an invite did. Press it to open the box under it |
-| 3 | QuickLobby | Default Friends: picks who Invite Default invites |
-| 4 | QuickLobby | Lobby Setup: the host settings. Host only |
-| 5 | QuickLobby | An arrow that folds the section away |
+| 1 | RainCheck | Invite Default |
+| 2 | RainCheck | The Lobby title, which also says what an invite did. Press it to open the box under it |
+| 3 | RainCheck | Default Friends: picks who Invite Default invites |
+| 4 | RainCheck | Lobby Setup: the host settings. Host only |
+| 5 | RainCheck | An arrow that folds the section away |
 | 6 | RainCheck | The game's box, which Hide Tutorial Box removes. Off by default |
 | 7 | HostReady | Hides the countdown clock, for the host |
 | 8 | RainCheck | The strip: what starting the run will do. Opens and closes the saves screen |

@@ -1,16 +1,16 @@
 // How what is in the lobby's dropdown, Default Friends and Lobby Setup comes and goes: it slides in from the right, from the top
-// down, while the box still grows. Closing plays the same thing backwards, a little faster. It is the motion of RainCheck's own
-// screen, so the two mods move alike side by side. PushDown moves the box itself.
+// down, while the box still grows. Closing plays the same thing backwards, a little faster. It is the motion of the saves
+// screen (Cascade.cs), so the two move alike side by side. PushDown moves the box itself.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     // Switched on only while something moves.
-    class Cascade : MonoBehaviour
+    class LobbyCascade : MonoBehaviour
     {
-        // Tune the motion here, in seconds. Spread, PartSeconds, CloseSpeed and Shift are those in RainCheck's Cascade.cs, so
+        // Tune the motion here, in seconds. Spread, PartSeconds, CloseSpeed and Shift are those in RainCheck's LobbyCascade.cs, so
         // change both. Opening takes PartsAt + Spread + PartSeconds in all.
         const float PartsAt = 0.12f;            // when the first part starts, once the box has room for it
         const float Spread = 0.22f;             // from the first part starting to the last
@@ -56,9 +56,9 @@ namespace QuickLobby
         // otherwise finish the motion before it was ever seen.
         public static float Step { get { return Mathf.Min(Time.unscaledDeltaTime, 1f / 30f); } }
 
-        public static Cascade Add(GameObject root)
+        public static LobbyCascade Add(GameObject root)
         {
-            var c = root.AddComponent<Cascade>();
+            var c = root.AddComponent<LobbyCascade>();
             c.enabled = false;
             c.box = Group(root.transform);
             // What is in the box is cut off at its edge while that moves, and while the parts do, which slide further than their

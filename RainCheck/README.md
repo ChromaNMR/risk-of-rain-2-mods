@@ -1,6 +1,6 @@
 # RainCheck
 
-RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, so you can go back to any of them. Stats are kept across sessions, so the end screen shows the whole run, not just the session you played.
+RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, so you can go back to any of them. Stats are kept across sessions, so the end screen shows the whole run, not just the session you played. It also sets up your lobby faster, with one button to invite the friends you always play with.
 
 **Who needs it:** only the host.
 
@@ -27,6 +27,37 @@ RainCheck changes how a loaded run's stats reach your player profile, and Mark A
 The **RainCheck** strip under Ready opens the saves screen, and closes it again. Its second line tells the host what starting the run will do: grey **New Run**, or teal **Loads** and the save's stage, or **Continues** when Auto Resume carries on your last run.
 
 ![The strip under Ready: grey New Run, and orange Loading Save with the stage and run time](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/3-lobby-strip.jpg)
+
+### Inviting Friends
+
+**Invite Default** is the button at the left of the **Lobby** title, at the top right. One press sends a Steam invite to each of your default friends who is online and not in the lobby yet. Until you have picked anyone, it opens a list of your Steam friends to pick from. To change them later, press **Lobby**, then **Default Friends**.
+
+A friend set to Invisible on Steam shows as Offline and isn't invited. With crossplay on, both buttons are greyed out, because Steam can't invite anyone to an Epic lobby.
+
+### Lobby Setup
+
+Press **Lobby**, then **Lobby Setup**. Each change applies at once, for everyone already in the lobby.
+
+| Setting | What it does |
+| --- | --- |
+| Game Mode | Classic, Eclipse or Simulacrum. Locked once the run is starting |
+| Visibility | Private, Friends Only or Public |
+| Multiplayer Pause | On lets any player pause the game for everyone |
+| Remote Operation | On lets dead players pay to come back as a drone |
+| Password | Players type it to join |
+| Open Host Screen | Takes everyone back to the menu and opens Create Multiplayer Game, for the game name, tags and rule voting |
+
+Multiplayer Pause and Remote Operation are kept for your next lobby. Game Mode and Visibility are kept too while Skip To Lobby is on. HostReady's Always Allow Multiplayer Pause turns Multiplayer Pause back on in each new lobby.
+
+### Folding Sections
+
+The arrow in the title of Difficulty, Expansions, Artifacts and Karma folds that section away, and is kept for your next lobby.
+
+### Skip To Lobby
+
+Turn on **Skip To Lobby** and Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. Press Back in the lobby to reach the multiplayer menu. Accepting a friend's invite still joins their lobby.
+
+With crossplay on, the multiplayer menu shows for a moment first, while the game checks your Epic login.
 
 ## Saves Screen
 
@@ -92,6 +123,7 @@ They're on RainCheck's Settings tab, with the keys in your mod manager's config 
 | Keep Difficulty | Off | The difficulty you pick, such as Monsoon, is picked again in every new lobby |
 | Hide Tutorial Box | Off | Hides the Enable Tutorial box above Ready, and keeps the tutorial off |
 | Confirm Leaving | On | Back asks before it leaves a multiplayer lobby, which ends it for everyone in it |
+| Skip To Lobby | Off | Multiplayer on the main menu opens a lobby straight away. Off opens the multiplayer menu first, as in the normal game |
 
 ## Good To Know
 

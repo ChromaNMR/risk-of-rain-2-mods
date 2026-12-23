@@ -7,7 +7,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     class LobbyTitle
     {
@@ -45,7 +45,7 @@ namespace QuickLobby
             gameArrow = header.transform.Find("Icon Area").gameObject;
 
             // Its own grey fill makes way for one like theirs, which takes the presses instead.
-            var back = LobbyPanel.Box(header.transform, "QuickLobby Fill", TitleFill);
+            var back = LobbyPanel.Box(header.transform, "RainCheck Fill", TitleFill);
             back.sprite = like.sprite;
             back.type = like.type;
             back.material = like.material;
@@ -54,7 +54,7 @@ namespace QuickLobby
             Fill(back.rectTransform);
             fill = back.gameObject;
 
-            words = new GameObject("QuickLobby Words", typeof(RectTransform));
+            words = new GameObject("RainCheck Words", typeof(RectTransform));
             words.layer = header.gameObject.layer;
             words.transform.SetParent(header.transform, false);
             Fill((RectTransform)words.transform);
@@ -112,7 +112,7 @@ namespace QuickLobby
         {
             bool there = words.text == next;
             if (there && words.alpha >= 1f) return;
-            words.alpha = Mathf.MoveTowards(words.alpha, there ? 1f : 0f, Cascade.Step / FadeSeconds);
+            words.alpha = Mathf.MoveTowards(words.alpha, there ? 1f : 0f, LobbyCascade.Step / FadeSeconds);
             if (!there && words.alpha <= 0f) words.text = next;
         }
 

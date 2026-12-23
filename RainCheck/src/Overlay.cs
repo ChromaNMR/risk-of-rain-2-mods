@@ -7,7 +7,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     abstract class Overlay : MonoBehaviour
     {
@@ -33,18 +33,18 @@ namespace QuickLobby
         protected MPButton template;
         MPButton openedFrom;
 
-        public Cascade Motion { get; private set; }
+        public LobbyCascade Motion { get; private set; }
 
         public static T Create<T>(LobbyPanel panel, LobbyUserList list, MPButton template) where T : Overlay
         {
-            var root = LobbyPanel.Box(panel.transform, "QuickLobby" + typeof(T).Name, PanelFill);
+            var root = LobbyPanel.Box(panel.transform, "RainCheck" + typeof(T).Name, PanelFill);
             root.raycastTarget = true;      // so a press between the rows doesn't reach what is behind
             root.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var overlay = root.gameObject.AddComponent<T>();
             overlay.panel = panel;
             overlay.list = list;
             overlay.template = template;
-            overlay.Motion = Cascade.Add(root.gameObject);
+            overlay.Motion = LobbyCascade.Add(root.gameObject);
             root.gameObject.SetActive(false);
             return overlay;
         }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+- Invite Default: one button in the lobby sends a Steam invite to the friends you always play with. Pick them under Lobby, then Default Friends.
+- Lobby Setup: change the game mode, visibility, multiplayer pause, Remote Operation and password from the lobby.
+- Difficulty, Expansions, Artifacts and Karma each fold away with an arrow in their title.
+- Skip To Lobby: Multiplayer on the main menu opens a lobby straight away, set up as you last hosted. Off by default.
+- These start apart from saving, so if a game update breaks them, saving still works.
+
 ## 0.10.0
 
 - New saves screen. Each run shows its survivors, stage, run time, how it ended and when you last played it. Choose one to see every player's items, allies and damage before you load it. Each player's rarest items show as icons, More opens everything they hold, and pointing at an item says what it does.

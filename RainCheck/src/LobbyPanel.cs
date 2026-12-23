@@ -1,4 +1,4 @@
-// What QuickLobby does to the lobby's own panel at the top right. Its bar becomes a title with Invite Default in it (LobbyTitle.cs),
+// What RainCheck does to the lobby's own panel at the top right. Its bar becomes a title with Invite Default in it (LobbyTitle.cs),
 // and inside it are Default Friends, which opens the list to pick them in, and for the host Lobby Setup.
 // The buttons are copies of one of the panel's own, so they keep the game's look and sounds and a controller can reach them.
 using System;
@@ -10,7 +10,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     class LobbyPanel : MonoBehaviour
     {
@@ -29,7 +29,7 @@ namespace QuickLobby
         LobbyTitle title;
         FriendPicker picker;
         LobbySetup setup;
-        Cascade dropdown;
+        LobbyCascade dropdown;
         PushDown space;
         Folding folding;                    // null if the game's column has changed
         readonly List<GameObject> hidden = new List<GameObject>();
@@ -100,7 +100,7 @@ namespace QuickLobby
             picker = Overlay.Create<FriendPicker>(this, list, template);
             setup = Overlay.Create<LobbySetup>(this, list, template);
             NameCount();
-            dropdown = Cascade.Add(list.contentArea);
+            dropdown = LobbyCascade.Add(list.contentArea);
             space = new PushDown(transform, rules, BoxTop);
             if (rules) folding = new Folding(rules, template);
             gameMotion = list.contentArea.GetComponent<UIJuice>();
@@ -199,7 +199,7 @@ namespace QuickLobby
             if (target != space.Target)
             {
                 bool closing = target < space.Height && (dropdown.Closing || picker.Motion.Closing || setup.Motion.Closing);
-                float seconds = closing ? PushDown.BoxSeconds / Cascade.CloseSpeed : PushDown.BoxSeconds;
+                float seconds = closing ? PushDown.BoxSeconds / LobbyCascade.CloseSpeed : PushDown.BoxSeconds;
                 float wait = Mathf.Max(dropdown.LeavingFirst, picker.Motion.LeavingFirst, setup.Motion.LeavingFirst);
                 space.To(target, seconds, wait);
                 if (folding != null) folding.Decide(target > 0f, space.Room(target), seconds, wait);
@@ -294,7 +294,7 @@ namespace QuickLobby
         public static MPButton CopyButton(MPButton template, Transform parent, string label, Action onClick)
         {
             var go = Instantiate(template.gameObject, parent);
-            go.name = "QuickLobby " + label;
+            go.name = "RainCheck " + label;
             // Before it is switched on: this would put the game's own words back.
             foreach (var words in go.GetComponentsInChildren<LanguageTextMeshController>(true)) DestroyImmediate(words);
             foreach (var shortcut in go.GetComponentsInChildren<HGGamepadInputEvent>(true)) DestroyImmediate(shortcut);

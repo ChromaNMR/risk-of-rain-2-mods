@@ -12,7 +12,7 @@ using RoR2.EntitlementManagement;
 using RoR2.ExpansionManagement;
 using UnityEngine.Networking;
 
-namespace QuickLobby
+namespace RainCheck
 {
     static class Remembered
     {
@@ -26,9 +26,17 @@ namespace QuickLobby
 
         public static void Load()
         {
-            var file = new ConfigFile(System.IO.Path.Combine(Paths.ConfigPath, Plugin.Guid + ".remembered.cfg"), true);
-            gameMode = file.Bind("Last Lobby", "Game Mode", DefaultMode, "The game mode you last hosted. QuickLobby writes this each time you host.");
-            visibility = file.Bind("Last Lobby", "Visibility", LobbyType.Private, "Who could join the lobby you last hosted. QuickLobby writes this each time you host.");
+            string path = System.IO.Path.Combine(Paths.ConfigPath, Plugin.Guid + ".lobby.cfg");
+            // These features were a mod of their own, QuickLobby, until 0.11.0. What it kept is copied once and its file left alone.
+            string old = System.IO.Path.Combine(Paths.ConfigPath, LobbyTools.QuickLobby + ".remembered.cfg");
+            if (!System.IO.File.Exists(path) && System.IO.File.Exists(old))
+            {
+                System.IO.File.Copy(old, path);
+                Plugin.Log.LogInfo("Carried over your default friends and lobby setup from QuickLobby.");
+            }
+            var file = new ConfigFile(path, true);
+            gameMode = file.Bind("Last Lobby", "Game Mode", DefaultMode, "The game mode you last hosted. RainCheck writes this each time you host.");
+            visibility = file.Bind("Last Lobby", "Visibility", LobbyType.Private, "Who could join the lobby you last hosted. RainCheck writes this each time you host.");
             pause = file.Bind("Lobby Setup", "Multiplayer Pause", false, "What you last picked for it in Lobby Setup, which writes this.");
             remote = file.Bind("Lobby Setup", "Remote Operation", true, "What you last picked for it in Lobby Setup, which writes this.");
             folded = file.Bind("Settings Column", "Folded", "", "The sections you folded with their arrow, by the game's own names, separated by commas. Those arrows write this.");
@@ -40,6 +48,12 @@ namespace QuickLobby
             var mode = GameModeCatalog.FindGameModePrefabComponent(gameMode.Value);
             Set("gamemode", mode && mode.userPickable && Owned(mode) ? gameMode.Value : DefaultMode);
             PlatformSystems.lobbyManager.preferredLobbyType = CanKeep(visibility.Value) ? visibility.Value : LobbyType.Private;
+            ApplySwitches();
+        }
+
+        // What you picked in Lobby Setup, however the lobby is opened.
+        public static void ApplySwitches()
+        {
             // Once, since the game keeps these two until it closes. Only away from the game's own default, so HostReady's
             // Always Allow Multiplayer Pause isn't undone here.
             if (switchesSet) return;

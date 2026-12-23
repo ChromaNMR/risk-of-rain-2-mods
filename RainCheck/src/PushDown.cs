@@ -7,12 +7,12 @@ using RoR2.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     class PushDown
     {
         // Tune the push here.
-        public const float BoxSeconds = 0.34f;      // the box growing. It closes faster by Cascade.CloseSpeed
+        public const float BoxSeconds = 0.34f;      // the box growing. It closes faster by LobbyCascade.CloseSpeed
         const float ColumnGap = 8f;                 // between the box and the column
         const float BarSeconds = 0.1f;              // the column's scroll bar fading out while it moves, and back in after
 
@@ -68,7 +68,7 @@ namespace QuickLobby
 
         public void Step(bool folding)
         {
-            float step = Cascade.Step;
+            float step = LobbyCascade.Step;
             if (folding) Stir();
             if (scrollBar) scrollBar.alpha = Mathf.MoveTowards(scrollBar.alpha, box.Moving || folding ? 0f : 1f, step / BarSeconds);
             if (!box.Moving) { stillFor += step; return; }

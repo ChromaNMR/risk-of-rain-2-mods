@@ -7,7 +7,7 @@ using RoR2.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace QuickLobby
+namespace RainCheck
 {
     static class Pointer
     {

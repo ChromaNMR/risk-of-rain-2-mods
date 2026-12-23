@@ -1,10 +1,10 @@
-// The icons QuickLobby adds: someone being added, a tick, and the arrow that opens and folds. They sit beside the game's own Edit
+// The icons added to the lobby: someone being added, a tick, and the arrow that opens and folds. They sit beside the game's own Edit
 // pencil, so they are drawn as the lobby is made to the same recipe: a 64 pixel picture shown at 37, white, flat with cut corners,
 // and one hard shadow to the lower right. Any other number of pixels looks sharper or softer than the pencil next to it.
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace QuickLobby
+namespace RainCheck
 {
     static class Icons
     {
@@ -130,7 +130,7 @@ namespace QuickLobby
         {
             float now = front.localEulerAngles.z, to = open ? 360f : ClosedAngle;
             if (now < 1f) now = 360f;       // which Unity gives back as 0
-            if (now != to) Set(Mathf.MoveTowards(now, to, 90f * Cascade.Step / TurnSeconds));
+            if (now != to) Set(Mathf.MoveTowards(now, to, 90f * LobbyCascade.Step / TurnSeconds));
         }
 
         void Set(float angle) { front.localEulerAngles = shadow.localEulerAngles = new Vector3(0f, 0f, angle); }
