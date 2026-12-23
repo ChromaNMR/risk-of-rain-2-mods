@@ -6,7 +6,7 @@ RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, 
 
 ![Opening the saves screen from the lobby, looking through a few runs, and loading an earlier save of one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
-The runs in these pictures are made up to show what the mod can do.
+The runs in these pictures are real, with the players' names changed.
 
 ## Back Up Your Profile
 
@@ -26,7 +26,7 @@ RainCheck changes how a loaded run's stats reach your player profile, and Mark A
 
 The **RainCheck** strip under Ready opens the saves screen, and closes it again. Its second line tells the host what starting the run will do: grey **New Run**, or teal **Loads** and the save's stage, or **Continues** when Auto Resume carries on your last run.
 
-![The strip under Ready: grey New Run, and orange Loading Save with the stage and run time](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/3-lobby-strip.jpg)
+![The RainCheck strip under Ready: grey with New Run, and teal with the stage, place and run time it loads](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/3-lobby-strip.jpg)
 
 ### Inviting Friends
 
@@ -70,7 +70,7 @@ With crossplay on, the multiplayer menu shows for a moment first, while the game
 
 **Load** in the pause menu opens it too, and **RainCheck** opens its Settings tab. Escape, B or the lobby's Back closes it, so the next press does what it normally does. The chat still works while it is open.
 
-![The Runs tab, with runs of one to four players on the left and the chosen run on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/2-saves-screen.jpg)
+![The Runs tab, with the saved runs on the left, and the chosen run with its players, items and saves on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/2-saves-screen.jpg)
 
 Pick a run to see each player's survivor, items, allies and damage, and every save in it. **More** opens everything a player holds. Press **Load** on a save, or double-click a run to load its newest save. **Loads Next** marks the run that will load when you start.
 
