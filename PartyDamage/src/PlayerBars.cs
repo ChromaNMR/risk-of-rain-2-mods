@@ -100,20 +100,72 @@ namespace PartyDamage
         }
     }
 
+    // A thin bar. The game doesn't smooth edges in its HUD, so a plain one only a few pixels thick gets thicker and thinner along its
+    // length where the panel is tilted, and from row to row where it isn't.
+    [RequireComponent(typeof(CanvasRenderer))]
+    class Bar : MaskableGraphic
+    {
+        static readonly Vector3[] corners = new Vector3[4];
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            var r = rectTransform.rect;
+            if (r.width <= 0f || r.height <= 0f || !canvas) return;
+
+            // Where the bar lands on the screen, in pixels.
+            var camera = canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.rootCanvas.worldCamera;
+            rectTransform.GetWorldCorners(corners);
+            Vector2 low = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+            Vector2 high = RectTransformUtility.WorldToScreenPoint(camera, corners[1]);
+            Vector2 end = RectTransformUtility.WorldToScreenPoint(camera, corners[3]);
+            float pixels = Vector2.Distance(low, high);
+            if (pixels < 0.01f) return;
+            float pixel = r.height / pixels;
+
+            if (Mathf.Abs(low.y - end.y) < 0.01f)
+            {
+                // Level, so whole pixels are sharp and every row comes out the same.
+                float bottom = r.yMin + (Mathf.Round(low.y) - low.y) * pixel;
+                Strip(vh, r, bottom, bottom + Mathf.Max(1f, Mathf.Round(pixels)) * pixel, color, color);
+                return;
+            }
+            // Tilted, so the top and bottom each fade out over one pixel.
+            float half = Mathf.Min(pixel, r.height) / 2f;
+            Color solid = color, clear = color;
+            solid.a *= Mathf.Min(1f, pixels);
+            clear.a = 0f;
+            Strip(vh, r, r.yMin - pixel / 2f, r.yMin + half, clear, solid);
+            Strip(vh, r, r.yMin + half, r.yMax - half, solid, solid);
+            Strip(vh, r, r.yMax - half, r.yMax + pixel / 2f, solid, clear);
+        }
+
+        static void Strip(VertexHelper vh, Rect r, float bottom, float top, Color below, Color above)
+        {
+            int n = vh.currentVertCount;
+            vh.AddVert(new Vector3(r.xMin, bottom), below, Vector2.zero);
+            vh.AddVert(new Vector3(r.xMin, top), above, Vector2.zero);
+            vh.AddVert(new Vector3(r.xMax, top), above, Vector2.zero);
+            vh.AddVert(new Vector3(r.xMax, bottom), below, Vector2.zero);
+            vh.AddTriangle(n, n + 1, n + 2);
+            vh.AddTriangle(n, n + 2, n + 3);
+        }
+    }
+
     static class PlayerBars
     {
         // Tune the look here. Sizes are for 14 point text and grow with the panel's own text size.
         static readonly Color Back = new Color(0.04f, 0.05f, 0.07f, 0.62f), Track = new Color(0.04f, 0.05f, 0.07f, 0.75f);
         static readonly Color ShareColour = new Color(0.84f, 0.85f, 0.89f, 1f);
         const float TextSize = 14f, HeadSize = 16f, Width = 266f, Side = 10f, Gap = 8f, Top = 14f, HeadHeight = 25f, RowHeight = 30f;
-        const float IconSize = 25f, NameX = 32f, LineHeight = 17f, BarY = 18f, BarHeight = 6f, ShareWidth = 36f, Space = 6f;
+        const float IconSize = 25f, NameX = 32f, LineHeight = 17f, BarY = 20.5f, BarHeight = 2.4f, ShareWidth = 36f, Space = 6f;
 
         class Row
         {
             public GameObject Root;
             public Face Face;
             public TextMeshProUGUI Name, Total, Share;
-            public Image Track, Fill;
+            public Bar Track, Fill;
         }
 
         static GameObject root;
@@ -178,9 +230,9 @@ namespace PartyDamage
                 made.Total = Words("Total", go.transform, TextAlignmentOptions.TopRight);
                 made.Share = Words("Share", go.transform, TextAlignmentOptions.TopRight);
                 made.Share.color = ShareColour;
-                made.Track = Parts.Add<Image>("Track", go.transform);
+                made.Track = Parts.Add<Bar>("Track", go.transform);
                 made.Track.color = Track;
-                made.Fill = Parts.Add<Image>("Fill", made.Track.transform);
+                made.Fill = Parts.Add<Bar>("Fill", made.Track.transform);
                 rows.Add(made);
             }
             rows[i].Root.SetActive(true);
@@ -217,6 +269,9 @@ namespace PartyDamage
                 Parts.Stretch(row.Track.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(NameX * k, -(BarY + BarHeight) * k), new Vector2(0f, -BarY * k));
                 Parts.Stretch(row.Fill.rectTransform, Vector2.zero, new Vector2(most > 0 ? (float)(p.Total / most) : 0f, 1f), Vector2.zero, Vector2.zero);
                 row.Fill.color = colour;
+                // The bars are drawn to fit the screen's pixels, which change with the resolution and where the panel is.
+                row.Track.SetVerticesDirty();
+                row.Fill.SetVerticesDirty();
             }
             for (int i = players.Count; i < rows.Count; i++) rows[i].Root.SetActive(false);
             height = (Top + HeadHeight + players.Count * RowHeight) * k;
