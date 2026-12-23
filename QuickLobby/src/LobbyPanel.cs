@@ -84,9 +84,7 @@ namespace QuickLobby
             var side = transform.parent.parent;
             var rules = side ? side.GetComponentInChildren<RuleBookViewer>() : null;
             var like = SectionTitle(rules);
-            var gameArrow = header.transform.Find("Icon Area/Button Image, Open");
-            if (!like || !gameArrow) throw new MissingMemberException("The titles in the lobby have changed.");
-            Arrow.Sprite = gameArrow.GetComponent<Image>().sprite;
+            if (!like || !header.transform.Find("Icon Area")) throw new MissingMemberException("The titles in the lobby have changed.");
 
             // The panel stacks its parts, so the title is placed by hand, and the space it stood in is kept for what is below.
             GetComponent<VerticalLayoutGroup>().padding.top = (int)BoxTop;

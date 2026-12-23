@@ -14,7 +14,7 @@ namespace QuickLobby
     {
         // Tune the arrows here.
         static readonly Color ArrowHover = new Color(1f, 1f, 1f, 0.18f);
-        const float ArrowSize = 24f, ButtonSize = 42f;
+        const float ButtonSize = 42f;
 
         const float FillingSeconds = 3f;    // the game fills the sections over the first frames of a lobby
 
@@ -164,7 +164,7 @@ namespace QuickLobby
 
             s.ByHand = Remembered.IsFolded(s.Name);
             s.Open = new Glide(s.ByHand ? 0f : 1f);
-            s.Arrow = new Arrow(area.transform, (ButtonSize - ArrowSize) / 2f, (ButtonSize - ArrowSize) / 2f, ArrowSize, Color.white, !s.ByHand);
+            s.Arrow = new Arrow(area.transform, ButtonSize / 2f, ButtonSize / 2f, !s.ByHand);
             sections.Add(s);
         }
 

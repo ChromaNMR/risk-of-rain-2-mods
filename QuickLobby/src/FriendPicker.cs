@@ -58,13 +58,12 @@ namespace QuickLobby
 
         void MakeNote(TMP_Text like)
         {
-            const float size = 26f;
             var box = LobbyPanel.Box(transform, "Note", ChosenFill);
             LobbyPanel.Place(box.rectTransform, new Vector2(0f, 1f), Edge, RowsTop, Width - 2f * Edge, NoteHeight);
-            Icons.Picture(box.transform, "Picture", Icons.Invite, 9f, (NoteHeight - size) / 2f, size);
+            Icons.Picture(box.transform, "Picture", Icons.Invite, 4f, (NoteHeight - Icons.Size) / 2f);
             note = LobbyPanel.Words(box.transform, like, "", 16f, Color.white, TextAlignmentOptions.Left);
             note.enableWordWrapping = true;
-            LobbyPanel.Place(note.rectTransform, new Vector2(0f, 1f), 18f + size, 0f, Width - 2f * Edge - 26f - size, NoteHeight);
+            LobbyPanel.Place(note.rectTransform, new Vector2(0f, 1f), 44f, 0f, Width - 2f * Edge - 52f, NoteHeight);
             SayNote();
         }
 

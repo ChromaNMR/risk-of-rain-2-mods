@@ -20,7 +20,7 @@ namespace QuickLobby
         static readonly Color Off = new Color(1f, 1f, 1f, 0.35f);                       // the picture while it can't be pressed
 
         public const float Height = 60f;    // as the titles below
-        const float ButtonSize = 42f, Inset = (Height - ButtonSize) / 2f, PictureSize = 30f, ArrowSize = 26f;
+        const float ButtonSize = 42f, Inset = (Height - ButtonSize) / 2f;
         const float FadeSeconds = 0.08f;    // words going out, and the new ones coming in
 
         readonly MPButton header;
@@ -63,7 +63,7 @@ namespace QuickLobby
             float room = panel.Width - 2f * (Inset + ButtonSize + 4f);
             LobbyPanel.Place(title.rectTransform, new Vector2(0.5f, 1f), panel.Width / 2f, 8f, room, 28f);
             LobbyPanel.Place(small.rectTransform, new Vector2(0.5f, 1f), panel.Width / 2f, 35f, room, 18f);
-            arrow = new Arrow(words.transform, panel.Width - Inset - (ButtonSize + ArrowSize) / 2f, (Height - ArrowSize) / 2f, ArrowSize, Color.white, false);
+            arrow = new Arrow(words.transform, panel.Width - Inset - ButtonSize / 2f, Height / 2f, false);
 
             // Beside the bar and not in it, so that pressing it doesn't also press the bar.
             Invite = LobbyPanel.CopyButton(template, panel.transform, "Invite Default", invite);
@@ -71,7 +71,7 @@ namespace QuickLobby
             Invite.GetComponentInChildren<TMP_Text>(true).gameObject.SetActive(false);
             LobbyPanel.Place((RectTransform)Invite.transform, new Vector2(0f, 1f), Inset, Inset, ButtonSize, ButtonSize);
             LobbyPanel.Recolour(Invite, InviteFill, InviteHover);
-            picture = Icons.Picture(Invite.transform, "Picture", Icons.Invite, (ButtonSize - PictureSize) / 2f, (ButtonSize - PictureSize) / 2f, PictureSize);
+            picture = Icons.Picture(Invite.transform, "Picture", Icons.Invite, (ButtonSize - Icons.Size) / 2f, (ButtonSize - Icons.Size) / 2f);
             tip = Invite.gameObject.AddComponent<TooltipProvider>();
             tip.overrideTitleText = "Invite Default";
             tip.titleColor = TitleFill;

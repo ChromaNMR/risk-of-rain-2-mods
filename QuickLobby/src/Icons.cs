@@ -1,5 +1,6 @@
-// The two pictures the game has none of, someone being added and a tick, drawn as the lobby is made, and the game's own arrow.
-using System;
+// The icons QuickLobby adds: someone being added, a tick, and the arrow that opens and folds. They sit beside the game's own Edit
+// pencil, so they are drawn as the lobby is made to the same recipe: a 64 pixel picture shown at 37, white, flat with cut corners,
+// and one hard shadow to the lower right. Any other number of pixels looks sharper or softer than the pencil next to it.
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,20 +8,23 @@ namespace QuickLobby
 {
     static class Icons
     {
-        const int Pixels = 128;
-        const float Units = 24f;            // each is drawn on a square of 24 by 24, y counted downwards
+        public const float Size = 37f;
+        public const float ShadowBy = 3f * Size / Pixels;
+        public static readonly Color ShadowColour = new Color(0f, 0f, 0f, 0.7f);
 
-        static Sprite invite, tick;
+        const int Pixels = 64;
 
+        static Sprite invite, tick, arrow;
+
+        // Corners in pixels from the top left, y counted downwards.
         public static Sprite Invite
         {
             get
             {
-                if (!invite) invite = Paint(p => Min(
-                    (p - new Vector2(9f, 7.4f)).magnitude - 4.1f,
-                    Mathf.Max(Rounded(p, new Vector2(9f, 19f), new Vector2(7.6f, 6f), 5.2f), p.y - 21f),
-                    Line(p, new Vector2(19.4f, 7f), new Vector2(19.4f, 13.4f), 1.2f),
-                    Line(p, new Vector2(16.2f, 10.2f), new Vector2(22.6f, 10.2f), 1.2f)));
+                if (!invite) invite = Paint(
+                    Shape(24, 11, 32, 11, 37, 16, 37, 25, 32, 30, 24, 30, 19, 25, 19, 16),                      // head
+                    Shape(9, 53, 9, 42, 17, 34, 39, 34, 47, 42, 47, 53),                                        // shoulders
+                    Shape(48, 11, 53, 11, 53, 17, 59, 17, 59, 22, 53, 22, 53, 28, 48, 28, 48, 22, 42, 22, 42, 17, 48, 17));
                 return invite;
             }
         }
@@ -29,83 +33,106 @@ namespace QuickLobby
         {
             get
             {
-                if (!tick) tick = Paint(p => Min(
-                    Line(p, new Vector2(4.5f, 12.5f), new Vector2(9.8f, 17.8f), 1.7f),
-                    Line(p, new Vector2(9.8f, 17.8f), new Vector2(19.8f, 6.6f), 1.7f)));
+                if (!tick) tick = Paint(Shape(8, 33, 14, 27, 25, 38, 49, 14, 55, 20, 25, 50));
                 return tick;
             }
         }
 
-        // shape: how far outside its edge a point is, less than nothing inside. Half a pixel either way is the soft edge.
-        static Sprite Paint(Func<Vector2, float> shape)
+        public static Sprite Down
+        {
+            get
+            {
+                if (!arrow) arrow = Paint(Shape(23, 16, 41, 16, 41, 28, 49, 28, 32, 48, 15, 28, 23, 28));
+                return arrow;
+            }
+        }
+
+        static Vector2[] Shape(params float[] xy)
+        {
+            var corners = new Vector2[xy.Length / 2];
+            for (int i = 0; i < corners.Length; i++) corners[i] = new Vector2(xy[2 * i], xy[2 * i + 1]);
+            return corners;
+        }
+
+        static Sprite Paint(params Vector2[][] shapes)
         {
             var colours = new Color32[Pixels * Pixels];
-            float unit = Units / Pixels;
             for (int y = 0; y < Pixels; y++)
                 for (int x = 0; x < Pixels; x++)
                 {
-                    float outside = shape(new Vector2((x + 0.5f) * unit, Units - (y + 0.5f) * unit)) / unit;
+                    float outside = float.MaxValue;
+                    foreach (var shape in shapes) outside = Mathf.Min(outside, Outside(shape, new Vector2(x + 0.5f, Pixels - y - 0.5f)));
                     colours[y * Pixels + x] = new Color32(255, 255, 255, (byte)(255f * Mathf.Clamp01(0.5f - outside)));
                 }
-            var texture = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, true);
+            var texture = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false);
             texture.wrapMode = TextureWrapMode.Clamp;
-            texture.filterMode = FilterMode.Trilinear;
+            texture.filterMode = FilterMode.Bilinear;
             texture.SetPixels32(colours);
-            texture.Apply(true, true);
+            texture.Apply(false, true);
             var sprite = Sprite.Create(texture, new Rect(0f, 0f, Pixels, Pixels), new Vector2(0.5f, 0.5f));
             texture.hideFlags = sprite.hideFlags = HideFlags.HideAndDontSave;       // kept for the next lobby
             return sprite;
         }
 
-        static float Min(params float[] all) { return Mathf.Min(all); }
-
-        static float Line(Vector2 p, Vector2 a, Vector2 b, float halfThick)
+        // How far a point is from the nearest edge, less than nothing inside.
+        static float Outside(Vector2[] shape, Vector2 p)
         {
-            var along = b - a;
-            return (p - a - along * Mathf.Clamp01(Vector2.Dot(p - a, along) / along.sqrMagnitude)).magnitude - halfThick;
+            float nearest = float.MaxValue;
+            bool inside = false;
+            for (int i = 0, j = shape.Length - 1; i < shape.Length; j = i++)
+            {
+                Vector2 a = shape[i], b = shape[j], along = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, along) / along.sqrMagnitude);
+                nearest = Mathf.Min(nearest, (p - a - along * t).magnitude);
+                if (a.y > p.y != b.y > p.y && p.x < along.x * (p.y - a.y) / along.y + a.x) inside = !inside;
+            }
+            return inside ? -nearest : nearest;
         }
 
-        static float Rounded(Vector2 p, Vector2 middle, Vector2 half, float radius)
-        {
-            var q = new Vector2(Mathf.Abs(p.x - middle.x) - half.x + radius, Mathf.Abs(p.y - middle.y) - half.y + radius);
-            return Vector2.Max(q, Vector2.zero).magnitude + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - radius;
-        }
-
-        public static Image Picture(Transform parent, string name, Sprite sprite, float x, float y, float size)
+        // x, y: the top left of the picture, which has some room round what is drawn in it.
+        public static Image Picture(Transform parent, string name, Sprite sprite, float x, float y)
         {
             var image = LobbyPanel.Box(parent, name, Color.white);
             image.sprite = sprite;
-            LobbyPanel.Place(image.rectTransform, new Vector2(0f, 1f), x, y, size, size);
-            var shadow = image.gameObject.AddComponent<Shadow>();       // as the words beside it have
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            LobbyPanel.Place(image.rectTransform, new Vector2(0f, 1f), x, y, Size, Size);
+            var shadow = image.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = ShadowColour;
+            shadow.effectDistance = new Vector2(ShadowBy, -ShadowBy);
             return image;
         }
     }
 
-    // The arrow of the game's own lobby bar: left while what is under it is closed, down while it is open.
+    // Left while what is under it is closed, down while it is open, as the arrow of the game's own lobby bar.
     class Arrow
     {
         const float TurnSeconds = 0.2f, ClosedAngle = 270f;
 
-        public static Sprite Sprite;        // the bar's own, set as the lobby is made
-        readonly Image image;
+        // The shadow is a picture of its own, so that it still falls to the lower right when the arrow is turned.
+        readonly RectTransform shadow, front;
 
-        public Arrow(Transform parent, float x, float y, float size, Color colour, bool open)
+        // x, y: the middle.
+        public Arrow(Transform parent, float x, float y, bool open)
         {
-            image = Icons.Picture(parent, "Arrow", Sprite, 0f, 0f, size);
-            image.color = colour;
-            // Round its own middle.
-            LobbyPanel.Place(image.rectTransform, new Vector2(0.5f, 0.5f), x + size / 2f, y + size / 2f, size, size);
+            shadow = Half(parent, "Arrow Shadow", Icons.ShadowColour, x + Icons.ShadowBy, y + Icons.ShadowBy);
+            front = Half(parent, "Arrow", Color.white, x, y);
             Set(open ? 360f : ClosedAngle);
+        }
+
+        static RectTransform Half(Transform parent, string name, Color colour, float x, float y)
+        {
+            var image = LobbyPanel.Box(parent, name, colour);
+            image.sprite = Icons.Down;
+            LobbyPanel.Place(image.rectTransform, new Vector2(0.5f, 0.5f), x, y, Icons.Size, Icons.Size);
+            return image.rectTransform;
         }
 
         public void Step(bool open)
         {
-            float now = image.rectTransform.localEulerAngles.z, to = open ? 360f : ClosedAngle;
+            float now = front.localEulerAngles.z, to = open ? 360f : ClosedAngle;
             if (now < 1f) now = 360f;       // which Unity gives back as 0
             if (now != to) Set(Mathf.MoveTowards(now, to, 90f * Cascade.Step / TurnSeconds));
         }
 
-        void Set(float angle) { image.rectTransform.localEulerAngles = new Vector3(0f, 0f, angle); }
+        void Set(float angle) { front.localEulerAngles = shadow.localEulerAngles = new Vector3(0f, 0f, angle); }
     }
 }
