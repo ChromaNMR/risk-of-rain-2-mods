@@ -3,6 +3,8 @@
 ## 1.1.0
 
 - RainCheck 0.12.0, which HostReady is part of now. HostReady leaves the pack and its settings carry over. If your mod manager keeps it installed, remove it.
+- PartyDamage 1.1.0, which counts damage from drones, turrets and other allies.
+- ActiveHexes 1.1.0, with its icons in one row under your health bar and the full list on the scoreboard.
 
 ## 1.0.0
 
