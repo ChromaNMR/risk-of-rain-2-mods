@@ -92,7 +92,7 @@ Everything here is RainCheck. Save, Load and RainCheck are only there for the ho
 | 6 | SeekerHud | The meditation timer, moved with them |
 | 7 | MimicMarker | A red chest and outline, and MIMIC! in its open prompt |
 | 8 | RainCheck | Orange RC: End After Stage is on. Host only |
-| 9 | RainCheck | Red SAFE OFF: End Now's safety is off. It moves next to the health bar when RC isn't showing. Host only |
+| 9 | RainCheck | Red ARMED: End Now's safety is off. It moves next to the health bar when RC isn't showing. Host only |
 | 10 | ActiveHexes | A row of icons, one for each Hex |
 
 RainCheck, and PartyDamage's Report Key, also write to the chat.

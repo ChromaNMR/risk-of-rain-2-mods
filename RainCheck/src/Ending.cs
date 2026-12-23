@@ -51,7 +51,7 @@ namespace RainCheck
         static float lastSafetyAt = -100f;
         static float lastEndAt = -100f;
         static bool safetyOff;
-        static bool armed;
+        static bool afterStage;
         static bool pivoting;
         static bool skippedExit;    // End After Stage replaced a teleporter or portal exit, so the vanish shows
         static bool quiet;          // no glow or obelisk effect, after an exit that played its own
@@ -64,7 +64,7 @@ namespace RainCheck
         static string hostLockedBy;
         static Stage exitStartedStage;
 
-        public static bool Armed { get { return armed; } }
+        public static bool AfterStage { get { return afterStage; } }
         public static bool SafetyOff { get { return safetyOff; } }
         public static bool Ending { get { return phase != Phase.Idle; } }
 
@@ -79,7 +79,7 @@ namespace RainCheck
             run = null;
             stage = null;
             safetyOff = false;
-            armed = false;
+            afterStage = false;
             pivoting = false;
             skippedExit = false;
             quiet = false;
@@ -108,7 +108,7 @@ namespace RainCheck
                 else if (safety) ToggleSafety();
                 // With the safety on, the End key can only arm End After Stage, which waits for a stage exit.
                 else if (safetyOff || phase == Phase.Countdown) OnKey();
-                else ToggleArmed(HostName(), false, true);
+                else ToggleAfterStage(HostName(), false, true);
             }
             switch (phase)
             {
@@ -125,7 +125,7 @@ namespace RainCheck
             foreach (var modifier in shortcut.Modifiers)
                 if (!Input.GetKey(modifier)) return false;
             Plugin.Log.LogInfo("Checkpoint & End: " + name + " pressed at " + DateTime.Now.ToString("HH:mm:ss.fff") + " (host " + NetworkServer.active +
-                               ", run " + (bool)Run.instance + ", phase " + phase + ", armed " + armed + ", time scale " + Time.timeScale + ")");
+                               ", run " + (bool)Run.instance + ", phase " + phase + ", after stage " + afterStage + ", time scale " + Time.timeScale + ")");
             // A double tap or a bouncing key must not undo what the first press just did.
             if (Time.unscaledTime - lastAt < RepeatPressSeconds)
             {
@@ -142,7 +142,7 @@ namespace RainCheck
             if (!safetyOff)
             {
                 safetyOff = true;
-                Chat.Say("Safety off. " + Plugin.EndKey.Value + " ends the run now.");
+                Chat.Say("Armed, safety off. " + Plugin.EndKey.Value + " ends the run now.");
                 Sound.Play(Sound.SafetyOff);
                 return;
             }
@@ -160,7 +160,7 @@ namespace RainCheck
         public static void ToggleFromMenu()
         {
             if (!NetworkServer.active || !Run.instance || phase != Phase.Idle) return;
-            ToggleArmed(HostName(), false, true);
+            ToggleAfterStage(HostName(), false, true);
         }
 
         // A player typed raincheck in chat. Runs on the host for every player's message, the host's included.
@@ -168,7 +168,7 @@ namespace RainCheck
         {
             if (!NetworkServer.active || !Run.instance || phase != Phase.Idle || !user) return;
             // The host's own input always goes through: no wait, no locks.
-            if (user.isLocalPlayer) { ToggleArmed(user.userName, true, true); return; }
+            if (user.isLocalPlayer) { ToggleAfterStage(user.userName, true, true); return; }
             if (!Plugin.TeammatesCanToggle.Value) return;
             // Silent: whoever typed first already got the answer in chat.
             if (Time.unscaledTime - lastToggleAt < ChatCooldownSeconds) return;
@@ -184,7 +184,7 @@ namespace RainCheck
                 Chat.SayToAll(locked);
                 return;
             }
-            ToggleArmed(user.userName, true, false);
+            ToggleAfterStage(user.userName, true, false);
         }
 
         static string HostName()
@@ -195,12 +195,12 @@ namespace RainCheck
 
         // fromChat: a refusal goes to everyone, since the player who typed it can't see host-only lines.
         // byHost: the host's change locks it against teammates for the rest of the stage, when Host Lock is on.
-        static void ToggleArmed(string who, bool fromChat, bool byHost)
+        static void ToggleAfterStage(string who, bool fromChat, bool byHost)
         {
             if (byHost) { hostLockedStage = Stage.instance; hostLockedBy = who; }
-            if (armed)
+            if (afterStage)
             {
-                armed = false;
+                afterStage = false;
                 lastToggleAt = Time.unscaledTime;
                 Chat.SayToAll("Disabled by " + who);
                 Sound.Play(Sound.Disabled);
@@ -215,7 +215,7 @@ namespace RainCheck
                 if (fromChat) Chat.SayToAll(refused); else Chat.Say(refused);
                 return;
             }
-            armed = true;
+            afterStage = true;
             lastToggleAt = Time.unscaledTime;
             Chat.SayToAll("Enabled by " + who);
             Sound.Play(Sound.Enabled);
@@ -230,7 +230,7 @@ namespace RainCheck
             // Any step past Idle means everyone is on their way out, which is what Exit Lock watches for.
             if (next != SceneExitController.ExitState.Idle && NetworkServer.active) exitStartedStage = Stage.instance;
             if (next != SceneExitController.ExitState.TeleportOut) return true;
-            if (!armed || phase != Phase.Idle || !NetworkServer.active) return true;
+            if (!afterStage || phase != Phase.Idle || !NetworkServer.active) return true;
             if (!Run.instance || Run.instance.isGameOverServer || !exit.destinationScene) return true;
             Game.ExitState.SetValue(exit, SceneExitController.ExitState.Finished);
             skippedExit = true;
@@ -244,7 +244,7 @@ namespace RainCheck
         // endings use AdvanceStage during their game over, so those pass through.
         public static void BeforeAdvanceStage(Run r)
         {
-            pivoting = armed && phase == Phase.Idle && NetworkServer.active && !r.isGameOverServer;
+            pivoting = afterStage && phase == Phase.Idle && NetworkServer.active && !r.isGameOverServer;
             blockedScene = null;
         }
 
@@ -266,7 +266,7 @@ namespace RainCheck
             if (blockedScene == null) return;
             string scene = blockedScene;
             blockedScene = null;
-            armed = false;
+            afterStage = false;
             try
             {
                 var f = Tracker.Save();

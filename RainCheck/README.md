@@ -93,9 +93,9 @@ Ends the session on the end screen instead of quitting, so everyone sees the run
 - **End After Stage (F4):** the next teleporter or portal saves the run at the new stage and ends it there. Teammates can type `raincheck` in chat to turn it on or off, unless you turn that off.
 - **End Now (F1, then F4):** F1 turns the safety off, then F4 saves and ends the run after a 5-second warning. The safety is back on at the start of every run, so a stray F4 won't end one on the spot.
 
-An orange **RC** square left of the health bar means End After Stage is on. A red **SAFE OFF** box means the safety is off.
+An orange **RC** square left of the health bar means End After Stage is on. A red **ARMED** box means the safety is off, so F4 ends the run.
 
-![The orange RC square, and the red SAFE OFF box, left of the health bar](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/7-status-boxes.jpg)
+![The orange RC square, and the red ARMED box, left of the health bar](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/7-status-boxes.jpg)
 
 If a save fails its check, the run carries on, so a bad save never ends it. An ended run counts as no win or loss, and kills in End Now's last 5 seconds aren't saved.
 

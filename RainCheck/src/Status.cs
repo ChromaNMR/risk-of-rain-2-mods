@@ -20,16 +20,16 @@ namespace RainCheck
     {
         const float Gap = 8f;
         // Tune the colours here. Dark text on orange reads better than white, which is too low in contrast.
-        static readonly Color ArmedColour = new Color(1f, 0.55f, 0f, 1f);              // End After Stage on: orange
-        static readonly Color ArmedTextColour = new Color(0.08f, 0.08f, 0.08f, 1f);
+        static readonly Color AfterStageColour = new Color(1f, 0.55f, 0f, 1f);         // End After Stage on: orange
+        static readonly Color AfterStageTextColour = new Color(0.08f, 0.08f, 0.08f, 1f);
         static readonly Color SafetyOffColour = new Color(0.75f, 0.05f, 0.05f, 0.95f);  // safety off: red
         static readonly Color SafetyOffTextColour = Color.white;
 
         static HUD builtFor;
-        static GameObject armedBox;
+        static GameObject afterStageBox;
         static GameObject safetyBox;
-        static float armedShape, safetyShape;
-        const float ArmedText = 0.5f, SafetyText = 0.36f;       // text size against the height of its box
+        static float afterStageShape, safetyShape;
+        const float AfterStageText = 0.5f, SafetyText = 0.36f;       // text size against the height of its box
         static bool disabled;
 
         public static void Disable()
@@ -42,18 +42,18 @@ namespace RainCheck
         {
             if (disabled) return;
             bool inRun = NetworkServer.active && Run.instance;
-            bool showArmed = inRun && CheckpointEnd.Armed;
+            bool showAfterStage = inRun && CheckpointEnd.AfterStage;
             bool showSafety = inRun && CheckpointEnd.SafetyOff;
             var hud = HUD.readOnlyInstanceList.Count > 0 ? HUD.readOnlyInstanceList[0] : null;
-            if (!hud || !hud.healthBar || (!showArmed && !showSafety))
+            if (!hud || !hud.healthBar || (!showAfterStage && !showSafety))
             {
-                if (armedBox) armedBox.SetActive(false);
+                if (afterStageBox) afterStageBox.SetActive(false);
                 if (safetyBox) safetyBox.SetActive(false);
                 return;
             }
-            if (hud != builtFor || !armedBox || !safetyBox) Build(hud);
+            if (hud != builtFor || !afterStageBox || !safetyBox) Build(hud);
 
-            armedBox.SetActive(showArmed);
+            afterStageBox.SetActive(showAfterStage);
             safetyBox.SetActive(showSafety);
 
             // Right to left from the HP bar's left edge, spanning from the top of the "Lv:" row to the bottom of the
@@ -72,9 +72,9 @@ namespace RainCheck
             float middle = barRect.yMin + height / 2f;
             float right = barRect.xMin - Gap;
             // Smaller when there isn't room for them between the bar and the edge of the screen, as with both showing.
-            float wide = (showArmed ? armedShape * height + Gap : 0f) + (showSafety ? safetyShape * height + Gap : 0f), room = Room(hud, bar, barRect.width);
+            float wide = (showAfterStage ? afterStageShape * height + Gap : 0f) + (showSafety ? safetyShape * height + Gap : 0f), room = Room(hud, bar, barRect.width);
             if (wide > room) height *= room / wide;
-            Place(armedBox, armedShape, height, middle, ref right);
+            Place(afterStageBox, afterStageShape, height, middle, ref right);
             Place(safetyBox, safetyShape, height, middle, ref right);
         }
 
@@ -86,7 +86,7 @@ namespace RainCheck
             {
                 rt.sizeDelta = new Vector2(height * shape, height);
                 var text = rt.GetComponentInChildren<TextMeshProUGUI>(true);
-                text.fontSize = height * (box == safetyBox ? SafetyText : ArmedText);
+                text.fontSize = height * (box == safetyBox ? SafetyText : AfterStageText);
             }
             rt.localPosition = new Vector3(right, middle, 0f);
             right -= rt.sizeDelta.x + Gap;
@@ -123,9 +123,9 @@ namespace RainCheck
 
         static void Destroy()
         {
-            if (armedBox) UnityEngine.Object.Destroy(armedBox);
+            if (afterStageBox) UnityEngine.Object.Destroy(afterStageBox);
             if (safetyBox) UnityEngine.Object.Destroy(safetyBox);
-            armedBox = safetyBox = null;
+            afterStageBox = safetyBox = null;
             builtFor = null;
         }
 
@@ -137,9 +137,9 @@ namespace RainCheck
             var anyText = hud.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.font);
             var font = anyText ? anyText.font : null;
             var parent = bar.parent;
-            armedBox = MakeBox(parent, "RainCheckArmedIcon", "RC", ArmedColour, ArmedTextColour, font);
-            safetyBox = MakeBox(parent, "RainCheckSafetyIcon", "SAFE\nOFF", SafetyOffColour, SafetyOffTextColour, font);
-            armedShape = Shape(armedBox, ArmedText);
+            afterStageBox = MakeBox(parent, "RainCheckAfterStageIcon", "RC", AfterStageColour, AfterStageTextColour, font);
+            safetyBox = MakeBox(parent, "RainCheckSafetyIcon", "ARMED", SafetyOffColour, SafetyOffTextColour, font);
+            afterStageShape = Shape(afterStageBox, AfterStageText);
             safetyShape = Shape(safetyBox, SafetyText);
             Plugin.Log.LogInfo("Status icon: built beside the HP bar (bar " + bar.rect.size + " at " + bar.localPosition +
                                ", scale " + bar.localScale + ", level row " + (hud.levelText ? "found" : "missing") + ")");
