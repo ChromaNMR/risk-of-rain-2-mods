@@ -4,9 +4,9 @@ Shows every player's damage live, what most of yours came from, and a graph of t
 
 **Who needs it:** only the host, and only the host sees it. The host's game is the only one that knows what made each hit.
 
-![A run on Stage 9 with three players, and PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.jpg)
+![A Loader playing on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
 
-The totals and graphs in these pictures are from real runs, with the players' names changed. The top sources are from a later fight in the same run.
+The damage in these pictures is from real runs, with the players' names changed and one survivor swapped for another.
 
 ## In A Run
 
@@ -16,19 +16,17 @@ The totals and graphs in these pictures are from real runs, with the players' na
 
 The panel sits on the right, under the objective. With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) it goes inside that mod's stats panel, under your own stats. When it would reach your skill icons, it lists fewer sources and shrinks or hides the graph. **F7** shows or hides the whole panel.
 
-![The same run with LookingGlass, with PartyDamage's section under the Stats list](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/2-lookingglass.jpg)
-
 ### Panel Styles
 
 **Bars And Your Sources** is the default. **Short** is only the players, in the least space. **Classic** is text with the graph under it, and can split each total into survivor and minion damage.
 
-![The three styles side by side: bars with sources and a graph, bars only, and text with a graph](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-styles.jpg)
+![The three styles side by side: bars with sources and a graph, bars only, and text with a graph](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/2-styles.jpg)
 
 ### Colour Blind Mode
 
 Gives the players colours made for Protanopia, Deuteranopia, Tritanopia or Achromatopsia, in the panel and the graphs. It also puts each player's portrait beside their line on the live graph.
 
-![The panel in each of the four modes, with a portrait at the end of every graph line](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/4-colour-blind.jpg)
+![The panel in each of the four modes, with a portrait at the end of every graph line](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-colour-blind.jpg)
 
 ## Reports
 
@@ -38,7 +36,7 @@ These are written to `BepInEx/PartyDamage` by themselves:
 - **last-report.txt**, when a run ends: every player's total, everything it came from, their biggest hit and the hits just before it. Set **Report Key** to print it to your chat during a run.
 - **top-hits.json** and **top-hits.csv**: the biggest hits from all your runs, each with its cause.
 
-![The web page for a 90-minute run: three players' total damage by run time, with a dashed line at each stage](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/5-graph.jpg)
+![The web page for a 90-minute run: three players' total damage by run time, with a dashed line at each stage](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/4-graph.jpg)
 
 Totals are the game's own Damage Dealt and Minion Damage Dealt, added together. Biggest hits count minions, which the game's Most Damage Dealt does not.
 
