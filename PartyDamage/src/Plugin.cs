@@ -36,7 +36,7 @@ namespace PartyDamage
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.partydamage";
-        public const string Version = "1.2.0";
+        public const string Version = "1.2.1";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;

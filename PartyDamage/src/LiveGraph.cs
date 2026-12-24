@@ -183,6 +183,14 @@ namespace PartyDamage
         const float ClassicHeight = 150f, TimeHeight = 16f, Inset = 6f, Right = 12f;
         static float height;
 
+        // Only Classic's heading is made here, in the same size and place as Total Damage in its text. PlayerBars makes its own.
+        const float HeadSize = 1.15f, HeadIndent = 0.6f, HeadGap = 0.7f, HeadHeight = 1.6f;   // in the text's own size
+        static TextMeshProUGUI heading;
+        static float headRoom;
+
+        // The graph's lines start at zero, so without this they look like the totals above and put the players in the wrong order.
+        internal static string Heading { get { return Plugin.GraphMinutes.Value == 1 ? "Last Minute" : "Last " + Plugin.GraphMinutes.Value + " Minutes"; } }
+
         // The portraits beside the graph, only in Colour Blind Mode. They shrink as far as LeastFace when the graph is short.
         const float FaceSize = 14f, LeastFace = 10f, FaceGap = 3f, FaceBox = 0.65f;
         static readonly List<Face> faces = new List<Face>();
@@ -201,6 +209,8 @@ namespace PartyDamage
             if (root) UnityEngine.Object.Destroy(root);
             root = null;
             holder = null;
+            heading = null;
+            headRoom = 0f;
             labels.Clear();
             faces.Clear();
         }
@@ -209,11 +219,26 @@ namespace PartyDamage
         // when the graph is already there.
         public static void Attach(Transform panel, TextMeshProUGUI text)
         {
-            // In Bars And Your Sources, PlayerBars has the graph.
-            if (Plugin.Style.Value == PanelStyle.BarsAndYourSources) return;
+            // In Bars And Your Sources, PlayerBars has the graph. Classic's has to go first, since it takes the room the new one needs.
+            if (Plugin.Style.Value == PanelStyle.BarsAndYourSources) { if (root && holder == panel) Hide(); return; }
             bool wanted = Plugin.ShowGraph.Value && Plugin.Style.Value == PanelStyle.Classic && Plugin.Section != null;
             if (!wanted || !panel || !text) { if (root) Hide(); return; }
-            if (!root || holder != panel) { Hide(); height = ClassicHeight; Build(panel, text); Refresh(); }
+            if (!root || holder != panel)
+            {
+                Hide();
+                headRoom = (HeadGap + HeadHeight) * text.fontSize;
+                // LookingGlass's panel has no room to grow, so there the heading comes out of the graph's height.
+                height = Plugin.Integrated ? ClassicHeight : ClassicHeight + headRoom;
+                Build(panel, text);
+                heading = Parts.Add<TextMeshProUGUI>("Heading", root.transform);
+                heading.font = text.font;
+                heading.color = text.color;
+                heading.enableWordWrapping = false;
+                heading.alignment = TextAlignmentOptions.TopLeft;
+                heading.fontSize = HeadSize * text.fontSize;
+                Parts.Stretch(heading.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(HeadIndent * text.fontSize, -headRoom), new Vector2(0f, -HeadGap * text.fontSize));
+                Refresh();
+            }
             Parts.Place(root, panel, text, 300f, height);
 
             var rt = (RectTransform)root.transform;
@@ -287,7 +312,7 @@ namespace PartyDamage
 
             // Room for both columns whenever there are two players, so the graph doesn't change width as they get closer.
             float right = count == 0 ? Right : FaceGap + size * (count > 1 ? 2 : 1) + 1f;
-            Parts.Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight), new Vector2(-Mathf.Max(Right, right), -Inset));
+            Parts.Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight), new Vector2(-Mathf.Max(Right, right), -Inset - headRoom));
         }
 
         // Labels are kept and reused, so a refresh makes nothing new.
@@ -313,7 +338,8 @@ namespace PartyDamage
         {
             if (!root) return;
             var data = Tracker.Window(Plugin.GraphMinutes.Value * 60f);
-            float plotHeight = height - TimeHeight - Inset;
+            if (heading) heading.text = Heading;
+            float plotHeight = height - headRoom - TimeHeight - Inset;
             float top = 1f, step = 1f;
             if (data != null && data.Max > 0f)
             {

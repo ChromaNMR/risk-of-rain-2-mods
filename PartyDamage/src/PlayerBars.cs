@@ -244,10 +244,18 @@ namespace PartyDamage
         // Tune the look here. Sizes are for 14 point text and grow with the panel's own text size.
         static readonly Color Back = new Color(0.04f, 0.05f, 0.07f, 0.62f), Track = new Color(0.04f, 0.05f, 0.07f, 0.75f);
         static readonly Color ShareColour = new Color(0.84f, 0.85f, 0.89f, 1f);
+        static readonly Color RuleColour = new Color(0.76f, 0.79f, 0.85f, 0.28f);   // faint, so it isn't taken for a player's bar
         const float TextSize = 14f, HeadSize = 16f, Width = 266f, Side = 10f, Gap = 8f, Top = 14f, HeadHeight = 25f, RowHeight = 30f;
+        const float RuleY = 19.5f, RuleHeight = 0.75f;   // the line under each heading, in the gap that is there anyway
         const float IconSize = 25f, NameX = 32f, LineHeight = 17f, BarY = 20.5f, BarHeight = 2.4f, ShareWidth = 36f, Space = 6f;
-        const float SourceGap = 8f, SourceHeight = 21f, SourceIcon = 19f, SourceNameX = 26f, GraphGap = 6f, GraphHeight = 108f, LeastGraph = 50f;
+        const float SourceGap = 8f, SourceHeight = 21f, SourceIcon = 19f, SourceNameX = 26f, GraphGap = 6f, GraphHeight = 108f, LeastGraph = 50f, LeastUnderHeading = 70f;
         const int SourcesShown = 3;
+
+        class Heading
+        {
+            public TextMeshProUGUI Words;
+            public Bar Rule;
+        }
 
         class Row
         {
@@ -267,7 +275,8 @@ namespace PartyDamage
 
         static GameObject root;
         static Transform holder;
-        static TextMeshProUGUI source, heading, sourceHeading;
+        static TextMeshProUGUI source;
+        static Heading heading, sourceHeading, graphHeading;
         static RectTransform graphBox;
         static readonly List<Row> rows = new List<Row>();
         static readonly List<SourceRow> sourceRows = new List<SourceRow>();
@@ -298,10 +307,9 @@ namespace PartyDamage
                 back.color = Back;
                 // Starts a little way down, clear of the text above.
                 Parts.Stretch(back.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -Gap * source.fontSize / TextSize));
-                heading = Words("Heading", root.transform, TextAlignmentOptions.TopLeft);
-                heading.text = "Total Damage";
-                sourceHeading = Words("Sources Heading", root.transform, TextAlignmentOptions.TopLeft);
-                sourceHeading.text = "Your Top Sources";
+                heading = NewHeading("Heading", "Total Damage");
+                sourceHeading = NewHeading("Sources Heading", "Your Top Sources");
+                graphHeading = NewHeading("Graph Heading", "");
                 graphBox = (RectTransform)new GameObject("Graph", typeof(RectTransform)).transform;
                 graphBox.gameObject.layer = root.layer;
                 graphBox.SetParent(root.transform, false);
@@ -318,6 +326,29 @@ namespace PartyDamage
             made.enableWordWrapping = false;
             made.alignment = alignment;
             return made;
+        }
+
+        static Heading NewHeading(string name, string words)
+        {
+            var made = new Heading { Words = Words(name, root.transform, TextAlignmentOptions.TopLeft), Rule = Parts.Add<Bar>(name + " Line", root.transform) };
+            made.Words.text = words;
+            made.Rule.color = RuleColour;
+            return made;
+        }
+
+        static void Show(Heading head, bool shown)
+        {
+            head.Words.gameObject.SetActive(shown);
+            head.Rule.gameObject.SetActive(shown);
+        }
+
+        // Puts a heading `y` down from the panel's top. It takes up HeadHeight.
+        static void Place(Heading head, float y, float k)
+        {
+            head.Words.fontSize = HeadSize * k;
+            Across(head.Words.rectTransform, y, HeadHeight, k);
+            Across(head.Rule.rectTransform, y + RuleY, RuleHeight, k);
+            head.Rule.SetVerticesDirty();   // drawn to fit the screen's pixels, like the bars
         }
 
         static Row RowAt(int i)
@@ -380,12 +411,11 @@ namespace PartyDamage
             // Only the ones there is room for: a full party and a few objectives leave little under LookingGlass's stats.
             int fit = Mathf.Max(0, Mathf.FloorToInt(Room(y + SourceGap + HeadHeight, k) / SourceHeight));
             if (top.Count > fit) top.RemoveRange(fit, top.Count - fit);
-            sourceHeading.gameObject.SetActive(top.Count > 0);
+            Show(sourceHeading, top.Count > 0);
             if (top.Count > 0)
             {
                 y += SourceGap;
-                sourceHeading.fontSize = HeadSize * k;
-                Across(sourceHeading.rectTransform, y, HeadHeight, k);
+                Place(sourceHeading, y, k);
                 y += HeadHeight;
             }
             for (int i = 0; i < top.Count; i++, y += SourceHeight)
@@ -412,10 +442,24 @@ namespace PartyDamage
             for (int i = top.Count; i < sourceRows.Count; i++) sourceRows[i].Root.SetActive(false);
 
             // The graph takes what room is left, up to its full height.
-            float tall = full && Plugin.ShowGraph.Value ? Mathf.Min(GraphHeight, Room(y + GraphGap, k)) : 0f;
+            bool wanted = full && Plugin.ShowGraph.Value;
+            float start = y + SourceGap + HeadHeight, tall = wanted ? Mathf.Min(GraphHeight, Room(start, k)) : 0f;
+            // Its heading goes first when both don't fit, since the graph is worth more than its name.
+            bool headed = tall >= LeastUnderHeading;
+            if (wanted && !headed)
+            {
+                start = y + GraphGap;
+                tall = Mathf.Min(GraphHeight, Room(start, k));
+            }
+            Show(graphHeading, headed);
             graphBox.gameObject.SetActive(tall >= LeastGraph);
             if (tall < LeastGraph) return y;
-            y += GraphGap;
+            if (headed)
+            {
+                graphHeading.Words.text = LiveGraph.Heading;
+                Place(graphHeading, y + SourceGap, k);
+            }
+            y = start;
             Across(graphBox, y, tall, k);
             LiveGraph.Fill(graphBox, source, tall * k);
             return y + tall;
@@ -466,8 +510,7 @@ namespace PartyDamage
             var players = Tracker.Rows();
             double all = players.Sum(p => (double)p.Total), most = players.Count > 0 ? players[0].Total : 0;
             float k = source.fontSize / TextSize;
-            heading.fontSize = HeadSize * k;
-            Across(heading.rectTransform, Top, HeadHeight, k);
+            Place(heading, Top, k);
             for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];

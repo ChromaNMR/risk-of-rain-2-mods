@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- The live graph now has a heading, such as Last 5 Minutes. The players can be in a different order there from Total Damage, which covers the whole run, and nothing said why. The number follows Live Graph Minutes. When there isn't room for it, such as under LookingGlass's stats, only the graph shows.
+- A faint line under each heading in Bars And Your Sources and Short.
+- Fixed Classic's graph sometimes staying above the panel after changing to Bars And Your Sources.
+
 ## 1.2.0
 
 - The panel has a new look, called Bars And Your Sources. It shows each player's icon, total, share of the team's damage and a bar, then the three things that dealt most of your own damage, then the graph.
