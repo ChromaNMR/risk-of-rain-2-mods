@@ -37,7 +37,7 @@ namespace PartyDamage
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.partydamage";
-        public const string Version = "1.3.0";
+        public const string Version = "1.3.1";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
@@ -85,9 +85,9 @@ namespace PartyDamage
             bool moved = HudX.Value != (float)HudX.DefaultValue || HudY.Value != (float)HudY.DefaultValue || HudSize.Value != (float)HudSize.DefaultValue;
             UnderObjective = Config.Bind("Panel", "Panel Under Objective", !moved,
                 "Put the panel on the right of the screen, under the objective, where it follows the size of the game's HUD and hides with it. The game's prompts, such as chest prices, move left to make room. Off lets you place it yourself with Panel X, Panel Y and Text Size, starting from the same side. It then stays put when objectives are added, so it can cover them. Only without LookingGlass, whose panel it joins.");
-            EndTabs = Config.Bind("End Screen", "End Screen Tabs", EndScreenTabs.DamageFirst,
+            EndTabs = Config.Bind("End Screen", "End Screen Tabs", EndScreenTabs.StatsFirst,
                 "Host only. Adds a Damage tab beside Stats on the screen at the end of a run, with every player's total, a graph of the whole run that you can zoom, what each player's damage came from and their biggest hit. " +
-                "Damage First opens on it, so items and unlocks are one press away under Stats. Stats First opens on the game's own screen. Off leaves that screen as the game made it.");
+                "Stats First opens on the game's own screen. Damage First opens on Damage, so items and unlocks are one press away under Stats. Off leaves that screen as the game made it.");
             ReportKey = Config.Bind("Report", "Report Key", new KeyboardShortcut(KeyCode.None),
                 "Not set by default. Prints every player's damage and best hit, with its cause, to your chat and to the text file. Host only.");
             WindowSeconds = Config.Bind("Report", "Chain Window Seconds", 1f, new ConfigDescription(

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- The end screen opens on the game's own Stats, with Damage one press away. If you already started the game with 1.3.0, it still opens on Damage: set End Screen Tabs to Stats First to change it.
+
 ## 1.3.0
 
 - The screen at the end of a run has a new Damage tab beside Stats, for the host. It shows every player's total and share, and a graph of the whole run.

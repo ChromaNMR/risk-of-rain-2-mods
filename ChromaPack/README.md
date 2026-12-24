@@ -53,7 +53,7 @@ One button invites the friends you always play with. Game mode, visibility and p
 
 End After Stage saves the run at the next teleporter or portal and ends it for everyone at once, on the end screen with the whole run's stats.
 
-![End After Stage: Loader sprints into the blue portal in the Bazaar Between Time, the run is saved, everyone vanishes, and the end screen opens on each player's damage](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-checkpoint-and-end.webp)
+![End After Stage: Loader sprints into the blue portal in the Bazaar Between Time, the run is saved, and the end screen opens. The Damage tab then shows each player's sources, and the run's graph up close](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/6-end-of-run.webp)
 
 ### See Who Did The Damage
 

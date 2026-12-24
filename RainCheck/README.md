@@ -100,9 +100,9 @@ The Archive tab keeps runs out of the way without deleting them. **Archive Finis
 
 Ends the session on the end screen instead of quitting, so everyone sees the run's stats and the save is checked before anyone leaves. Host only, in classic or Eclipse runs.
 
-![End After Stage: Loader sprints into the blue portal in the Bazaar Between Time, the run is saved, everyone vanishes, and the end screen opens on each player's damage](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-checkpoint-and-end.webp)
+![End After Stage: Loader sprints into the blue portal in the Bazaar Between Time, the run is saved, everyone vanishes, and the end screen shows one player's stats, then the next](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-end-after-stage.webp)
 
-The Damage tab on the end screen comes from [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/). Without it you get the game's own stats.
+With [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) installed, the end screen also has a Damage tab.
 
 - **End After Stage (F4):** the next teleporter or portal saves the run at the new stage and ends it there. Teammates can type `raincheck` in chat to turn it on or off, unless you turn that off.
 - **End Now (F1, then F4):** F1 turns the safety off, then F4 saves and ends the run after a 5-second warning. The safety is back on at the start of every run, so a stray F4 won't end one on the spot.
