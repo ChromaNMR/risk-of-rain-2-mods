@@ -41,7 +41,7 @@ If you play with an Xbox controller, disable PlayStationIcons, which has no sett
 
 RainCheck saves solo and multiplayer runs, and keeps every save. Open the saves screen in the lobby, pick a run and press **Load**.
 
-![Opening the saves screen from the lobby, looking through a few runs, and loading an earlier save of one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
+![A lobby as Loader: opening the saves screen, looking through a few runs, and loading an earlier save, which changes the survivor to Artificer](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
 ### Set Up The Lobby Faster
 

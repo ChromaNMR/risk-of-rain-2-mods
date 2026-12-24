@@ -4,7 +4,7 @@ RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, 
 
 **Who needs it:** only the host. A friend who has it too gets **Quit** and the warning before leaving in their own lobby screen.
 
-![Opening the saves screen from the lobby, looking through a few runs, and loading an earlier save of one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
+![A lobby as Loader: opening the saves screen, looking through a few runs, and loading an earlier save, which changes the survivor to Artificer](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
 ## Back Up Your Profile
 
