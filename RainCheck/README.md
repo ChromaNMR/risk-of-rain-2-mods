@@ -20,6 +20,8 @@ RainCheck changes how a loaded run's stats reach your player profile, and Mark A
 2. Later, open a lobby and click the RainCheck strip under Ready. Pick a run and press **Load** on the save you want.
 3. Start the run. You're at the start of the saved stage, with everything you had.
 
+![The pause menu, with Save under Resume, and RainCheck under Settings](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/10-pause-menu.jpg)
+
 ## In The Lobby
 
 The **RainCheck** strip under Ready opens the saves screen, and closes it again. Its second line tells the host what starting the run will do: grey **New Run**, or teal **Loads** and the save's stage, or **Continues** when Auto Resume carries on your last run.
@@ -29,6 +31,8 @@ The **RainCheck** strip under Ready opens the saves screen, and closes it again.
 ### Inviting Friends
 
 **Invite Default** is the button at the left of the **Lobby** title, at the top right. One press sends a Steam invite to each of your default friends who is online and not in the lobby yet. Until you have picked anyone, it opens a list of your Steam friends to pick from. To change them later, press **Lobby**, then **Default Friends**.
+
+![Picking three default friends, inviting them with one press, changing three settings in Lobby Setup, then folding away Artifacts and Expansions](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/8-lobby.webp)
 
 A friend set to Invisible on Steam shows as Offline and isn't invited. With crossplay on, both buttons are greyed out, because Steam can't invite anyone to an Epic lobby.
 
@@ -63,6 +67,8 @@ The arrow in the title of Difficulty, Expansions, Artifacts and Karma folds that
 A host who leaves kicks everyone, so **Back** asks first when anyone else is in the lobby or joining it. It asks friends who have RainCheck too. A click anywhere off the menu is **Stay**. Alone, Back leaves at once.
 
 **Quit**, beside Back, closes the game. The first click turns it red and it says **Confirm**, and a second click within 3 seconds quits. It doesn't ask again, even if you're hosting.
+
+![Left, the menu over Back: Leave The Lobby? with Stay and Leave. Right, Quit after one click, red and saying Confirm](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/9-leaving.jpg)
 
 ### Skip To Lobby
 

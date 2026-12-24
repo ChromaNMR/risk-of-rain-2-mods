@@ -4,6 +4,14 @@ Silences the sound War Bonds plays when its missile countdown starts at a boss. 
 
 **Who needs it:** only you. It works whoever hosts.
 
+## Hear The Difference
+
+This is the start sound with the mod on, all 6.6 seconds of it.
+
+[![An audio player going through a recording that is one flat line from start to end](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/QuietWarBonds/screenshots/1-war-bonds.webp)](https://cdn.jsdelivr.net/gh/ChromaNMR/risk-of-rain-2-mods@main/QuietWarBonds/screenshots/2-war-bonds.mp3)
+
+**[Play the sample](https://cdn.jsdelivr.net/gh/ChromaNMR/risk-of-rain-2-mods@main/QuietWarBonds/screenshots/2-war-bonds.mp3)**. If you hear nothing, your speakers are fine.
+
 ## Settings
 
 Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor, or `BepInEx/config/chroma.quietwarbonds.cfg`.

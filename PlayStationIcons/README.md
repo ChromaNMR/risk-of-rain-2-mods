@@ -6,6 +6,8 @@ The game already has PS5 icons, but only uses them when it detects a DualSense d
 
 **Who needs it:** only you.
 
+![Before, a chest prompt and the skill icons with Xbox buttons: X, RT, LT, LB, RB and Y. After, the same with PS5 buttons: Square, R2, L2, L1, R1 and Triangle](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PlayStationIcons/screenshots/1-icons.jpg)
+
 Only the icons change. Your buttons and bindings stay the same. There are no settings: remove the mod to get the Xbox icons back.
 
 ## Bugs And Ideas

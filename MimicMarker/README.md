@@ -4,6 +4,8 @@ Shows which chests are Mimics before you open them.
 
 **Who needs it:** only you. Only you see the marks, and it works in anyone's lobby. Mimics come with the Hallowed Concepts DLC.
 
+![Before, three chests that look the same. After, one of them is bright red with a red outline](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/MimicMarker/screenshots/1-marked.jpg)
+
 ## What You See
 
 While a Mimic poses as a chest:
@@ -11,6 +13,8 @@ While a Mimic poses as a chest:
 - The chest is coloured red.
 - It has a red outline, which shows through walls.
 - The open prompt starts with **MIMIC!** when you stand at it.
+
+![Standing at a red chest, with the prompt reading E, MIMIC! Open chest ($25)](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/MimicMarker/screenshots/2-prompt.jpg)
 
 The marks go when the Mimic reveals itself, and come back if it burrows and poses as a chest somewhere else. Real chests are never changed.
 
