@@ -6,8 +6,6 @@ RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, 
 
 ![Opening the saves screen from the lobby, looking through a few runs, and loading an earlier save of one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
-The runs in these pictures are real, with the players' names changed.
-
 ## Back Up Your Profile
 
 RainCheck changes how a loaded run's stats reach your player profile, and Mark All Seen clears the NEW tags on it. Back up the profile before you first use the mod. With the game closed, copy this folder somewhere safe:

@@ -2,17 +2,15 @@
 
 Shows every player's damage live, what most of yours came from, and a graph of the last few minutes. It also records what caused each player's biggest hit.
 
-**Who needs it:** only the host, and only the host sees it. The host's game is the only one that knows what made each hit.
+**Who needs it:** the host. Only the host's game knows what made each hit, so only the host sees it.
 
 ![A Loader playing on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
-
-The damage in these pictures is from real runs, with the players' names changed and one survivor swapped for another.
 
 ## In A Run
 
 - **Total Damage:** each player's total, their share of the team's damage and a bar. Drones, turrets and other allies count towards their owner. When players share a survivor, a small diamond in each player's colour tells their icons apart.
-- **Your Top Sources:** the three things that dealt most of your own damage. A source is a skill, an item, an equipment, a minion or a damage over time like Bleed.
-- **Live graph:** the damage each player dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Dashed lines mark the start of a stage.
+- **Your Top Sources:** the three things that dealt most of your own damage: a skill, an item, equipment, a minion, or damage over time like Bleed.
+- **Live graph:** the damage each player dealt over the last 5 minutes. Every line starts at zero, so its height on the right is that player's damage in that time. Dashed lines mark the start of a stage.
 
 The panel sits on the right, under the objective. With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) it goes inside that mod's stats panel, under your own stats. When it would reach your skill icons, it lists fewer sources and shrinks or hides the graph. **F7** shows or hides the whole panel.
 
@@ -24,16 +22,16 @@ The panel sits on the right, under the objective. With [LookingGlass](https://th
 
 ### Colour Blind Mode
 
-Gives the players colours made for Protanopia, Deuteranopia, Tritanopia or Achromatopsia, in the panel and the graphs. It also puts each player's portrait beside their line on the live graph.
+Gives each player a colour made for Protanopia, Deuteranopia, Tritanopia or Achromatopsia, in the panel and the graphs. It also puts their portrait beside their line on the live graph.
 
 ![The panel in each of the four modes, with a portrait at the end of every graph line](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-colour-blind.jpg)
 
 ## Reports
 
-These are written to `BepInEx/PartyDamage` by themselves:
+These are written to `BepInEx/PartyDamage`:
 
 - **graphs**, at every stage and when a run ends: a web page with the whole run's damage, and a .csv beside it. Set **Open Graph Key** to open it during a run.
-- **last-report.txt**, when a run ends: every player's total, everything it came from, their biggest hit and the hits just before it. Set **Report Key** to print it to your chat during a run.
+- **last-report.txt**, when a run ends: every player's total, everything it came from, their biggest hit and the hits just before it. Set **Report Key** to print it to chat during a run.
 - **top-hits.json** and **top-hits.csv**: the biggest hits from all your runs, each with its cause.
 
 ![The web page for a 90-minute run: three players' total damage by run time, with a dashed line at each stage](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/4-graph.jpg)
@@ -47,23 +45,23 @@ Totals are the game's own Damage Dealt and Minion Damage Dealt, added together. 
 
 ## Settings
 
-Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor, or `BepInEx/config/chroma.partydamage.cfg`.
+You can change these in the game with [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/), under Settings > Mod Options. It's optional. Without it, use your mod manager's config editor or `BepInEx/config/chroma.partydamage.cfg`.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show Panel, Panel Key | On, F7 | Shows or hides the panel |
 | Panel Style | Bars And Your Sources | Or Short, or Classic |
-| Colour Blind Mode | Off | Only your screen changes. The portraits make the live graph a little narrower |
-| Show Survivor And Minion Damage | On | Classic only. Adds a line under each player who has minion damage |
-| Show Most Damage Dealt | Off | Classic only. Adds each player's biggest hit and its cause |
-| Show Live Graph | On | In every style but Short |
-| Live Graph Minutes | 5 | From 1 to 20. Fewer shows recent fights in more detail |
+| Colour Blind Mode | Off | Only your screen changes. Portraits make the live graph a little narrower |
+| Show Survivor And Minion Damage | On | Classic only. A line under each player who has minion damage |
+| Show Most Damage Dealt | Off | Classic only. Each player's biggest hit and its cause |
+| Show Live Graph | On | Every style but Short |
+| Live Graph Minutes | 5 | 1 to 20. Fewer shows recent fights in more detail |
 | Panel Under Objective | On | Off lets you place the panel yourself, without LookingGlass |
-| Panel X, Panel Y, Text Size | 1536, 375, 14 | Its place and size when Panel Under Objective is off |
-| Report Key, Open Graph Key | Not set | Print the report to your chat, and open the graph in your browser |
+| Panel X, Panel Y, Text Size | 1536, 375, 14 | Place and size when Panel Under Objective is off |
+| Report Key, Open Graph Key | Not set | Print the report to chat, and open the graph in your browser |
 | Chain Window Seconds | 1 | How many seconds of hits before the biggest one are kept |
-| Sample Seconds | 5 | How often the graphs take a reading. Lower is finer and makes bigger files |
-| Export Top Hits, Top Hits Kept | On, 100 | Keeps the top hits files, and how many hits they hold |
+| Sample Seconds | 5 | How often the graphs take a reading. Lower is finer, bigger files |
+| Export Top Hits, Top Hits Kept | On, 100 | Keeps the top-hits files, and how many hits they hold |
 
 ## Bugs And Ideas
 
