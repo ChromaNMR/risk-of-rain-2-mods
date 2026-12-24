@@ -21,7 +21,7 @@ namespace SeekerHud
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.seekerhud";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> ShowPetals, ShowBars, MoveArrows;
