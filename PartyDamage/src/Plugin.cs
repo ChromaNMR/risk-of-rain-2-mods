@@ -312,7 +312,11 @@ namespace PartyDamage
             {
                 if (row.Key == null) continue;
                 sample.Totals[row.Key] = row.Total;
-                if (!sampleNames.Contains(row.Key)) sampleNames.Add(row.Key);
+                if (sampleNames.Contains(row.Key)) continue;
+                sampleNames.Add(row.Key);
+                // Someone who joins during the run has often dealt damage by their first sample. They had none at the one before, and
+                // without that their line would start from what they have now, leaving out how they got there.
+                if (samples.Count > 0) samples[samples.Count - 1].Totals[row.Key] = 0;
             }
             if (sample.Totals.Count == 0) return false;
             samples.Add(sample);

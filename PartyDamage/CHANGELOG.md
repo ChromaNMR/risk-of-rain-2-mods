@@ -13,6 +13,7 @@
 - Fixed a player who disconnects, and everyone in the report when a run closes, being called PlayerMaster(Clone). It also split their graph line in two.
 - Fixed the graphs stopping while the run timer is stopped, such as in the Void Fields. They now carry on whenever anyone is fighting, and end on the run's final totals.
 - Each graph's .csv has a new Timer Stopped column, for the seconds of fighting while the timer was stopped.
+- Fixed the graphs leaving out the first few seconds of damage from a player who joins during a run.
 - Fixed two players with the same name swapping graph lines, and a third one being left out.
 
 ## 1.1.0
