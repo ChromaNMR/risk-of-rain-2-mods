@@ -4,11 +4,12 @@
 
 - The panel has a new look, called Bars And Your Sources. It shows each player's icon, total, share of the team's damage and a bar, then the three things that dealt most of your own damage, then the graph.
 - When players share a survivor, a small diamond in each player's colour tells their icons apart.
-- The live graph has no icons now, because they covered the newest damage. Each line's colour matches the player's bar or name, and a line on the right marks the present moment.
+- The live graph has no icons now, outside Colour Blind Mode, because they covered the newest damage. Each line's colour matches the player's bar or name, and a line on the right marks the present moment.
 - New Panel Style setting. Short is only the players, in the least space. Classic is the panel as it was before.
 - Without LookingGlass, the panel now sits on the right under the objective, and follows the game's HUD. Turn off Panel Under Objective to place it yourself. If you had already moved it, it stays where you put it.
 - The report lists everything each player's damage came from: skills, items, equipment, minions and damage over time.
-- New player colours that are easier to tell apart, also for colour-blind players. K, M and B are now grey, because they used to share the players' colours.
+- New Colour Blind Mode setting, with player colours made for Protanopia, Deuteranopia, Tritanopia and Achromatopsia. It also puts each player's portrait beside their line on the live graph.
+- New player colours that are easier to tell apart. K, M and B are now grey, because they used to share the players' colours.
 - Fixed a player who disconnects, and everyone in the report when a run closes, being called PlayerMaster(Clone). It also split their graph line in two.
 - Fixed the graphs stopping while the run timer is stopped, such as in the Void Fields. They now carry on whenever anyone is fighting, and end on the run's final totals.
 - Each graph's .csv has a new Timer Stopped column, for the seconds of fighting while the timer was stopped.

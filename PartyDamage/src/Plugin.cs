@@ -27,6 +27,7 @@ namespace PartyDamage
 {
     // The names are what the setting shows, with spaces put in.
     public enum PanelStyle { BarsAndYourSources, Short, Classic }
+    public enum ColourBlindMode { Off, Protanopia, Deuteranopia, Tritanopia, Achromatopsia }
 
     [BepInDependency("droppod.lookingglass", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("chroma.raincheck", BepInDependency.DependencyFlags.SoftDependency)]
@@ -42,6 +43,7 @@ namespace PartyDamage
         internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits, UnderObjective;
         internal static ConfigEntry<int> TopHitsKept, GraphMinutes;
         internal static ConfigEntry<PanelStyle> Style;
+        internal static ConfigEntry<ColourBlindMode> ColourBlind;
         internal static bool Integrated;
         internal static ConfigEntry<float> GraphInterval, WindowSeconds, HudX, HudY, HudSize;
 
@@ -52,6 +54,12 @@ namespace PartyDamage
                 "Show the damage section while you host a run. It goes into the LookingGlass stats panel when that mod is installed, and into its own panel otherwise. Off hides it; the report key and the text file still work.");
             Style = Config.Bind("Panel", "Panel Style", PanelStyle.BarsAndYourSources,
                 "Bars And Your Sources shows each player's icon, total, share of the team's damage and a bar, then the three things that dealt most of your own damage, then the live graph. Short is only the players, and takes the least of the screen. Classic lists the totals as text, with the live graph under them. It is the only one that shows survivor and minion damage and Most Damage Dealt.");
+            ColourBlind = Config.Bind("Panel", "Colour Blind Mode", ColourBlindMode.Off,
+                "Changes the players' colours in the panel and the graphs to a set that is easier to tell apart. Only your screen changes. " +
+                "Deuteranopia: green looks weak, the most common kind. Protanopia: red looks weak and dark. Both mix up red and green. " +
+                "Tritanopia: mixes up blue with green, and yellow with pink. Achromatopsia: no colour, so players get shades of grey. " +
+                "Any of them also puts each player's portrait beside their line on the live graph, which makes the graph a little narrower. " +
+                "Off keeps the usual colours, some of which look alike with any of these.");
             ShowSplit = Config.Bind("Panel", "Show Survivor And Minion Damage", true,
                 "Only in the Classic style. Under each player's total, show how much the survivor dealt and how much their minions dealt: drones, turrets and other allies. Costs one line for each player who has minion damage. Off shows only the total, which counts both either way.");
             ShowMostDamage = Config.Bind("Panel", "Show Most Damage Dealt", false,
@@ -361,7 +369,7 @@ namespace PartyDamage
 
                 File.WriteAllText(System.IO.Path.Combine(dir, graphStem + ".csv"), csv.ToString());
                 string html = System.IO.Path.Combine(dir, graphStem + ".html");
-                File.WriteAllText(html, GraphPage.Replace("__COLOURS__", "'" + string.Join("','", graphColours) + "'").Replace("__DATA__", json.ToString()));
+                File.WriteAllText(html, GraphPage.Replace("__COLOURS__", "'" + string.Join("','", GraphColours) + "'").Replace("__DATA__", json.ToString()));
                 return html;
             }
             catch (Exception e)

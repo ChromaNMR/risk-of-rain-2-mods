@@ -31,7 +31,8 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show Panel | On | Shows the damage section |
-| Panel Style | Bars And Your Sources | Short is only the players, in the least space. Classic is text with the graph under it, and the only one with the next two settings |
+| Panel Style | Bars And Your Sources | Short is only the players, in the least space. Classic is text with the graph under it, and the only one with the two Classic settings |
+| Colour Blind Mode | Off | Player colours made for Protanopia, Deuteranopia, Tritanopia or Achromatopsia, in the panel and the graphs, and portraits beside the lines of the live graph. Only your screen changes |
 | Show Survivor And Minion Damage | On | Classic only. Splits each total into survivor and minion damage, on a line under it |
 | Show Most Damage Dealt | Off | Classic only. Adds each player's biggest hit and its cause |
 | Show Live Graph | On | Shows the graph, in every style but Short. In Bars And Your Sources it shrinks or hides if it would reach your skill icons |

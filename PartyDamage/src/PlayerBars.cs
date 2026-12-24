@@ -93,6 +93,7 @@ namespace PartyDamage
 
         // Portraits are partly see-through, so a solid back keeps the game from showing in them.
         public readonly Image Back;
+        readonly Image inner;   // the back again, inside the box
         readonly RawImage picture;
         readonly Diamond diamond;
 
@@ -100,6 +101,9 @@ namespace PartyDamage
         {
             Back = Parts.Add<Image>("Icon", parent);
             Back.color = BackColour;
+            inner = Parts.Add<Image>("Inner", Back.transform);
+            inner.color = BackColour;
+            inner.enabled = false;
             picture = Parts.Add<RawImage>("Face", Back.transform);
             Parts.Stretch(picture.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             diamond = Parts.Add<Diamond>("Diamond", Back.transform);
@@ -116,6 +120,27 @@ namespace PartyDamage
             // Like the bars, it is drawn to fit the screen's pixels.
             diamond.SetVerticesDirty();
         }
+
+        // Puts a thin box around it in the player's colour. A whole number of pixels is the only width that comes out the same on
+        // every side, because the game doesn't smooth edges in its HUD. Its place has to be set first.
+        public void Box(Color colour, float width)
+        {
+            var canvas = Back.canvas;
+            float size = Back.rectTransform.rect.height;
+            if (canvas && size > 0f)
+            {
+                Parts.OnScreen(Back.rectTransform, canvas, corners);
+                float pixels = Vector2.Distance(corners[0], corners[1]) / size;
+                if (pixels > 0.01f) width = Mathf.Max(1f, Mathf.Round(width * pixels)) / pixels;
+            }
+            Back.color = colour;
+            inner.enabled = true;
+            var edge = new Vector2(width, width);
+            Parts.Stretch(inner.rectTransform, Vector2.zero, Vector2.one, edge, -edge);
+            Parts.Stretch(picture.rectTransform, Vector2.zero, Vector2.one, edge, -edge);
+        }
+
+        static readonly Vector2[] corners = new Vector2[4];
     }
 
     // A diamond with a thin dark rim, so it stands out from a portrait in the same colour. Its edges fade over a pixel, because the

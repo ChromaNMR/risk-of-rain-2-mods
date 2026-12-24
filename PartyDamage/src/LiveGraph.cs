@@ -14,6 +14,7 @@ namespace PartyDamage
     class GraphLine
     {
         public Color32 Colour;
+        public Texture Portrait;
         public List<Vector2> Points = new List<Vector2>();   // run seconds, damage since the left edge
     }
 
@@ -27,8 +28,18 @@ namespace PartyDamage
 
     static partial class Tracker
     {
-        // Tune the players' colours here, for every panel and graph. In this order, neighbours stay apart for colour-blind players too.
-        static readonly string[] graphColours = { "#3987e5", "#d95926", "#199e70", "#c98500", "#9085e9", "#d55181" };
+        // Tune the players' colours here, for every panel and graph: a set for each Colour Blind Mode, in the same order.
+        // Each set was picked to be as far apart as it can be for someone with that colour blindness, on a dark background. The
+        // first four count most, because most lobbies stop there. The last is only shades of grey.
+        static readonly string[][] colourSets =
+        {
+            new[] { "#3987e5", "#d95926", "#199e70", "#c98500", "#9085e9", "#d55181" },
+            new[] { "#8068d9", "#ecee5c", "#cd5324", "#cbc4fe", "#98b319", "#b691a1" },
+            new[] { "#3873d7", "#ecee5c", "#72d1fe", "#877819", "#cd60ad", "#82ca72" },
+            new[] { "#ce4c54", "#3dffcc", "#fdb0e3", "#378d20", "#75b1ef", "#b474e0" },
+            new[] { "#ffffff", "#a4a4a4", "#d1d1d1", "#7a7a7a", "#e8e8e8", "#8f8f8f" }
+        };
+        static string[] GraphColours { get { return colourSets[(int)Plugin.ColourBlind.Value]; } }
         const int MaxPoints = 200;   // per line; more can't be seen at this size
 
         // Seconds between the times along the bottom: the first that gives five or fewer.
@@ -37,7 +48,7 @@ namespace PartyDamage
         static string GraphColour(string sampleName)
         {
             int i = sampleNames.IndexOf(sampleName);
-            return i < 0 ? "#ffffff" : graphColours[i % graphColours.Length];
+            return i < 0 ? "#ffffff" : GraphColours[i % GraphColours.Length];
         }
 
         public static Color Colour(string sampleName)
@@ -103,7 +114,7 @@ namespace PartyDamage
             {
                 string name = row.Key;
                 if (name == null) continue;
-                var line = new GraphLine { Colour = Colour(name) };
+                var line = new GraphLine { Colour = Colour(name), Portrait = Portrait(row.Master) };
 
                 double from = -1;   // this player's total at the left edge
                 for (int i = first; i < samples.Count; i++)
@@ -172,6 +183,12 @@ namespace PartyDamage
         const float ClassicHeight = 150f, TimeHeight = 16f, Inset = 6f, Right = 12f;
         static float height;
 
+        // The portraits beside the graph, only in Colour Blind Mode. They shrink as far as LeastFace when the graph is short.
+        const float FaceSize = 14f, LeastFace = 10f, FaceGap = 3f, FaceBox = 0.65f;
+        static readonly List<Face> faces = new List<Face>();
+        static readonly float[] faceWant = new float[IconPlaces.Most], faceAt = new float[IconPlaces.Most];
+        static readonly bool[] faceRight = new bool[IconPlaces.Most];
+
         static GameObject root;
         static Transform holder;
         static TextMeshProUGUI source;
@@ -185,6 +202,7 @@ namespace PartyDamage
             root = null;
             holder = null;
             labels.Clear();
+            faces.Clear();
         }
 
         // Puts the graph in the panel holding `text`, under it. Called each time that panel is filled, so it costs nothing
@@ -233,7 +251,43 @@ namespace PartyDamage
             go.transform.SetParent(root.transform, false);
             plot = go.AddComponent<GraphPlot>();
             plot.raycastTarget = false;
-            Parts.Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight), new Vector2(-Right, -Inset));
+        }
+
+        // `lines` comes lowest first. When there isn't room for everyone's, those with the least damage go without.
+        static void ShowFaces(List<GraphLine> lines, float top, float plotHeight)
+        {
+            int count = 0;
+            float size = FaceSize;
+            if (Plugin.ColourBlind.Value != ColourBlindMode.Off)
+            {
+                float room = plotHeight + Inset;   // from the bottom line, so they never cover the times
+                int wanted = Mathf.Min(lines.Count, IconPlaces.Most);
+                while (size > LeastFace && 2 * Mathf.FloorToInt(room / size) < wanted) size -= 0.5f;
+                count = Mathf.Min(wanted, 2 * Mathf.FloorToInt(room / size));
+                int first = lines.Count - count;
+                for (int i = 0; i < count; i++)
+                {
+                    var points = lines[first + i].Points;
+                    faceWant[i] = points[points.Count - 1].y / top * plotHeight / size;
+                }
+                if (count > 0) IconPlaces.Place(faceWant, count, room / size, faceRight, faceAt);
+                for (int i = 0; i < count; i++)
+                {
+                    if (i == faces.Count) faces.Add(new Face(plot.transform));
+                    var face = faces[i];
+                    face.Back.gameObject.SetActive(true);
+                    var foot = new Vector2(1f, 0f);
+                    float x = FaceGap + (faceRight[i] ? size : 0f), y = (faceAt[i] - 0.5f) * size;
+                    Parts.Stretch(face.Back.rectTransform, foot, foot, new Vector2(x, y), new Vector2(x + size, y + size));
+                    face.Show(lines[first + i].Portrait, lines[first + i].Colour, false);
+                    face.Box(lines[first + i].Colour, FaceBox);
+                }
+            }
+            for (int i = count; i < faces.Count; i++) faces[i].Back.gameObject.SetActive(false);
+
+            // Room for both columns whenever there are two players, so the graph doesn't change width as they get closer.
+            float right = count == 0 ? Right : FaceGap + size * (count > 1 ? 2 : 1) + 1f;
+            Parts.Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight), new Vector2(-Mathf.Max(Right, right), -Inset));
         }
 
         // Labels are kept and reused, so a refresh makes nothing new.
@@ -269,6 +323,7 @@ namespace PartyDamage
                 top = data.Max * 1.06f;
                 if (step > top) step /= 2f;   // always at least one line
             }
+            ShowFaces(data != null ? data.Lines : new List<GraphLine>(), top, plotHeight);
             plot.Set(data, top, step);
 
             int used = 0;
