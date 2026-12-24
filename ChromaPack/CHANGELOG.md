@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- RainCheck 1.0.0. Everything it does to the lobby's countdown is on its Settings tab now, so you can turn each part off.
+- PartyDamage 1.3.1. The end screen opens on the game's own Stats, with Damage one press away. If you already started the game with 1.3.0, it still opens on Damage: set End Screen Tabs to Stats First to change it.
+
 ## 1.3.0
 
 - PartyDamage 1.3.0, with a Damage tab on the host's end screen: a graph of the whole run, and what each player's damage came from.
