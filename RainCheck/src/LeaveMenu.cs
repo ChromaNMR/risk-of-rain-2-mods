@@ -47,6 +47,7 @@ namespace RainCheck
         static CanvasGroup group;
         static Mask mask;
         static MPButton stay;
+        static GameObject before;               // where a controller was
         static readonly List<Part> parts = new List<Part>();
         static float backHeight, clock, full, askedAt;
         static bool open;
@@ -107,9 +108,9 @@ namespace RainCheck
             row.localPosition = corner;
             row.localRotation = side ? side.localRotation : Quaternion.identity;
 
-            // The game's own soft edges are for buttons that lie straight. Before Quit is copied, so it has them too.
-            foreach (var image in back.GetComponentsInChildren<Image>(true)) image.gameObject.AddComponent<SoftEdge>();
             quit = QuitButton.Create(back, row);
+            Shape.SoftOutline(back);
+            Shape.SoftOutline(quit.Button);
             MakeBox();
             Fit();
         }
@@ -177,6 +178,8 @@ namespace RainCheck
             }
             if (open) return;
             var panel = lobby.GetComponentInChildren<LobbyPanel>();
+            before = OnController ? Events.currentSelectedGameObject : null;
+            if (panel && panel.DropdownShown) before = panel.Bar.gameObject;     // what is in that menu goes with it
             if (panel) panel.CloseMenus();
             quit.Disarm();
             if (!Shown) clock = 0f;             // one that was still closing turns round where it is
@@ -271,7 +274,8 @@ namespace RainCheck
             if (!open) return;
             open = false;
             dim.raycastTarget = group.blocksRaycasts = false;
-            if (OnController && back) Events.SetSelectedGameObject(back.gameObject);
+            // Not Back, which a controller can't move away from.
+            if (OnController) Events.SetSelectedGameObject(before && before.activeInHierarchy ? before : null);
         }
 
         // A press off the menu.

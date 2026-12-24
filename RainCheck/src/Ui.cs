@@ -453,7 +453,7 @@ namespace RainCheck
         const float PastCut = 11f;              // and how far past a cut, where there is one
         // The part of each side that is never stretched, which holds the cut and the bright corner.
         const float Border = 40f, PanelBorder = 48f;
-        static Sprite sprite, corners;
+        static Sprite sprite, corners, outline;
         static readonly Sprite[] panels = new Sprite[2], panelCorners = new Sprite[2];
 
         // Ready's: cut at the top right, bottom right and bottom left.
@@ -481,11 +481,40 @@ namespace RainCheck
 
         static float[] Cuts(bool right) { return new[] { 0f, 0f, right ? CutPixels : 0f, right ? 0f : CutPixels }; }
 
+        // Back's double outline, for when it is turned. The game's own is drawn with a material that cuts its lines off hard, which
+        // shows as steps on a slope, so these are the same two lines with an edge that fades over a unit.
+        public static void SoftOutline(Selectable button)
+        {
+            var image = button.image;
+            const int each = 4, size = 72;      // pixels to a unit, and across
+            if (!outline)
+            {
+                var pixels = new Color32[size * size];
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    float x = i % size + 0.5f, y = i / size + 0.5f;
+                    float inside = Mathf.Min(Mathf.Min(x, y), Mathf.Min(size - x, size - y)) / each;
+                    pixels[i] = new Color32(255, 255, 255, (byte)(255f * Mathf.Max(Line(inside, 0.5f, 2f), Line(inside, 4.2f, 7f))));
+                }
+                outline = Make(size, pixels, 8f * each);
+            }
+            image.material = null;
+            image.sprite = outline;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = each;
+            // The game tints it half see-through, which only its own material draws as white.
+            var colours = button.colors;
+            colours.normalColor = colours.highlightedColor = colours.selectedColor = colours.pressedColor = Color.white;
+            colours.colorMultiplier = 1f;
+            button.colors = colours;
+        }
+
+        static float Line(float at, float from, float to) { return Mathf.Clamp01(at - from + 0.5f) * Mathf.Clamp01(to - at + 0.5f); }
+
         // Corners go top left, top right, bottom right, bottom left. cuts: how far each is cut. reach: how far each bright corner
         // goes along its sides, ending on a slant like the game's, with the rest left clear; null for the whole shape.
         static Sprite Draw(float[] cuts, float[] reach, float border)
         {
-            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             var pixels = new Color32[Size * Size];
             float diagonal = Mathf.Sqrt(2f);
             for (int i = 0; i < pixels.Length; i++)
@@ -503,9 +532,15 @@ namespace RainCheck
                 }
                 pixels[i] = new Color32(255, 255, 255, (byte)(255f * bright * Mathf.Clamp01(0.5f + inside)));
             }
+            return Make(Size, pixels, border);
+        }
+
+        static Sprite Make(int size, Color32[] pixels, float border)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            var made = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+            var made = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
             made.hideFlags = HideFlags.HideAndDontSave;
             return made;
         }
@@ -558,79 +593,6 @@ namespace RainCheck
                     mesh.AddTriangle(a, d, e);
                     mesh.AddTriangle(e, b, a);
                 }
-        }
-    }
-
-    // The same for a picture of the game's own that keeps its corners as it stretches, which is drawn in up to nine pieces: the
-    // outside of the whole gets the soft ring, and where the pieces meet is left alone.
-    class SoftEdge : BaseMeshEffect
-    {
-        const float Half = 0.5f;
-
-        public override void ModifyMesh(VertexHelper mesh)
-        {
-            int count = mesh.currentVertCount;
-            if (!IsActive() || count == 0 || count % 4 != 0) return;
-            var v = new UIVertex[count];
-            float left = float.MaxValue, right = float.MinValue, bottom = float.MaxValue, top = float.MinValue;
-            for (int i = 0; i < count; i++)
-            {
-                mesh.PopulateUIVertex(ref v[i], i);
-                var p = v[i].position;
-                left = Mathf.Min(left, p.x);
-                right = Mathf.Max(right, p.x);
-                bottom = Mathf.Min(bottom, p.y);
-                top = Mathf.Max(top, p.y);
-            }
-            if (right - left <= 4f * Half || top - bottom <= 4f * Half) return;
-            for (int i = 0; i < count; i += 4) if (!Upright(v, i)) return;
-
-            mesh.Clear();
-            for (int i = 0; i < count; i += 4)
-            {
-                var xs = Cuts(v[i].position.x, v[i + 2].position.x, left, right);
-                var ys = Cuts(v[i].position.y, v[i + 2].position.y, bottom, top);
-                int first = mesh.currentVertCount, across = xs.Count;
-                foreach (float y in ys)
-                    foreach (float x in xs) mesh.AddVert(At(v, i, x, y, x < left || x > right || y < bottom || y > top));
-                for (int row = 0; row < ys.Count - 1; row++)
-                    for (int col = 0; col < across - 1; col++)
-                    {
-                        int a = first + row * across + col, d = a + across;
-                        mesh.AddTriangle(a, d, d + 1);
-                        mesh.AddTriangle(d + 1, a + 1, a);
-                    }
-            }
-        }
-
-        // Corners in the order the game draws them: bottom left, top left, top right, bottom right.
-        static bool Upright(UIVertex[] v, int i)
-        {
-            Vector3 a = v[i].position, b = v[i + 1].position, c = v[i + 2].position, d = v[i + 3].position;
-            return Mathf.Approximately(a.x, b.x) && Mathf.Approximately(c.x, d.x) && Mathf.Approximately(a.y, d.y) && Mathf.Approximately(b.y, c.y) && a.x < c.x && a.y < c.y;
-        }
-
-        // Where a piece is cut one way: at an outer edge, half a unit past it and half a unit inside it.
-        static List<float> Cuts(float from, float to, float least, float most)
-        {
-            var at = new List<float>();
-            if (Mathf.Approximately(from, least)) { at.Add(from - Half); at.Add(Mathf.Min(from + Half, to)); }
-            else at.Add(from);
-            if (Mathf.Approximately(to, most)) { at.Add(Mathf.Max(to - Half, from)); at.Add(to + Half); }
-            else at.Add(to);
-            return at;
-        }
-
-        static UIVertex At(UIVertex[] v, int i, float x, float y, bool clear)
-        {
-            float u = Mathf.InverseLerp(v[i].position.x, v[i + 2].position.x, x), w = Mathf.InverseLerp(v[i].position.y, v[i + 2].position.y, y);
-            var vert = v[i];
-            vert.position = new Vector3(x, y, v[i].position.z);
-            vert.uv0 = Vector2.Lerp(Vector2.Lerp(v[i].uv0, v[i + 3].uv0, u), Vector2.Lerp(v[i + 1].uv0, v[i + 2].uv0, u), w);
-            Color32 colour = Color32.Lerp(Color32.Lerp(v[i].color, v[i + 3].color, u), Color32.Lerp(v[i + 1].color, v[i + 2].color, u), w);
-            if (clear) colour.a = 0;
-            vert.color = colour;
-            return vert;
         }
     }
 

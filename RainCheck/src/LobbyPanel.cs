@@ -53,6 +53,8 @@ namespace RainCheck
         public float BoxHeight { get { return space.Height; } }
         public bool DropdownShown { get { return list.contentArea.activeSelf && !dropdown.Closing; } }
 
+        public MPButton Bar { get { return header; } }
+
         // Every frame for every such panel. The multiplayer menu has one too, and the pause menu; neither gets the buttons.
         public static void AfterListUpdate(LobbyUserList __instance)
         {

@@ -5,11 +5,12 @@ using System.Collections.Generic;
 using RoR2.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace RainCheck
 {
-    class QuitButton : MonoBehaviour
+    class QuitButton : MonoBehaviour, ISelectHandler
     {
         // Tune it here. Times are in seconds.
         const float ArmedFor = 3f;              // how long it waits for the second press
@@ -23,7 +24,7 @@ namespace RainCheck
         static readonly Color Glow = new Color(1f, 0.23f, 0.23f, 0.8f);
 
         const string Before = "Quit", After = "Confirm";
-        const float Rim = 5f;                   // the outline of Back, which the red stays inside
+        const float Rim = 6.5f;                 // the outline of Back, which the red stays inside
         const float IconSize = 19f, IconWidth = 16.6f, IconGap = 7f, BarHeight = 3f, BarEdge = 2f;
 
         // All the letters take, the last of Confirm's being the last to land.
@@ -45,7 +46,7 @@ namespace RainCheck
         Vector2 laidOut;
         float clock, left, glowing, fontSize;
         TMP_FontAsset font;
-        bool armed, quitting;
+        bool armed, quitting, linked;
 
         public bool Armed { get { return armed; } }
         public MPButton Button { get { return button; } }
@@ -164,6 +165,7 @@ namespace RainCheck
         void Update()
         {
             LayOut();
+            Link();
             float step = LobbyCascade.Step;
             if (armed && !quitting)
             {
@@ -173,6 +175,39 @@ namespace RainCheck
             clock = Mathf.MoveTowards(clock, armed ? Length : 0f, step);
             glowing = Mathf.Max(0f, glowing - step);
             Draw();
+        }
+
+        // At once, since the game takes a controller off any button that leads nowhere.
+        public void OnSelect(BaseEventData e)
+        {
+            var strip = LobbyStatus.Button;
+            button.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = strip, selectOnUp = strip };
+        }
+
+        // How a controller gets here, which it can't to Back since B presses that: from the strip under Ready, and back again. Only
+        // from there, or it would be in the way of moves between the lobby's own buttons, which look for whatever is nearest.
+        void Link()
+        {
+            var events = button.eventSystem;
+            var strip = LobbyStatus.Button;
+            var on = events && events.currentInputSource == MPEventSystem.InputSource.Gamepad ? events.currentSelectedGameObject : null;
+            if (on != gameObject && button.navigation.mode != Navigation.Mode.None) button.navigation = new Navigation { mode = Navigation.Mode.None };
+            // The saves screen has moves of its own for the strip, while it is open.
+            if (!strip || SavesScreen.InLobby) { linked = false; return; }
+            bool onStrip = on == strip.gameObject;
+            if (onStrip && strip.navigation.mode == Navigation.Mode.Automatic)
+            {
+                Selectable up = strip.FindSelectableOnUp(), down = strip.FindSelectableOnDown(), left = strip.FindSelectableOnLeft(), right = strip.FindSelectableOnRight();
+                // To the right, unless that leads somewhere that up doesn't.
+                bool free = !right || right == up;
+                strip.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnLeft = left, selectOnRight = free ? button : right, selectOnDown = free || down ? down : button };
+                linked = true;
+            }
+            else if (!onStrip && linked)
+            {
+                strip.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+                linked = false;
+            }
         }
 
         // A press of the mouse anywhere but on it, or a controller that has gone to another button.
