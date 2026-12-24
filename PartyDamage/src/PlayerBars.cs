@@ -91,7 +91,7 @@ namespace PartyDamage
         const float DiamondSize = 0.4f;
         static readonly Color BackColour = new Color(0.07f, 0.08f, 0.11f, 1f);
 
-        // Portraits are partly see-through, so a solid back keeps the lines and other icons from showing in them.
+        // Portraits are partly see-through, so a solid back keeps the game from showing in them.
         public readonly Image Back;
         readonly RawImage picture;
         readonly Diamond diamond;
@@ -116,9 +116,6 @@ namespace PartyDamage
             // Like the bars, it is drawn to fit the screen's pixels.
             diamond.SetVerticesDirty();
         }
-
-        // How far the diamond hangs below the icon.
-        public static float Below(float iconSize) { return iconSize * DiamondSize / 2f; }
     }
 
     // A diamond with a thin dark rim, so it stands out from a portrait in the same colour. Its edges fade over a pixel, because the

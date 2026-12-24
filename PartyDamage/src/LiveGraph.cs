@@ -14,8 +14,6 @@ namespace PartyDamage
     class GraphLine
     {
         public Color32 Colour;
-        public Texture Icon;                                 // the survivor's portrait, null when there is none
-        public bool Shared;                                  // another player has the same one
         public List<Vector2> Points = new List<Vector2>();   // run seconds, damage since the left edge
     }
 
@@ -101,12 +99,11 @@ namespace PartyDamage
                 if (samples[i].Stage != samples[i - 1].Stage && samples[i].Time > data.Start) data.Stages.Add(samples[i].Time);
             int step = 1 + (samples.Count - first) / MaxPoints;
 
-            var rows = Rows();
-            foreach (var row in rows)
+            foreach (var row in Rows())
             {
                 string name = row.Key;
                 if (name == null) continue;
-                var line = new GraphLine { Colour = Colour(name), Icon = Portrait(row.Master), Shared = SharesIcon(row, rows) };
+                var line = new GraphLine { Colour = Colour(name) };
 
                 double from = -1;   // this player's total at the left edge
                 for (int i = first; i < samples.Count; i++)
@@ -171,11 +168,8 @@ namespace PartyDamage
         internal const float LineWidth = 1f, GridWidth = 0.6f;
         static readonly Color LabelColour = new Color(0.72f, 0.76f, 0.80f, 1f);
 
-        // The icons sit just past the end of their lines, so they never hide the newest damage.
-        const float IconSize = 14f, IconGap = 3f;
-
-        // TimeHeight is the strip for the times.
-        const float ClassicHeight = 150f, TimeHeight = 16f, Inset = 6f, Right = Inset + IconSize + IconGap;
+        // TimeHeight is the strip for the times. The right side leaves room for half a time.
+        const float ClassicHeight = 150f, TimeHeight = 16f, Inset = 6f, Right = 12f;
         static float height;
 
         static GameObject root;
@@ -183,7 +177,6 @@ namespace PartyDamage
         static TextMeshProUGUI source;
         static GraphPlot plot;
         static readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
-        static readonly List<Face> icons = new List<Face>();
         static bool logged;
 
         public static void Hide()
@@ -192,7 +185,6 @@ namespace PartyDamage
             root = null;
             holder = null;
             labels.Clear();
-            icons.Clear();
         }
 
         // Puts the graph in the panel holding `text`, under it. Called each time that panel is filled, so it costs nothing
@@ -244,7 +236,7 @@ namespace PartyDamage
             Parts.Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight), new Vector2(-Right, -Inset));
         }
 
-        // Labels and icons are kept and reused, so a refresh makes nothing new.
+        // Labels are kept and reused, so a refresh makes nothing new.
         static TextMeshProUGUI Label(int i, string words, TextAlignmentOptions alignment)
         {
             if (i == labels.Count)
@@ -263,13 +255,6 @@ namespace PartyDamage
             return label;
         }
 
-        static Face IconAt(int i)
-        {
-            if (i == icons.Count) icons.Add(new Face(plot.transform));
-            icons[i].Back.gameObject.SetActive(true);
-            return icons[i];
-        }
-
         public static void Refresh()
         {
             if (!root) return;
@@ -286,7 +271,7 @@ namespace PartyDamage
             }
             plot.Set(data, top, step);
 
-            int used = 0, shown = 0;
+            int used = 0;
             for (int i = 1; data != null && data.Max > 0f && i * step <= top; i++)
             {
                 float at = i * step / top;
@@ -304,24 +289,7 @@ namespace PartyDamage
                     var label = Label(used++, Tracker.ClockText(t.y), TextAlignmentOptions.Top);
                     Parts.Stretch(label.rectTransform, foot, foot, new Vector2(-25f, -TimeHeight), new Vector2(25f, -2f));
                 }
-                // Each icon goes in front of the one before, and the lines come lowest first, so the most damage is on top.
-                // They are held above the bottom line, so they never cover the times.
-                const float half = IconSize / 2f;
-                var heights = data.Lines.Select(l => Mathf.Max(l.Points[l.Points.Count - 1].y / top * plotHeight, half)).ToList();
-                foreach (var line in data.Lines)
-                {
-                    // An icon that is mostly covered goes without its diamond, which would look like it belonged to the one in front.
-                    bool covered = shown + 1 < heights.Count && heights[shown + 1] - heights[shown] < half;
-                    bool diamond = line.Shared && !covered;
-                    float y = diamond ? Mathf.Max(heights[shown], half + Face.Below(IconSize)) : heights[shown];
-                    var icon = IconAt(shown++);
-                    icon.Show(line.Icon, line.Colour, diamond);
-                    var tip = new Vector2(1f, y / plotHeight);
-                    Parts.Stretch(icon.Back.rectTransform, tip, tip, new Vector2(IconGap, -half), new Vector2(IconGap + IconSize, half));
-                    icon.Back.transform.SetAsLastSibling();
-                }
             }
-            for (int i = shown; i < icons.Count; i++) icons[i].Back.gameObject.SetActive(false);
             for (int i = used; i < labels.Count; i++) labels[i].gameObject.SetActive(false);
         }
     }
@@ -360,6 +328,9 @@ namespace PartyDamage
             foreach (var line in data.Lines)
                 for (int i = 1; i < line.Points.Count; i++)
                     Line(vh, At(r, span, line.Points[i - 1]), At(r, span, line.Points[i]), LiveGraph.LineWidth, line.Colour, true);
+
+            // The right edge is the present moment. Drawn after the lines, so it is seen to end them.
+            Line(vh, new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), LiveGraph.GridWidth, LiveGraph.StageLine);
         }
 
         Vector2 At(Rect r, float span, Vector2 p)

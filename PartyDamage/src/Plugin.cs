@@ -57,7 +57,7 @@ namespace PartyDamage
             ShowMostDamage = Config.Bind("Panel", "Show Most Damage Dealt", false,
                 "Only in the Classic style. Show each player's biggest single hit and its cause under Total Damage, counting hits by their minions. Off keeps the panel short. The report key and the text file have it either way.");
             ShowGraph = Config.Bind("Panel", "Show Live Graph", true,
-                "Show a graph of the damage each player and their minions dealt over the last few minutes, in every style but Short. Each line is in that player's colour and ends in their survivor's icon. In Bars And Your Sources it gets shorter to stay above your skill icons, and hides when there is too little room.");
+                "Show a graph of the damage each player and their minions dealt over the last few minutes, in every style but Short. Each line is in the same colour as that player's bar or name. In Bars And Your Sources it gets shorter to stay above your skill icons, and hides when there is too little room.");
             GraphMinutes = Config.Bind("Panel", "Live Graph Minutes", 5,
                 new ConfigDescription("How many minutes of the run the live graph covers. More shows a longer trend; fewer shows recent fights in more detail.",
                     new AcceptableValueRange<int>(1, 20)));
