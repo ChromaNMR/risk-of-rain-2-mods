@@ -97,17 +97,21 @@ An orange **RC** square left of the health bar means End After Stage is on. A re
 
 If a save fails its check, the run carries on, so a bad save never ends it. An ended run counts as no win or loss, and kills in End Now's last 5 seconds aren't saved.
 
-## With Another Save Mod
+## With Other Mods
 
-Each mod keeps its own saves.
+RainCheck needs none of these.
 
-- **ProperSave:** its Load button wins. A RainCheck save you picked is skipped, and chat says so.
-- **CheepSave:** if you pick a save in both, CheepSave's loads, and the lobby strip says so.
-- **Auto Resume** steps aside beside either. Turn on **Prefer RainCheck** to keep it.
+| Mod | With RainCheck |
+| --- | --- |
+| [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) | Its damage totals and graph are kept in each save, and come back when you load it |
+| [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) | Shows every RainCheck setting under Settings > Mod Options |
+| [ProperSave](https://thunderstore.io/c/riskofrain2/p/KingEnderBrine/ProperSave/) | Its Load button wins. A RainCheck save you picked is skipped, and chat says so |
+| [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/) | If you pick a save in both, CheepSave's loads, and the lobby strip says so |
+| Wait_For_All_Ready_Votes, ReadyConfig | Not supported with Wait For Everyone, because they change the same Ready vote. Use one or the other |
 
-If an update to the other mod stops RainCheck telling what it is doing, RainCheck stops saving and loading rather than risk both mods loading at once. The strip says **Saving Off**, and your saves are kept.
+ProperSave and CheepSave keep their own saves, apart from RainCheck's. **Auto Resume** steps aside beside either. Turn on **Prefer RainCheck** to keep it.
 
-Wait_For_All_Ready_Votes and ReadyConfig change the same Ready vote as Wait For Everyone. Use one or the other.
+If an update to ProperSave or CheepSave stops RainCheck telling what that mod is doing, RainCheck stops saving and loading rather than risk both mods loading at once. The strip says **Saving Off**, and your saves are kept.
 
 ## Settings
 
@@ -140,7 +144,6 @@ They're on RainCheck's Settings tab. The keys and the last three are in your mod
 - Saves are in `BepInEx/RainCheck/Saves/`, one file each. Archived runs move to `BepInEx/RainCheck/Archive/`.
 - A save holds the stage, every player's items, equipment, gold and allies, and the run's stats. Loading replays the saved stage from its start, generated the same as before.
 - Players are matched by account. Anyone new takes over a saved character nobody has claimed.
-- PartyDamage's totals and graph come back with a save too.
 - Console commands: `rc_save`, `rc_list`, `rc_load 2` and `rc_cancel`. Open the console with **Ctrl + Alt + `**.
 - Not supported yet: Simulacrum and Prismatic Trials. Metamorphosis and Devotion are saved as rules, but not what they change.
 
