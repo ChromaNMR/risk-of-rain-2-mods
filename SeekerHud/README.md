@@ -1,60 +1,45 @@
 # SeekerHud
 
-Shows Seeker's petals and R cooldown around the crosshair, so you don't have to look at the corner of the screen. The original UI stays where it is.
+Puts Seeker's petals, R cooldown and meditation arrows around the crosshair, so you don't have to look away from the fight.
 
 **Who needs it:** only you. Seeker comes with the Seekers of the Storm DLC.
 
-## What You See
+## In Combat
 
-- A white bar under the crosshair that fills outward from the centre as R recharges.
-- A thin yellow bar above it that grows one step per petal.
-- The game's own meditation arrows, moved up under the crosshair and made smaller, with the meditation timer under them.
+Two small bars sit under the crosshair: yellow for petals, white for R. The game's own lotus and skill icons stay in the corner.
 
-The bars are hidden at 7 petals, and whenever the game hides the crosshair. They stay while sprinting.
+![Before, petals and R's cooldown are only in the bottom right corner. After, they are also two thin bars under the crosshair](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/1-in-combat.jpg)
 
-## In A Run
+## Meditating
 
-**1.** No petals yet, and R is ready, so the white bar is full.
+The game's own arrows and timer move up under the crosshair, at half the size.
 
-![A full white bar under the crosshair](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/1-no-petals.jpg)
+![Before, large arrows and a timer near the bottom of the screen. After, the same arrows and timer, smaller, just under the crosshair](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/2-meditating.jpg)
 
-**2.** One petal. R was just used and has 12 seconds left.
+## Reading The Bars
 
-![A short yellow bar and a short white bar under the crosshair](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/2-one-petal.jpg)
+- **Yellow** grows one step per petal.
+- **White** fills outward from the centre as R recharges. Full means ready.
+- Both stay on while you sprint, and turn off at 7 petals.
 
-**3.** Three petals. The white bar has grown outward, with 5 seconds left on R.
-
-![A longer yellow bar and a mostly full white bar](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/3-recharging.jpg)
-
-**4.** Meditating. The arrows are under the crosshair, with the timer under them.
-
-![Five small meditation arrows under the bars](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/4-meditating.jpg)
-
-**5.** Sprinting. The game swaps the round crosshair for a small arrow. Both bars stay on.
-
-![The small sprint arrow in place of the round crosshair, with both bars under it](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/5-sprinting.jpg)
-
-**6.** All seven petals. Both bars turn off, because you no longer need them.
-
-![No bars under the crosshair, and all seven petals lit in the corner](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/6-seven-petals.jpg)
-
-In these screenshots **Petal Bar Height** is set to -55, which puts the yellow bar under the white one. By default it is above. The stats and damage graph on the right come from LookingGlass and [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/), not this mod.
+![Four close-ups of the crosshair: a full white bar, two part-filled bars, both bars under the sprint arrow, and no bars at 7 petals](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/3-bars.jpg)
 
 ## Settings
 
-Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor, or `BepInEx/config/chroma.seekerhud.cfg`.
+Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor or `BepInEx/config/chroma.seekerhud.cfg`.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show Petal Bar | On | Shows the yellow bar |
 | Show Cooldown Bar | On | Shows the white bar |
-| Move Meditation Arrows | On | Off leaves the arrows where the game puts them |
-| Move Everything Up | 4 | Moves the whole group at once |
-| Bar, arrow and timer heights, lengths and sizes |  | Fine tuning for each part |
+| Move Meditation Arrows | On | Off leaves the arrows and timer where the game puts them |
+| Move Everything Up | 4 | Moves the bars, arrows and timer together. Negative moves them down |
+
+There are also settings for the height and size of each part.
 
 ## With Other Mods
 
-ColoredMeditateArrows recolours the same arrows this mod moves. The two change different things, but haven't been tested together.
+ColoredMeditateArrows recolours the arrows this mod moves. The two haven't been tested together.
 
 ## Bugs And Ideas
 
