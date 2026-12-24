@@ -15,6 +15,7 @@ namespace PartyDamage
     {
         public Color32 Colour;
         public Texture Icon;                                 // the survivor's portrait, null when there is none
+        public bool Shared;                                  // another player has the same one
         public List<Vector2> Points = new List<Vector2>();   // run seconds, damage since the left edge
     }
 
@@ -100,11 +101,12 @@ namespace PartyDamage
                 if (samples[i].Stage != samples[i - 1].Stage && samples[i].Time > data.Start) data.Stages.Add(samples[i].Time);
             int step = 1 + (samples.Count - first) / MaxPoints;
 
-            foreach (var row in Rows())
+            var rows = Rows();
+            foreach (var row in rows)
             {
                 string name = row.Key;
                 if (name == null) continue;
-                var line = new GraphLine { Colour = Colour(name), Icon = Portrait(row.Master) };
+                var line = new GraphLine { Colour = Colour(name), Icon = Portrait(row.Master), Shared = SharesIcon(row, rows) };
 
                 double from = -1;   // this player's total at the left edge
                 for (int i = first; i < samples.Count; i++)
@@ -142,6 +144,13 @@ namespace PartyDamage
             return body ? body.portraitIcon : null;
         }
 
+        // Whether another player on show has the same survivor, so their icons can't be told apart.
+        public static bool SharesIcon(Row player, List<Row> players)
+        {
+            var icon = Portrait(player.Master);
+            return players.Count(p => Portrait(p.Master) == icon) > 1;
+        }
+
         // For the graph's scale: 1500000 becomes "1.5 M".
         public static string Tick(float v)
         {
@@ -162,10 +171,11 @@ namespace PartyDamage
         internal const float LineWidth = 1f, GridWidth = 0.6f;
         static readonly Color LabelColour = new Color(0.72f, 0.76f, 0.80f, 1f);
 
-        const float IconSize = 22f;
+        // The icons sit just past the end of their lines, so they never hide the newest damage.
+        const float IconSize = 14f, IconGap = 3f;
 
-        // TimeHeight is the strip for the times. The right side leaves room for half an icon, which sits on the end of its line.
-        const float ClassicHeight = 150f, TimeHeight = 16f, Inset = 6f, Right = Inset + IconSize / 2f;
+        // TimeHeight is the strip for the times.
+        const float ClassicHeight = 150f, TimeHeight = 16f, Inset = 6f, Right = Inset + IconSize + IconGap;
         static float height;
 
         static GameObject root;
@@ -256,7 +266,7 @@ namespace PartyDamage
         static Face IconAt(int i)
         {
             if (i == icons.Count) icons.Add(new Face(plot.transform));
-            icons[i].Edge.gameObject.SetActive(true);
+            icons[i].Back.gameObject.SetActive(true);
             return icons[i];
         }
 
@@ -295,18 +305,23 @@ namespace PartyDamage
                     Parts.Stretch(label.rectTransform, foot, foot, new Vector2(-25f, -TimeHeight), new Vector2(25f, -2f));
                 }
                 // Each icon goes in front of the one before, and the lines come lowest first, so the most damage is on top.
+                // They are held above the bottom line, so they never cover the times.
+                const float half = IconSize / 2f;
+                var heights = data.Lines.Select(l => Mathf.Max(l.Points[l.Points.Count - 1].y / top * plotHeight, half)).ToList();
                 foreach (var line in data.Lines)
                 {
+                    // An icon that is mostly covered goes without its diamond, which would look like it belonged to the one in front.
+                    bool covered = shown + 1 < heights.Count && heights[shown + 1] - heights[shown] < half;
+                    bool diamond = line.Shared && !covered;
+                    float y = diamond ? Mathf.Max(heights[shown], half + Face.Below(IconSize)) : heights[shown];
                     var icon = IconAt(shown++);
-                    icon.Show(line.Icon, line.Colour);
-                    // Held above the bottom line, so it never covers the times.
-                    float half = IconSize / 2f, y = Mathf.Max(line.Points[line.Points.Count - 1].y / top, half / plotHeight);
-                    var tip = new Vector2(1f, y);
-                    Parts.Stretch(icon.Edge.rectTransform, tip, tip, new Vector2(-half, -half), new Vector2(half, half));
-                    icon.Edge.transform.SetAsLastSibling();
+                    icon.Show(line.Icon, line.Colour, diamond);
+                    var tip = new Vector2(1f, y / plotHeight);
+                    Parts.Stretch(icon.Back.rectTransform, tip, tip, new Vector2(IconGap, -half), new Vector2(IconGap + IconSize, half));
+                    icon.Back.transform.SetAsLastSibling();
                 }
             }
-            for (int i = shown; i < icons.Count; i++) icons[i].Edge.gameObject.SetActive(false);
+            for (int i = shown; i < icons.Count; i++) icons[i].Back.gameObject.SetActive(false);
             for (int i = used; i < labels.Count; i++) labels[i].gameObject.SetActive(false);
         }
     }

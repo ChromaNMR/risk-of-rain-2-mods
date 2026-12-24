@@ -62,16 +62,19 @@ namespace PartyDamage
                 new ConfigDescription("How many minutes of the run the live graph covers. More shows a longer trend; fewer shows recent fights in more detail.",
                     new AcceptableValueRange<int>(1, 20)));
             HudKey = Config.Bind("Panel", "Panel Key", new KeyboardShortcut(KeyCode.F7), "Shows or hides the panel during a run.");
-            HudX = Config.Bind("Panel", "Panel X", 430f, new ConfigDescription("Distance of the panel from the left edge, in UI pixels on a 1920 by 1080 screen. Only with Panel Under Objective off, and without LookingGlass.",
+            HudX = Config.Bind("Panel", "Panel X", 1536f, new ConfigDescription("Distance of the panel from the left edge, in UI pixels on a 1920 by 1080 screen. Only with Panel Under Objective off, and without LookingGlass.",
                 new AcceptableValueRange<float>(0f, 1900f)));
-            HudY = Config.Bind("Panel", "Panel Y", 200f, new ConfigDescription("Distance of the panel from the top edge, in UI pixels on a 1920 by 1080 screen. Only with Panel Under Objective off, and without LookingGlass.",
+            HudY = Config.Bind("Panel", "Panel Y", 375f, new ConfigDescription("Distance of the panel from the top edge, in UI pixels on a 1920 by 1080 screen. Only with Panel Under Objective off, and without LookingGlass.",
                 new AcceptableValueRange<float>(0f, 1060f)));
-            HudSize = Config.Bind("Panel", "Text Size", 22f, new ConfigDescription("Text size of the panel. Bigger is easier to read and covers more of the screen. Only with Panel Under Objective off, and without LookingGlass.",
+            HudSize = Config.Bind("Panel", "Text Size", 14f, new ConfigDescription("Text size of the panel. Bigger is easier to read and covers more of the screen. Only with Panel Under Objective off, and without LookingGlass.",
                 new AcceptableValueRange<float>(10f, 40f)));
+            // Before 1.2.0 the panel started left of centre. Those numbers are in every older settings file, moved or not.
+            if (HudX.Value == 430f && HudY.Value == 200f && HudSize.Value == 22f)
+                foreach (var old in new[] { HudX, HudY, HudSize }) old.Value = (float)old.DefaultValue;
             // Someone who has already moved the panel to a place of their own keeps it there.
             bool moved = HudX.Value != (float)HudX.DefaultValue || HudY.Value != (float)HudY.DefaultValue || HudSize.Value != (float)HudSize.DefaultValue;
             UnderObjective = Config.Bind("Panel", "Panel Under Objective", !moved,
-                "Put the panel on the right of the screen, under the objective, where it follows the size of the game's HUD and hides with it. The game's prompts, such as chest prices, move left to make room. Off lets you place it yourself with Panel X, Panel Y and Text Size. Only without LookingGlass, whose panel it joins.");
+                "Put the panel on the right of the screen, under the objective, where it follows the size of the game's HUD and hides with it. The game's prompts, such as chest prices, move left to make room. Off lets you place it yourself with Panel X, Panel Y and Text Size, starting from the same side. It then stays put when objectives are added, so it can cover them. Only without LookingGlass, whose panel it joins.");
             ReportKey = Config.Bind("Report", "Report Key", new KeyboardShortcut(KeyCode.None),
                 "Not set by default. Prints every player's damage and best hit, with its cause, to your chat and to the text file. Host only.");
             WindowSeconds = Config.Bind("Report", "Chain Window Seconds", 1f, new ConfigDescription(
@@ -786,21 +789,40 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
         const float GiveUpAfter = 5f;       // seconds with a HUD that has no objective in it
 
         // The game's prompts, such as a chest's price, end up under the panel, so they move left while it is there.
-        // LookingGlass moves them to the same place for its own.
+        // LookingGlass moves them to the same place for its own. A panel placed by hand is over them from CoversPrompt on.
         const string PromptPath = "MainContainer/MainUIArea/SpringCanvas/RightCluster/ContextNotification";
-        const float PromptX = -240f;
+        const float PromptX = -240f, CoversPrompt = 1400f;
         static Transform prompt;
         static Vector3 promptWas;
 
         public static void Hide()
         {
             if (root != null) UnityEngine.Object.Destroy(root);
-            if (prompt) prompt.localPosition = promptWas;
-            prompt = null;
+            MovePrompt(false);
             root = null;
             text = null;
             textRoom = null;
             hudSeen = float.PositiveInfinity;
+        }
+
+        // Each stage has a new HUD, so a new prompt to move.
+        static void MovePrompt(bool aside)
+        {
+            if (!aside)
+            {
+                if (prompt) prompt.localPosition = promptWas;
+                prompt = null;
+                return;
+            }
+            if (prompt) return;
+            foreach (var hud in HUD.readOnlyInstanceList)
+            {
+                prompt = hud.transform.Find(PromptPath);
+                if (!prompt) continue;
+                promptWas = prompt.localPosition;
+                prompt.localPosition = new Vector3(PromptX, promptWas.y, promptWas.z);
+                return;
+            }
         }
 
         public static void Refresh()
@@ -813,6 +835,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 if (root == null && !(Time.unscaledTime - hudSeen > GiveUpAfter)) return;
             }
             if (root == null) Build();
+            MovePrompt(textRoom || Plugin.HudX.Value >= CoversPrompt);
             if (textRoom)
             {
                 text.text = Plugin.Section ?? "";
@@ -878,12 +901,6 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
             text.fontSize = stripText ? stripText.fontSize : 12f;
             textRoom = text.GetComponent<LayoutElement>();
             if (!textRoom) textRoom = text.gameObject.AddComponent<LayoutElement>();
-
-            var hud = objective.GetComponentInParent<HUD>();
-            prompt = hud ? hud.transform.Find(PromptPath) : null;
-            if (!prompt) return;
-            promptWas = prompt.localPosition;
-            prompt.localPosition = new Vector3(PromptX, promptWas.y, promptWas.z);
         }
 
         static void Build()

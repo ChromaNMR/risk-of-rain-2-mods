@@ -3,6 +3,8 @@
 ## 1.2.0
 
 - The panel has a new look, called Bars And Your Sources. It shows each player's icon, total, share of the team's damage and a bar, then the three things that dealt most of your own damage, then the graph.
+- Survivor icons no longer have a coloured outline. When players share a survivor, a small diamond in each player's colour tells their icons apart.
+- The icons on the live graph are smaller and sit past the end of their lines, so they no longer hide the newest damage.
 - New Panel Style setting. Short is only the players, in the least space. Classic is the panel as it was before.
 - Without LookingGlass, the panel now sits on the right under the objective, and follows the game's HUD. Turn off Panel Under Objective to place it yourself. If you had already moved it, it stays where you put it.
 - The report lists everything each player's damage came from: skills, items, equipment, minions and damage over time.

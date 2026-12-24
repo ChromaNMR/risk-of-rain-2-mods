@@ -6,7 +6,7 @@ Shows every player's damage live, what most of yours came from, and a graph. It 
 
 ## What You See
 
-- **Total Damage:** each player's survivor icon, total, share of the team's damage and a bar. It counts their minions: drones, turrets and other allies.
+- **Total Damage:** each player's survivor icon, total, share of the team's damage and a bar. When players share a survivor, a small diamond in each player's colour tells their icons apart. It counts their minions: drones, turrets and other allies.
 - **Your Top Sources:** the three things that dealt most of your own damage, with their share of it. It lists fewer when the panel would reach your skill icons. A source is a skill, an item, an equipment, a minion or a damage over time like Bleed.
 - **A live graph** of the damage each player and their minions dealt over the last 5 minutes. Every line starts at zero on the left, so its height on the right is that player's damage in that time. Each line ends in the player's survivor icon, and its colour matches their bar. Run time is along the bottom, and dashed lines mark the start of a stage. When the run timer is stopped, the graph still moves while anyone is fighting.
 
@@ -38,7 +38,7 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | Live Graph Minutes | 5 | How far back the graph goes, from 1 to 20 |
 | Panel Key | F7 | Shows or hides the panel during a run |
 | Panel Under Objective | On | Off lets you place the panel yourself, without LookingGlass |
-| Panel X, Panel Y, Text Size | 430, 200, 22 | Place and size of the panel when Panel Under Objective is off |
+| Panel X, Panel Y, Text Size | 1536, 375, 14 | Place and size of the panel when Panel Under Objective is off. It starts on the right |
 | Report Key | Not set | Prints the report to your chat |
 | Chain Window Seconds | 1 | How many seconds of hits before the biggest one are kept |
 | Open Graph Key | Not set | Opens the graph in your browser |

@@ -84,32 +84,88 @@ namespace PartyDamage
         }
     }
 
-    // A survivor's portrait with an edge in the player's colour.
+    // A survivor's portrait. When another player has the same survivor, a diamond in the player's colour tells them apart.
     class Face
     {
-        const float EdgeWidth = 1.5f;
-        static readonly Color Back = new Color(0.07f, 0.08f, 0.11f, 1f);
+        // The diamond's width as a share of the icon's. It sits on the middle of the bottom edge, half in and half out.
+        const float DiamondSize = 0.4f;
+        static readonly Color BackColour = new Color(0.07f, 0.08f, 0.11f, 1f);
 
-        public readonly Image Edge;
+        // Portraits are partly see-through, so a solid back keeps the lines and other icons from showing in them.
+        public readonly Image Back;
         readonly RawImage picture;
+        readonly Diamond diamond;
 
         public Face(Transform parent)
         {
-            Edge = Parts.Add<Image>("Icon", parent);
-            // Portraits are partly see-through, so a solid back keeps the lines and other icons from showing in them.
-            var back = Parts.Add<Image>("Back", Edge.transform);
-            back.color = Back;
-            picture = Parts.Add<RawImage>("Face", Edge.transform);
-            var edge = new Vector2(EdgeWidth, EdgeWidth);
-            Parts.Stretch(back.rectTransform, Vector2.zero, Vector2.one, edge, -edge);
-            Parts.Stretch(picture.rectTransform, Vector2.zero, Vector2.one, edge, -edge);
+            Back = Parts.Add<Image>("Icon", parent);
+            Back.color = BackColour;
+            picture = Parts.Add<RawImage>("Face", Back.transform);
+            Parts.Stretch(picture.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            diamond = Parts.Add<Diamond>("Diamond", Back.transform);
+            const float half = DiamondSize / 2f;
+            Parts.Stretch(diamond.rectTransform, new Vector2(0.5f - half, -half), new Vector2(0.5f + half, half), Vector2.zero, Vector2.zero);
         }
 
-        public void Show(Texture portrait, Color colour)
+        public void Show(Texture portrait, Color colour, bool shared)
         {
-            Edge.color = colour;
             picture.texture = portrait;
             picture.enabled = portrait;
+            diamond.gameObject.SetActive(shared);
+            diamond.color = colour;
+            // Like the bars, it is drawn to fit the screen's pixels.
+            diamond.SetVerticesDirty();
+        }
+
+        // How far the diamond hangs below the icon.
+        public static float Below(float iconSize) { return iconSize * DiamondSize / 2f; }
+    }
+
+    // A diamond with a thin dark rim, so it stands out from a portrait in the same colour. Its edges fade over a pixel, because the
+    // game doesn't smooth them in its HUD.
+    [RequireComponent(typeof(CanvasRenderer))]
+    class Diamond : MaskableGraphic
+    {
+        const float RimWidth = 0.2f;   // as a share of the way from the edge to the middle
+        static readonly Color Rim = new Color(0.04f, 0.05f, 0.07f, 1f);
+        static readonly Vector2[] corners = new Vector2[4];
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            var r = rectTransform.rect;
+            if (r.width <= 0f || r.height <= 0f || !canvas) return;
+            Parts.OnScreen(rectTransform, canvas, corners);
+            float pixels = Vector2.Distance(corners[0], corners[1]);
+            if (pixels < 1f) return;
+
+            // Half a pixel across the slanted edge, as a share of the way from the middle to a point.
+            float soft = 1.41f / pixels, fill = 1f - RimWidth;
+            Color clear = Rim;
+            clear.a = 0f;
+            Ring(vh, r, 0f, color);
+            Ring(vh, r, fill - soft, color);
+            Ring(vh, r, fill + soft, Rim);
+            Ring(vh, r, 1f - soft, Rim);
+            Ring(vh, r, 1f + soft, clear);
+        }
+
+        // Four points at `size` of the full diamond, joined to the ring before.
+        static void Ring(VertexHelper vh, Rect r, float size, Color colour)
+        {
+            int n = vh.currentVertCount;
+            Vector2 middle = r.center, x = new Vector2(r.width / 2f * size, 0f), y = new Vector2(0f, r.height / 2f * size);
+            vh.AddVert(middle + y, colour, Vector2.zero);
+            vh.AddVert(middle + x, colour, Vector2.zero);
+            vh.AddVert(middle - y, colour, Vector2.zero);
+            vh.AddVert(middle - x, colour, Vector2.zero);
+            if (n == 0) return;
+            for (int i = 0; i < 4; i++)
+            {
+                int next = (i + 1) % 4;
+                vh.AddTriangle(n - 4 + i, n + i, n + next);
+                vh.AddTriangle(n - 4 + i, n + next, n - 4 + next);
+            }
         }
     }
 
@@ -398,8 +454,8 @@ namespace PartyDamage
                 Across((RectTransform)row.Root.transform, y, RowHeight, k);
 
                 Color colour = Tracker.Colour(p.Key);
-                Parts.Box(row.Face.Edge.rectTransform, 0f, 0f, IconSize * k, IconSize * k);
-                row.Face.Show(Tracker.Portrait(p.Master), colour);
+                Parts.Box(row.Face.Back.rectTransform, 0f, 0f, IconSize * k, IconSize * k);
+                row.Face.Show(Tracker.Portrait(p.Master), colour, Tracker.SharesIcon(p, players));
 
                 Line(row.Total, NameX, ShareWidth, k);
                 Line(row.Share, NameX, 0f, k);
