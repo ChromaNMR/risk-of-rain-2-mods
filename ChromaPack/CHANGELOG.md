@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- PartyDamage 1.2.0, with a new panel that shows what most of your damage came from, three panel styles and a Colour Blind Mode.
+
 ## 1.1.0
 
 - RainCheck 0.12.0, which HostReady is part of now. HostReady leaves the pack and its settings carry over. If your mod manager keeps it installed, remove it.

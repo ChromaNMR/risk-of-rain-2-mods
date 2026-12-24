@@ -31,7 +31,7 @@ These work in single player and when you host:
 | Mod | What it does |
 | --- | --- |
 | [RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) | Saves a run so you can pick it up later, and sets up your lobby. This is an early version |
-| [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) | Shows every player's damage, live, with a graph |
+| [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) | Shows every player's damage live, what most of yours came from, and a graph |
 
 If you play with an Xbox controller, disable PlayStationIcons, which has no settings.
 
