@@ -21,7 +21,7 @@ namespace RainCheck
         // False when Skip To Lobby can't do anything, which the Settings tab shows.
         public static bool SkipWorks { get; private set; }
 
-        // The same for Wait For Everyone, in Lobby Setup.
+        // The same for Wait For Everyone, which Lobby Setup shows too.
         public static bool WaitWorks { get; private set; }
 
         public static void Start()

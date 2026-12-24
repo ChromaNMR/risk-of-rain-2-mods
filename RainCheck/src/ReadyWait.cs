@@ -15,7 +15,7 @@ namespace RainCheck
 {
     static class ReadyWait
     {
-        internal static ConfigEntry<bool> WaitForEveryone, HideClock, ShowHahaha;
+        internal static ConfigEntry<bool> WaitForEveryone, HideClock, ShowLine, ShowHahaha;
 
         // HostReady's Always Allow Multiplayer Pause was on. Lobby Setup keeps that choice here, so LobbyTools hands it over.
         internal static bool PauseWasAllowed { get; private set; }
@@ -27,10 +27,12 @@ namespace RainCheck
             bool isNew = !File.Exists(config.ConfigFilePath) || !File.ReadAllLines(config.ConfigFilePath).Any(l => l.StartsWith(wait));
             WaitForEveryone = config.Bind("Lobby", wait, false,
                 "Host only. On: the run starts only when every player in the lobby has pressed Ready. Off: it starts when the countdown ends, as in the normal game. Also in the lobby, under Lobby Setup.");
-            HideClock = config.Bind("Lobby", "Hide Countdown Clock", true,
-                "Host only. Hides the lobby countdown, since it no longer starts the run. Off shows it, and it stops at zero. Does nothing with Wait For Everyone off.");
+            HideClock = config.Bind("Lobby", "Hide Countdown Clock", false,
+                "Host only. On: hides the lobby countdown while Wait For Everyone is on, since it no longer starts the run. Off: it shows, and stops at zero. Does nothing with Wait For Everyone off.");
+            ShowLine = config.Bind("Lobby", "Show Waiting Line", true,
+                "On: once the countdown has ended, a line under the lobby box names who isn't ready. Off: nothing is shown. Only changes your own screen, in your own lobby or a friend's.");
             ShowHahaha = config.Bind("Lobby", "Show HAHAHA", false,
-                "Off: once the countdown has ended, a line under the lobby box names who isn't ready. On: it scrolls HAHAHA instead.");
+                "On: the waiting line scrolls HAHAHA instead of naming who isn't ready. Does nothing with Show Waiting Line off.");
             try { CarryOver(isNew); }
             catch (Exception e) { Plugin.Log.LogWarning("Could not carry over HostReady's settings: " + e.Message); }
         }
@@ -129,7 +131,7 @@ namespace RainCheck
                 if (!vote || !vote.GetComponent<PreGameController>()) return;
                 SetClock(__instance.timerPanelObject, NetworkServer.active && WaitForEveryone.Value && HideClock.Value);
 
-                bool stuck = vote.timerIsActive && vote.timer <= 0f
+                bool stuck = ShowLine.Value && vote.timerIsActive && vote.timer <= 0f
                     && PreGameController.instance
                     && IsIdle(PreGameController.instance);
                 if (!stuck) { zeroSince = -1f; WaitingLine.Hide(); return; }

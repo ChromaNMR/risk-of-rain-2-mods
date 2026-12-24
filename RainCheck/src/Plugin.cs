@@ -24,7 +24,7 @@ namespace RainCheck
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.raincheck";
-        public const string Version = "0.13.0";
+        public const string Version = "1.0.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;

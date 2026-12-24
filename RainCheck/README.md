@@ -54,7 +54,7 @@ Wait For Everyone, Multiplayer Pause and Remote Operation are kept for your next
 
 ### Waiting For Everyone
 
-With **Wait For Everyone** on, the lobby holds when the countdown ends until the last player presses Ready. A line under the RainCheck strip names who isn't ready. Someone who leaves isn't waited on, and players without RainCheck notice nothing but the wait. The host's console command `pregame_start_run` still starts the run at once.
+With **Wait For Everyone** on, the lobby holds when the countdown ends until the last player presses Ready. A line under the RainCheck strip names who isn't ready, which you can turn off. Someone who leaves isn't waited on, and players without RainCheck notice nothing but the wait. The host's console command `pregame_start_run` still starts the run at once.
 
 This was a mod of its own, HostReady. Its settings carry over, so remove it: while both are installed, HostReady does the waiting.
 
@@ -100,7 +100,9 @@ The Archive tab keeps runs out of the way without deleting them. **Archive Finis
 
 Ends the session on the end screen instead of quitting, so everyone sees the run's stats and the save is checked before anyone leaves. Host only, in classic or Eclipse runs.
 
-![End Now: the run is saved, counts down from 5, everyone vanishes and the Fate Unknown end screen shows](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-checkpoint-and-end.webp)
+![End After Stage: Loader sprints into the blue portal in the Bazaar Between Time, the run is saved, everyone vanishes, and the end screen opens on each player's damage](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-checkpoint-and-end.webp)
+
+The Damage tab on the end screen comes from [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/). Without it you get the game's own stats.
 
 - **End After Stage (F4):** the next teleporter or portal saves the run at the new stage and ends it there. Teammates can type `raincheck` in chat to turn it on or off, unless you turn that off.
 - **End Now (F1, then F4):** F1 turns the safety off, then F4 saves and ends the run after a 5-second warning. The safety is back on at the start of every run, so a stray F4 won't end one on the spot.
@@ -130,7 +132,7 @@ If an update to ProperSave or CheepSave stops RainCheck telling what that mod is
 
 ![The Settings tab, with what each setting does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/5-settings.jpg)
 
-They're on RainCheck's Settings tab. The keys and the last three are in your mod manager's config editor instead. [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) shows them all too, but RainCheck doesn't need it.
+They're all on RainCheck's Settings tab except the keys, which are in your mod manager's config editor. [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) shows them all too, but RainCheck doesn't need it.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -149,7 +151,8 @@ They're on RainCheck's Settings tab. The keys and the last three are in your mod
 | Confirm Leaving | On | Back asks before it leaves a lobby with others in it. A host who leaves kicks everyone. Off leaves at once |
 | Skip To Lobby | Off | Multiplayer on the main menu opens a lobby straight away. Off opens the multiplayer menu first, as in the normal game |
 | Wait For Everyone | Off | The run starts only when every player has pressed Ready. Also in Lobby Setup |
-| Hide Countdown Clock | On | Hides the host's countdown while Wait For Everyone is on. Off shows it, and it stops at zero |
+| Hide Countdown Clock | Off | Hides the host's countdown while Wait For Everyone is on. Off shows it, and it stops at zero |
+| Show Waiting Line | On | Names who isn't ready once the countdown has ended. Off shows nothing |
 | Show HAHAHA | Off | On scrolls HAHAHA instead of naming who isn't ready |
 
 ## Good To Know
@@ -164,6 +167,8 @@ They're on RainCheck's Settings tab. The keys and the last three are in your mod
 
 Post them on [GitHub](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues). For a bug, add your `BepInEx/LogOutput.log`.
 
-I made this mod for myself and my friends, and I'm happy to share it. The source code is publicly available, and it's provided as is. Updates aren't guaranteed, a game update may break it, and showcase media may not match the latest version.
+## Disclaimer
+
+I made this mod for myself and my friends, and I'm happy to share it. The source code is [publicly available](https://github.com/ChromaNMR/risk-of-rain-2-mods), and it's provided as is. Updates aren't guaranteed, a game update may break it, and showcase media may not match the latest version.
 
 The code was written with the help of Claude, an AI.

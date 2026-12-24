@@ -51,9 +51,9 @@ One button invites the friends you always play with. Game mode, visibility and p
 
 ### Stop For The Night Without Quitting
 
-End Now saves the run and ends it for everyone at once, on the end screen with the whole run's stats.
+End After Stage saves the run at the next teleporter or portal and ends it for everyone at once, on the end screen with the whole run's stats.
 
-![End Now: the run is saved, counts down from 5, everyone vanishes and the Fate Unknown end screen shows](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-checkpoint-and-end.webp)
+![End After Stage: Loader sprints into the blue portal in the Bazaar Between Time, the run is saved, everyone vanishes, and the end screen opens on each player's damage](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-checkpoint-and-end.webp)
 
 ### See Who Did The Damage
 
@@ -103,6 +103,8 @@ Each mod's page lists its settings. Install [Risk Of Options](https://thundersto
 
 Post them on [GitHub](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues). For a bug, say which mod it is and add your `BepInEx/LogOutput.log`.
 
-I made these mods for myself and my friends, and I'm happy to share them. The source code is publicly available, and they're provided as is. Updates aren't guaranteed, a game update may break them, and showcase media may not match the latest version.
+## Disclaimer
+
+I made these mods for myself and my friends, and I'm happy to share them. The source code is [publicly available](https://github.com/ChromaNMR/risk-of-rain-2-mods), and they're provided as is. Updates aren't guaranteed, a game update may break them, and showcase media may not match the latest version.
 
 The mods' code was written with the help of Claude, an AI.

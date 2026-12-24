@@ -294,35 +294,51 @@ namespace RainCheck
         // number, as they come into view.
         public static LazyRows List(Transform parent, string name, float x, float y, float width, float height, int count, float rowHeight, float gap, Action<int> make)
         {
-            float length = count * (rowHeight + gap) - gap;
+            var scroll = Scroller(parent, name, x, y, width, height);
+            Fit(scroll, count * (rowHeight + gap) - gap);
+            var rows = scroll.gameObject.AddComponent<LazyRows>();
+            rows.Set(scroll, count, rowHeight, gap, make);
+            return rows;
+        }
+
+        // A space whose content can be longer than it. Fill the content, then call Fit with how long it came out.
+        public static ScrollRect Scroller(Transform parent, string name, float x, float y, float width, float height)
+        {
             var view = Part(parent, name, x, y, width, height);
             // Wider than its rows, so they aren't cut off as they slide in.
             view.gameObject.AddComponent<RectMask2D>().padding = new Vector4(-Cascade.Shift, 0f, -Cascade.Shift, 0f);
             view.gameObject.AddComponent<Image>().color = Color.clear;      // so the wheel also works between the rows
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = view;
-            scroll.content = Part(view, "Content", 0f, 0f, width, length);
+            scroll.content = Part(view, "Content", 0f, 0f, width, height);
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 40f;
-            if (length > height)
-            {
-                var track = Box(parent, name + "Bar", x + width + 6f, y, 8f, height, BarBack);
-                track.raycastTarget = true;
-                var handle = Box(track.transform, "Handle", 0f, 0f, 8f, height, ButtonEdge);
-                handle.raycastTarget = true;
-                handle.rectTransform.sizeDelta = Vector2.zero;      // the bar sets its size through its anchors
-                var bar = track.gameObject.AddComponent<Scrollbar>();
-                bar.direction = Scrollbar.Direction.BottomToTop;
-                bar.handleRect = handle.rectTransform;
-                bar.targetGraphic = handle;
-                bar.navigation = new Navigation { mode = Navigation.Mode.None };
-                scroll.verticalScrollbar = bar;
-                view.gameObject.AddComponent<FollowSelection>().Scroll = scroll;
-            }
-            var rows = view.gameObject.AddComponent<LazyRows>();
-            rows.Set(scroll, count, rowHeight, gap, make);
-            return rows;
+            return scroll;
+        }
+
+        // Gives a Scroller's content its length, and a bar beside it when that is more than its space.
+        // lead: how much above a row to keep in view with it, for a heading.
+        public static void Fit(ScrollRect scroll, float length, float lead = 0f)
+        {
+            var view = scroll.viewport;
+            float width = view.rect.width, height = view.rect.height;
+            scroll.content.sizeDelta = new Vector2(width, length);
+            if (length <= height) return;
+            var track = Box(view.parent, view.name + "Bar", view.anchoredPosition.x + width + 6f, -view.anchoredPosition.y, 8f, height, BarBack);
+            track.raycastTarget = true;
+            var handle = Box(track.transform, "Handle", 0f, 0f, 8f, height, ButtonEdge);
+            handle.raycastTarget = true;
+            handle.rectTransform.sizeDelta = Vector2.zero;      // the bar sets its size through its anchors
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.handleRect = handle.rectTransform;
+            bar.targetGraphic = handle;
+            bar.navigation = new Navigation { mode = Navigation.Mode.None };
+            scroll.verticalScrollbar = bar;
+            var follow = view.gameObject.AddComponent<FollowSelection>();
+            follow.Scroll = scroll;
+            follow.Lead = lead;
         }
 
         // Moves a list just far enough to show what is at `top`.
@@ -395,6 +411,7 @@ namespace RainCheck
     class FollowSelection : MonoBehaviour
     {
         public ScrollRect Scroll;
+        public float Lead;
         MPEventSystemLocator locator;
         GameObject last;
 
@@ -408,7 +425,7 @@ namespace RainCheck
             last = now;
             if (!now || now.transform.parent != Scroll.content) return;
             var rt = (RectTransform)now.transform;
-            Ui.ScrollTo(Scroll, -rt.anchoredPosition.y, rt.rect.height);
+            Ui.ScrollTo(Scroll, -rt.anchoredPosition.y - Lead, rt.rect.height + Lead);
         }
     }
 

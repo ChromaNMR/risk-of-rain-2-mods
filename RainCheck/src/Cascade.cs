@@ -6,6 +6,7 @@ using System.Reflection;
 using HarmonyLib;
 using RoR2.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RainCheck
 {
@@ -146,7 +147,7 @@ namespace RainCheck
                 float y = top - rect.anchoredPosition.y;
                 if (child.name == "Frame") frames.Add(Group(child));
                 else if (child.name == "Settings" || child.name == "Details" || child.name == "Save") Gather(child, y, from);
-                else if (child.GetComponent<LazyRows>())
+                else if (child.GetComponent<ScrollRect>())
                 {
                     var content = (RectTransform)child.GetChild(0);
                     foreach (Transform row in content)

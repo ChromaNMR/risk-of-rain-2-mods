@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+- Everything RainCheck does to the lobby's countdown is on the Settings tab now, so you can turn each part off: Wait For Everyone, Hide Countdown Clock, Show Waiting Line and Show HAHAHA.
+- Show Waiting Line is new. Turn it off to hide the line that names who isn't ready.
+- Hide Countdown Clock is off by default. If you already have RainCheck, your setting is kept.
+- The Settings tab scrolls, and Checkpoint & End sits under Saving.
+
 ## 0.13.0
 
 - Quit: a new button beside the lobby's Back closes the game. The first press turns it red and it says Confirm, and a second press within 3 seconds quits.

@@ -14,7 +14,7 @@ namespace RainCheck
     static class SettingsTab
     {
         const float HeadHeight = 44f, SwitchWidth = 96f;
-        const float FullColumn = 814f;      // the longest either column gets in the lobby
+        const float FullColumn = 814f;      // the left column in the lobby. The right one is longer and scrolls
         static float RowHeight, RowGap, GroupGap;
 
         class Setting
@@ -26,6 +26,7 @@ namespace RainCheck
         static readonly List<Setting> left = new List<Setting>(), right = new List<Setting>();
         static List<Setting> column;    // the one being filled
         static Transform area;
+        static ScrollRect scroll;
         static float y, width;
 
         // One column in each of the screen's two panels.
@@ -40,7 +41,7 @@ namespace RainCheck
             left.Clear();
             right.Clear();
 
-            Begin(left, leftArea);
+            Begin(left, leftArea, height);
             if (!OtherSaveMod.Blocked)
             {
                 Head("Saving", null);
@@ -56,14 +57,6 @@ namespace RainCheck
                         () => Plugin.PreferRainCheck.Value, () => { Plugin.PreferRainCheck.Value = !Plugin.PreferRainCheck.Value; Loader.FreshOnce = false; }, () => Plugin.AutoResume.Value);
 
                 y += GroupGap;
-            }
-            Head("Menu", null);
-            Add("Pause On Escape", "Opening the pause menu pauses a multiplayer run for everyone.\nNeeds the lobby's Allow Multiplayer Pause.", Plugin.PauseOnEscape);
-            Add("Mark All Seen", "Clears every NEW tag on your profile and keeps them clear.\nTags already cleared don't come back.", () => Plugin.MarkAllSeen.Value, Seen.Toggle);
-
-            Begin(right, rightArea);
-            if (!OtherSaveMod.Blocked)
-            {
                 Head("Checkpoint & End", "End " + Plugin.EndKey.Value + Names.Sep + "Safety " + Plugin.SafetyKey.Value);
                 if (Run.instance)
                     Add("End After Stage", "Saves and ends this run at the next stage exit.\nFor this run only.", () => CheckpointEnd.AfterStage, () => CheckpointEnd.ToggleFromMenu());
@@ -71,23 +64,46 @@ namespace RainCheck
                 Func<bool> shared = () => Plugin.TeammatesCanToggle.Value;
                 Add("Host Lock", "Once you change End After Stage, teammates can't until the next stage.\nOff: they can change it back.", Plugin.HostLock, shared);
                 Add("Exit Lock", "Teammates can't change it once a teleporter or portal exit starts.\nOff: they can until the stage loads.", Plugin.ExitLock, shared);
-                y += GroupGap;
             }
+            else DrawMenu();
+            End();
+
+            Begin(right, rightArea, height);
             Head("Lobby", null);
             Add("Keep Difficulty", "The difficulty you pick, such as Monsoon, is picked again in every new lobby.\nOff: each lobby starts on the game's own choice.", Plugin.KeepDifficulty);
             Add("Hide Tutorial Box", "Hides the Enable Tutorial box above Ready, and keeps the tutorial off.\nOff: the box is there, as in the game.", Plugin.HideTutorialBox);
             Add("Confirm Leaving", "Back asks before it leaves a lobby with others in it. A host who leaves kicks everyone.\nOff: one press of Back leaves at once.", Plugin.ConfirmLeaving);
-            // Not during a run, where End After Stage needs the room.
-            if (!Run.instance)
-                Add("Skip To Lobby", "Multiplayer on the main menu opens a lobby straight away, set up as your last one.\nOff: it opens the multiplayer menu first.", Plugin.SkipToLobby, () => LobbyTools.SkipWorks);
+            Add("Skip To Lobby", "Multiplayer on the main menu opens a lobby straight away, set up as your last one.\nOff: it opens the multiplayer menu first.", Plugin.SkipToLobby, () => LobbyTools.SkipWorks);
+            Add("Wait For Everyone", "The run starts only when every player has pressed Ready.\nOff: it starts when the countdown ends, as in the game.", ReadyWait.WaitForEveryone, () => LobbyTools.WaitWorks);
+            Add("Hide Countdown Clock", "Hides your lobby's countdown while Wait For Everyone is on.\nOff: it shows, and stops at zero.", ReadyWait.HideClock, () => LobbyTools.WaitWorks && ReadyWait.WaitForEveryone.Value);
+            // Not tied to Wait For Everyone, because it also shows in a friend's lobby that waits.
+            Add("Show Waiting Line", "Names who isn't ready once the countdown has ended.\nOff: nothing is shown.", ReadyWait.ShowLine, () => LobbyTools.WaitWorks);
+            Add("Show HAHAHA", "The waiting line scrolls HAHAHA instead.\nOff: it names who isn't ready.", ReadyWait.ShowHahaha, () => LobbyTools.WaitWorks && ReadyWait.ShowLine.Value);
+            if (!OtherSaveMod.Blocked)
+            {
+                y += GroupGap;
+                DrawMenu();
+            }
+            End();
         }
 
-        static void Begin(List<Setting> into, Transform inside)
+        // Last on the right, or alone on the left when saving is off and nothing else there works.
+        static void DrawMenu()
+        {
+            Head("Menu", null);
+            Add("Pause On Escape", "Opening the pause menu pauses a multiplayer run for everyone.\nNeeds the lobby's Allow Multiplayer Pause.", Plugin.PauseOnEscape);
+            Add("Mark All Seen", "Clears every NEW tag on your profile and keeps them clear.\nTags already cleared don't come back.", () => Plugin.MarkAllSeen.Value, Seen.Toggle);
+        }
+
+        static void Begin(List<Setting> into, Transform inside, float height)
         {
             column = into;
-            area = inside;
+            scroll = Ui.Scroller(inside, "Column", 0f, 0f, width, height);
+            area = scroll.content;
             y = 0f;
         }
+
+        static void End() { Ui.Fit(scroll, y - RowGap, HeadHeight); }
 
         static void Head(string name, string keys)
         {
