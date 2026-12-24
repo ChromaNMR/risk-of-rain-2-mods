@@ -97,9 +97,7 @@ An orange **RC** square left of the health bar means End After Stage is on. A re
 
 If a save fails its check, the run carries on, so a bad save never ends it. An ended run counts as no win or loss, and kills in End Now's last 5 seconds aren't saved.
 
-## With Other Mods
-
-RainCheck needs none of these.
+## Compatible Mods
 
 | Mod | With RainCheck |
 | --- | --- |
@@ -107,11 +105,12 @@ RainCheck needs none of these.
 | [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) | Shows every RainCheck setting under Settings > Mod Options |
 | [ProperSave](https://thunderstore.io/c/riskofrain2/p/KingEnderBrine/ProperSave/) | Its Load button wins. A RainCheck save you picked is skipped, and chat says so |
 | [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/) | If you pick a save in both, CheepSave's loads, and the lobby strip says so |
-| Wait_For_All_Ready_Votes, ReadyConfig | Not supported with Wait For Everyone, because they change the same Ready vote. Use one or the other |
 
 ProperSave and CheepSave keep their own saves, apart from RainCheck's. **Auto Resume** steps aside beside either. Turn on **Prefer RainCheck** to keep it.
 
 If an update to ProperSave or CheepSave stops RainCheck telling what that mod is doing, RainCheck stops saving and loading rather than risk both mods loading at once. The strip says **Saving Off**, and your saves are kept.
+
+**Not compatible:** Wait_For_All_Ready_Votes and ReadyConfig change the same Ready vote as Wait For Everyone. Use one or the other.
 
 ## Settings
 
