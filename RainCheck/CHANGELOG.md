@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0
+
+- Quit: a new button beside the lobby's Back closes the game. The first press turns it red and it says Confirm, and a second press within 3 seconds quits.
+- The warning when you press Back in a lobby with others in it is now a small menu over Back, with Stay and Leave. A click anywhere off it is Stay.
+- Friends who have RainCheck get Quit and the warning in their own lobby screen too.
+- On a controller, press right from the RainCheck strip under Ready to reach Quit.
+
 ## 0.12.0
 
 - HostReady is part of RainCheck now. Its settings carry over the first time you start the game, so you can remove it.

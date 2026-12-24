@@ -61,7 +61,7 @@ PartyDamage lists every player's damage as it happens, and what most of yours ca
 
 ![A Loader playing on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
 
-When the run ends, the end screen gets a **Damage** tab: the whole run as a graph, stage by stage, with each player's sources and biggest hit.
+When the run ends, the host's end screen gets a **Damage** tab: the whole run as a graph, stage by stage, with each player's sources and biggest hit.
 
 ![The end screen's Damage tab: three players' totals and a graph of 12 stages on the left, Player 1's sources and biggest hit on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/5-end-screen.jpg)
 

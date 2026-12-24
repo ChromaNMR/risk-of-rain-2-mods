@@ -1,14 +1,14 @@
 {
   "name": "ChromaPack",
-  "version_number": "1.2.1",
+  "version_number": "1.3.0",
   "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
   "description": "Seven of Chroma's mods in one install: saved runs and a quicker lobby, live damage, marked Mimics, active Hexes, a Seeker HUD, PS5 icons and quieter War Bonds.",
   "dependencies": [
-    "ChromaNMR-RainCheck-0.12.0",
-    "ChromaNMR-PartyDamage-1.2.1",
+    "ChromaNMR-RainCheck-0.13.0",
+    "ChromaNMR-PartyDamage-1.3.0",
     "ChromaNMR-ActiveHexes-1.1.0",
     "ChromaNMR-MimicMarker-1.0.0",
-    "ChromaNMR-SeekerHud-1.0.0",
+    "ChromaNMR-SeekerHud-1.0.1",
     "ChromaNMR-PlayStationIcons-1.0.0",
     "ChromaNMR-QuietWarBonds-1.0.0"
   ]

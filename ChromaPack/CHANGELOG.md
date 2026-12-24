@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- PartyDamage 1.3.0, with a Damage tab on the host's end screen: a graph of the whole run, and what each player's damage came from.
+- RainCheck 0.13.0, with Quit beside the lobby's Back and a new warning before you leave a lobby with others in it.
+- SeekerHud 1.0.1.
+
 ## 1.2.1
 
 - PartyDamage 1.2.1, with a heading over the live graph that says how many minutes it covers, and a fix for Classic's graph staying after a change of style.
