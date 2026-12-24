@@ -136,7 +136,7 @@ namespace PartyDamage
 
         static void AddSource(CharacterMaster owner, bool minion, DamageReport r, Hit hit)
         {
-            string id = Source(owner, minion, r, hit.Inflictor);
+            string id = hit.Source = Source(owner, minion, r, hit.Inflictor);
             AddTo(SourcesOf(owner), id, hit.Amount);
             if (id == OtherId && unnamedSeen++ < DescribeUnnamed) AddTo(unnamed, hit.Cause, hit.Amount);
         }

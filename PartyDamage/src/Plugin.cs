@@ -27,6 +27,7 @@ namespace PartyDamage
 {
     // The names are what the setting shows, with spaces put in.
     public enum PanelStyle { BarsAndYourSources, Short, Classic }
+    public enum EndScreenTabs { DamageFirst, StatsFirst, Off }
     public enum ColourBlindMode { Off, Protanopia, Deuteranopia, Tritanopia, Achromatopsia }
 
     [BepInDependency("droppod.lookingglass", BepInDependency.DependencyFlags.SoftDependency)]
@@ -36,7 +37,7 @@ namespace PartyDamage
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.partydamage";
-        public const string Version = "1.2.1";
+        public const string Version = "1.3.0";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
@@ -44,6 +45,7 @@ namespace PartyDamage
         internal static ConfigEntry<int> TopHitsKept, GraphMinutes;
         internal static ConfigEntry<PanelStyle> Style;
         internal static ConfigEntry<ColourBlindMode> ColourBlind;
+        internal static ConfigEntry<EndScreenTabs> EndTabs;
         internal static bool Integrated;
         internal static ConfigEntry<float> GraphInterval, WindowSeconds, HudX, HudY, HudSize;
 
@@ -83,6 +85,9 @@ namespace PartyDamage
             bool moved = HudX.Value != (float)HudX.DefaultValue || HudY.Value != (float)HudY.DefaultValue || HudSize.Value != (float)HudSize.DefaultValue;
             UnderObjective = Config.Bind("Panel", "Panel Under Objective", !moved,
                 "Put the panel on the right of the screen, under the objective, where it follows the size of the game's HUD and hides with it. The game's prompts, such as chest prices, move left to make room. Off lets you place it yourself with Panel X, Panel Y and Text Size, starting from the same side. It then stays put when objectives are added, so it can cover them. Only without LookingGlass, whose panel it joins.");
+            EndTabs = Config.Bind("End Screen", "End Screen Tabs", EndScreenTabs.DamageFirst,
+                "Host only. Adds a Damage tab beside Stats on the screen at the end of a run, with every player's total, a graph of the whole run that you can zoom, what each player's damage came from and their biggest hit. " +
+                "Damage First opens on it, so items and unlocks are one press away under Stats. Stats First opens on the game's own screen. Off leaves that screen as the game made it.");
             ReportKey = Config.Bind("Report", "Report Key", new KeyboardShortcut(KeyCode.None),
                 "Not set by default. Prints every player's damage and best hit, with its cause, to your chat and to the text file. Host only.");
             WindowSeconds = Config.Bind("Report", "Chain Window Seconds", 1f, new ConfigDescription(
@@ -108,6 +113,7 @@ namespace PartyDamage
                 var harmony = new Harmony(Guid);
                 Tracker.WatchBlasts(harmony);
                 Integrated = LookingGlassHook.Apply(harmony);
+                EndScreen.Apply(harmony);
                 SettingsPage.Add(this, Config, Log, "Every player's damage, live, and what caused their biggest hit. For the host.");
                 GlobalEventManager.onServerDamageDealt += OnDamage;
                 Run.onRunStartGlobal += run => Tracker.Reset();
@@ -194,6 +200,7 @@ namespace PartyDamage
         public float Amount;
         public string MinionToken;
         public string Inflictor;
+        public string Source;   // what dealt it, as an id. Null in a save from before 1.3.0
         public bool Crit;
         public DamageTypeCombo Type;
         public ProcChainMask Procs;
@@ -220,6 +227,7 @@ namespace PartyDamage
         public string Victim;
         public string Cause;
         public string Brief;
+        public string Source;
         public List<Hit> Before = new List<Hit>();
     }
 
@@ -257,6 +265,7 @@ namespace PartyDamage
             keys.Clear();
             oldSamples = false;
             stopped = 0f;
+            closed = false;
             lastHitAt = float.NegativeInfinity;
             lastSampleTime = float.NegativeInfinity;
             lastStage = -1;
@@ -275,6 +284,7 @@ namespace PartyDamage
         static readonly List<string> sampleNames = new List<string>();
         static float lastSampleTime = float.NegativeInfinity;
         static int lastStage = -1;
+        static bool closed;     // the last sample has been taken
         static string graphStem = "run-unknown";
 
         // The run timer stops in places like the Void Fields and in some boss fights, but the damage there still counts. So the graph
@@ -290,7 +300,7 @@ namespace PartyDamage
         {
             var run = Run.instance;
             // OnGameOver took the last sample. More would add a flat line for as long as the end screen is open.
-            if (run.isGameOverServer) return;
+            if (run.isGameOverServer || closed) return;
             if (run.isRunStopwatchPaused && UnityEngine.Time.time - lastHitAt < FightSeconds) stopped += UnityEngine.Time.deltaTime;
             float now = Now();
             int stage = run.stageClearCount + 1;
@@ -328,6 +338,7 @@ namespace PartyDamage
         // The game has just settled everyone's final stats, so this is where the graph meets the numbers on the end screen.
         public static void OnGameOver()
         {
+            closed = true;
             try { if (NetworkServer.active && Run.instance != null) AddSample(); }
             catch (Exception e) { Plugin.Log.LogError("PartyDamage could not take the run's last sample: " + e); }
         }
@@ -530,6 +541,7 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                     Victim = r.victimBody != null ? r.victimBody.GetDisplayName() : "?",
                     Cause = hit.Cause,
                     Brief = hit.Brief,
+                    Source = hit.Source,
                     Before = rec.Recent.Where(h => h != hit).ToList()
                 };
             }

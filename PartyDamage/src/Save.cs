@@ -103,10 +103,10 @@ namespace PartyDamage
                 if (!kv.Key || b == null) continue;
                 var el = new XElement("best",
                     new XAttribute("player", PlayerName(kv.Key)), new XAttribute("amount", b.Amount), new XAttribute("time", b.Time),
-                    new XAttribute("victim", b.Victim ?? ""), new XAttribute("cause", b.Cause ?? ""), new XAttribute("brief", b.Brief ?? ""));
+                    new XAttribute("victim", b.Victim ?? ""), new XAttribute("cause", b.Cause ?? ""), new XAttribute("brief", b.Brief ?? ""), FromSource(b.Source));
                 foreach (var h in b.Before)
                     el.Add(new XElement("hit", new XAttribute("time", h.Time), new XAttribute("amount", h.Amount),
-                        new XAttribute("cause", h.Cause ?? ""), new XAttribute("brief", h.Brief ?? "")));
+                        new XAttribute("cause", h.Cause ?? ""), new XAttribute("brief", h.Brief ?? ""), FromSource(h.Source)));
                 e.Add(el);
             }
             if (samples.Count > 0)
@@ -132,6 +132,15 @@ namespace PartyDamage
             return e.HasElements ? e : null;
         }
 
+        // Null adds nothing.
+        static XAttribute FromSource(string id) { return id != null ? new XAttribute("source", id) : null; }
+
+        static string SourceIn(XElement hit)
+        {
+            string id = (string)hit.Attribute("source");
+            return id != null && id.Length >= 2 ? id : null;
+        }
+
         // Runs right after the loaded run has started and been reset, so it replaces the empty state.
         public static void LoadState(XElement e)
         {
@@ -147,12 +156,13 @@ namespace PartyDamage
                     Victim = (string)b.Attribute("victim"),
                     Cause = (string)b.Attribute("cause"),
                     Brief = (string)b.Attribute("brief"),
+                    Source = SourceIn(b),
                 };
                 foreach (var h in b.Elements("hit"))
                     peak.Before.Add(new Hit
                     {
                         Time = (float)h.Attribute("time"), Amount = (float)h.Attribute("amount"),
-                        Cause = (string)h.Attribute("cause"), Brief = (string)h.Attribute("brief"),
+                        Cause = (string)h.Attribute("cause"), Brief = (string)h.Attribute("brief"), Source = SourceIn(h),
                     });
                 pending.Add(new PendingBest { Name = (string)b.Attribute("player"), Peak = peak });
             }

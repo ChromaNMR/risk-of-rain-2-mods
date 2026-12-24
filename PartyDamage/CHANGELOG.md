@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- The screen at the end of a run has a new Damage tab beside Stats, for the host. It shows every player's total and share, and a graph of the whole run.
+- Scroll to zoom the graph, drag to move it, or press a stage to see only that stage. Point at it for everyone's total at that moment.
+- Press a player to see everything their damage came from, their biggest hit and what hit just before it.
+- It works with a controller, and with RainCheck's Checkpoint & End.
+- New End Screen Tabs setting: open on Damage, open on Stats, or turn the tab off.
+- Fixed the graph leaving out the last few seconds of a run ended with RainCheck's Checkpoint & End.
+
 ## 1.2.1
 
 - The live graph now has a heading, such as Last 5 Minutes. The players can be in a different order there from Total Damage, which covers the whole run, and nothing said why. The number follows Live Graph Minutes. When there isn't room for it, such as under LookingGlass's stats, only the graph shows.

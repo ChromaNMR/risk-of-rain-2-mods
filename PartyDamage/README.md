@@ -26,6 +26,15 @@ Gives each player a colour made for Protanopia, Deuteranopia, Tritanopia or Achr
 
 ![The panel in each of the four modes, with a portrait at the end of every graph line](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-colour-blind.jpg)
 
+## At The End Of A Run
+
+The end screen gets a **Damage** tab beside **Stats**. The game's own screen is still there, under Stats.
+
+![The end screen on its Damage tab: three players' totals and a graph of the whole run on the left, one player's sources and biggest hit on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/5-end-screen.jpg)
+
+- **Graph:** scroll to zoom, drag to move, or press a stage to see only that one. Point at it for everyone's total at that moment.
+- **Players:** press one, or use the arrows, to see what their damage came from, their biggest hit and what hit just before it.
+
 ## Reports
 
 These are written to `BepInEx/PartyDamage`:
@@ -41,7 +50,7 @@ Totals are the game's own Damage Dealt and Minion Damage Dealt, added together. 
 ## With Other Mods
 
 - **LookingGlass:** if an update changes its panel, PartyDamage goes back to its own.
-- **RainCheck:** each save carries every player's sources, biggest hit and graph, and loading brings them back. Saves from before 1.2.0 have no sources, so those count from the load.
+- **RainCheck:** each save carries every player's sources, biggest hit and graph, and loading brings them back. Saves from before 1.2.0 have no sources, so those count from the load, and the Damage tab lists the rest as Not Recorded. The tab is there after Checkpoint & End too.
 
 ## Settings
 
@@ -58,6 +67,7 @@ You can change these in the game with [Risk Of Options](https://thunderstore.io/
 | Live Graph Minutes | 5 | 1 to 20. Fewer shows recent fights in more detail |
 | Panel Under Objective | On | Off lets you place the panel yourself, without LookingGlass |
 | Panel X, Panel Y, Text Size | 1536, 375, 14 | Place and size when Panel Under Objective is off |
+| End Screen Tabs | Damage First | Or Stats First, which opens on the game's own screen, or Off |
 | Report Key, Open Graph Key | Not set | Print the report to chat, and open the graph in your browser |
 | Chain Window Seconds | 1 | How many seconds of hits before the biggest one are kept |
 | Sample Seconds | 5 | How often the graphs take a reading. Lower is finer, bigger files |
