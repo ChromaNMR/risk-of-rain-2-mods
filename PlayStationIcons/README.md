@@ -14,4 +14,6 @@ Only the icons change. Your buttons and bindings stay the same. There are no set
 
 Post them on [GitHub](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues). For a bug, add your `BepInEx/LogOutput.log`.
 
+I made this mod for myself and my friends, and I'm happy to share it. The source code is publicly available, and it's provided as is. Updates aren't guaranteed, a game update may break it, and showcase media may not match the latest version.
+
 The code was written with the help of Claude, an AI.

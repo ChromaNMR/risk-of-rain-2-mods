@@ -30,7 +30,7 @@ These work in single player and when you host:
 
 | Mod | What it does |
 | --- | --- |
-| [RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) | Saves a run so you can pick it up later, and sets up your lobby. This is an early version |
+| [RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) | Saves a run so you can pick it up later, and sets up your lobby |
 | [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) | Shows every player's damage live, what most of yours came from, and a graph |
 
 If you play with an Xbox controller, disable PlayStationIcons, which has no settings.
@@ -102,5 +102,7 @@ Each mod's page lists its settings. Install [Risk Of Options](https://thundersto
 ## Bugs And Ideas
 
 Post them on [GitHub](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues). For a bug, say which mod it is and add your `BepInEx/LogOutput.log`.
+
+I made these mods for myself and my friends, and I'm happy to share them. The source code is publicly available, and they're provided as is. Updates aren't guaranteed, a game update may break them, and showcase media may not match the latest version.
 
 The mods' code was written with the help of Claude, an AI.
