@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- PartyDamage 1.2.1, with a heading over the live graph that says how many minutes it covers, and a fix for Classic's graph staying after a change of style.
+
 ## 1.2.0
 
 - PartyDamage 1.2.0, with a new panel that shows what most of your damage came from, three panel styles and a Colour Blind Mode.
