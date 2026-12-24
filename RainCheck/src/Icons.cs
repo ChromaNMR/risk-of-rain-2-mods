@@ -14,7 +14,7 @@ namespace RainCheck
 
         const int Pixels = 64;
 
-        static Sprite invite, tick, arrow;
+        static Sprite invite, tick, arrow, eject;
 
         // Corners in pixels from the top left, y counted downwards.
         public static Sprite Invite
@@ -47,6 +47,16 @@ namespace RainCheck
             }
         }
 
+        // For Quit, which shows it at half the size of the others, so it is drawn at half the pixels.
+        public static Sprite Eject
+        {
+            get
+            {
+                if (!eject) eject = Paint(Pixels / 2, Shape(32, 8, 60, 40, 4, 40), Shape(4, 48, 60, 48, 60, 60, 4, 60));
+                return eject;
+            }
+        }
+
         static Vector2[] Shape(params float[] xy)
         {
             var corners = new Vector2[xy.Length / 2];
@@ -54,22 +64,25 @@ namespace RainCheck
             return corners;
         }
 
-        static Sprite Paint(params Vector2[][] shapes)
+        static Sprite Paint(params Vector2[][] shapes) { return Paint(Pixels, shapes); }
+
+        static Sprite Paint(int size, params Vector2[][] shapes)
         {
-            var colours = new Color32[Pixels * Pixels];
-            for (int y = 0; y < Pixels; y++)
-                for (int x = 0; x < Pixels; x++)
+            var colours = new Color32[size * size];
+            float each = (float)Pixels / size;      // the shapes are given for Pixels, whatever size they are drawn at
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
                 {
                     float outside = float.MaxValue;
-                    foreach (var shape in shapes) outside = Mathf.Min(outside, Outside(shape, new Vector2(x + 0.5f, Pixels - y - 0.5f)));
-                    colours[y * Pixels + x] = new Color32(255, 255, 255, (byte)(255f * Mathf.Clamp01(0.5f - outside)));
+                    foreach (var shape in shapes) outside = Mathf.Min(outside, Outside(shape, new Vector2(x + 0.5f, size - y - 0.5f) * each) / each);
+                    colours[y * size + x] = new Color32(255, 255, 255, (byte)(255f * Mathf.Clamp01(0.5f - outside)));
                 }
-            var texture = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false);
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
             texture.SetPixels32(colours);
             texture.Apply(false, true);
-            var sprite = Sprite.Create(texture, new Rect(0f, 0f, Pixels, Pixels), new Vector2(0.5f, 0.5f));
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f));
             texture.hideFlags = sprite.hideFlags = HideFlags.HideAndDontSave;       // kept for the next lobby
             return sprite;
         }

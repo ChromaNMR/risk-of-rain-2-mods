@@ -1,6 +1,6 @@
-// Small changes to the lobby itself, each a setting: the lobby's Back closes RainCheck's screen first and asks before it leaves
-// a multiplayer lobby; the Enable Tutorial box can be hidden; and the difficulty picked last time is picked again.
-// Only the host runs RainCheck, so only the host's lobby changes.
+// Small changes to the lobby itself: Back closes RainCheck's screen first and asks before it leaves a lobby with others in it, with
+// Quit beside it (LeaveMenu.cs); the Enable Tutorial box can be hidden; and the difficulty picked last time is picked again.
+// Back and Quit are also there for a friend who has RainCheck. The rest is the host's.
 using System;
 using System.IO;
 using HarmonyLib;
@@ -43,18 +43,24 @@ namespace RainCheck
 
         static void Step()
         {
-            if (!NetworkServer.active || Run.instance || !PreGameController.instance) { lobby = null; back = null; tutorial = null; keptFor = null; return; }
+            if (!NetworkServer.active && !NetworkClient.active || Run.instance || !PreGameController.instance) { lobby = null; back = null; tutorial = null; keptFor = null; return; }
             if (!lobby)
             {
                 lobby = UnityEngine.Object.FindObjectOfType<CharacterSelectController>();
                 if (!lobby) return;
                 var found = lobby.transform.Find(BackPath);
                 back = found ? found.GetComponent<HGButton>() : null;
-                if (back) TakeOverBack();
+                if (back)
+                {
+                    TakeOverBack();
+                    try { LeaveMenu.Build(lobby, back); }
+                    catch (Exception e) { Plugin.Log.LogError("Quit could not be added beside Back, which asks in the game's own box instead: " + e); }
+                }
                 else Plugin.Log.LogWarning("Lobby: Back button not found, so it won't close RainCheck's screen or ask before leaving");
                 tutorial = TutorialField == null ? null : TutorialField.GetValue(lobby) as GameObject;
             }
-            KeepDifficulty();
+            LeaveMenu.Step();
+            if (NetworkServer.active) KeepDifficulty();
         }
 
         // Back runs RainCheck's own call first. The game's calls, which leave the lobby and slide its panels away, are switched
@@ -69,15 +75,20 @@ namespace RainCheck
         {
             if (leaving) return;
             if (SavesScreen.InLobby) { SavesScreen.Close(true); return; }
-            if (!Plugin.ConfirmLeaving.Value || RoR2Application.isInSinglePlayer) { Leave(); return; }
-            if (SimpleDialogBox.instancesList.Count > 0) return;     // already asking
-            var box = SimpleDialogBox.Create(MPEventSystemManager.primaryEventSystem);
-            // Plain words work as tokens: one the game doesn't know shows as itself.
-            box.headerToken = new SimpleDialogBox.TokenParamsPair("Leave The Lobby?", new object[0]);
-            box.descriptionToken = new SimpleDialogBox.TokenParamsPair("Leaving ends this lobby for everyone in it.", new object[0]);
-            box.AddActionButton(() => Hooks.Safe("leaving the lobby", Leave), "Leave", true, new object[0]);
-            box.AddCancelButton("Stay", new object[0]);
-            Plugin.Log.LogInfo("Lobby: asked before leaving");
+            if (!Plugin.ConfirmLeaving.Value || !OthersHere) { Leave(); return; }
+            LeaveMenu.Ask("Leave The Lobby?", NetworkServer.active ? "You're the host, so everyone gets kicked." : null, "Leave", Leave);
+        }
+
+        // Anyone but the players on this PC, in the lobby or still joining it. A friend always has at least the host there.
+        public static bool OthersHere
+        {
+            get
+            {
+                if (!NetworkServer.active) return NetworkClient.active;
+                if (NetworkUser.readOnlyInstancesList.Count > NetworkUser.readOnlyLocalPlayersList.Count) return true;
+                var network = RoR2.Networking.NetworkManagerSystem.singleton;
+                return !NetworkServer.dontListen && network && network.GetConnectingClientCount() > 0;
+            }
         }
 
         // The game's own calls, as they were.

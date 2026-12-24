@@ -106,8 +106,8 @@ namespace RainCheck
                 "On: hides the Enable Tutorial box above the lobby's Ready button, and keeps the tutorial off. " +
                 "Off: the box is there, as in the game.");
             ConfirmLeaving = Config.Bind("Lobby", "Confirm Leaving", true,
-                "Host only. On: Back in a multiplayer lobby asks before it leaves, since leaving ends the lobby for everyone in it. " +
-                "Off: one press of Back leaves at once.");
+                "On: Back in a lobby with other players asks before it leaves, since a host who leaves kicks everyone, and a friend " +
+                "has to join again. Off: one press of Back leaves at once.");
             SkipToLobby = Config.Bind("Lobby", "Skip To Lobby", false,
                 "Host only. On: Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. " +
                 "Back from the lobby still shows the multiplayer menu. Off: Multiplayer opens that menu first, as in the normal game.");
@@ -191,7 +191,7 @@ namespace RainCheck
             }
             catch (Exception e) { Plugin.Log.LogWarning("The ending will not ease the camera view: " + e.Message); }
 
-            // Also only comfort: without them Escape opens the pause menu and B leaves the lobby while the saves screen is open.
+            // Also only comfort: without them Escape opens the pause menu, and B presses Back, while a screen of RainCheck's is open.
             try
             {
                 var input = new List<Action>();
@@ -221,20 +221,20 @@ namespace RainCheck
         static bool BeforeTogglePause()
         {
             bool runOriginal = true;
-            Safe("closing the saves screen", () => runOriginal = !SavesScreen.CloseOnCancel());
+            Safe("closing a RainCheck screen", () => runOriginal = !LeaveMenu.CloseOnCancel() && !SavesScreen.CloseOnCancel());
             return runOriginal;
         }
 
         // A controller's B, which presses the lobby's Back. Every frame for every such button, so it returns at once when the
-        // screen is not open. While it is, the lobby's Back doesn't hear B at all, and the first B closes the screen.
+        // screen or the menu over Back is not open. While one is, Back doesn't hear B at all, and the first B closes that.
         static bool BeforeGamepadInput(RoR2.UI.HGGamepadInputEvent __instance)
         {
-            if (!SavesScreen.InLobby && !SavesScreen.JustClosed) return true;
+            if (!SavesScreen.InLobby && !SavesScreen.JustClosed && !LeaveMenu.TakesCancel) return true;
             if (__instance.actionName != "UICancel") return true;
-            Safe("closing the saves screen", () =>
+            Safe("closing a RainCheck screen", () =>
             {
                 var events = Traverse.Create(__instance).Property("eventSystem").GetValue<RoR2.UI.MPEventSystem>();
-                if (events && events.player != null && events.player.GetButtonDown(__instance.actionName)) SavesScreen.CloseOnCancel();
+                if (events && events.player != null && events.player.GetButtonDown(__instance.actionName) && !LeaveMenu.CloseOnCancel()) SavesScreen.CloseOnCancel();
             });
             return false;
         }

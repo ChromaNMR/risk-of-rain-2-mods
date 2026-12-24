@@ -1,6 +1,7 @@
 // The space under the Lobby title. Whatever is open there, the dropdown, Default Friends or Lobby Setup, is drawn as one box that
 // grows out of the title, and the column below it, from Difficulty down, is pushed down by as much as the box needs. The column
-// keeps its bottom edge. Folding.cs makes what is in it fit, and anything that still doesn't can be scrolled to.
+// keeps its bottom edge, unless the menu over Back (LeaveMenu.cs) pushes that up. Folding.cs makes what is in it fit, and anything
+// that still doesn't can be scrolled to.
 using System.Reflection;
 using HarmonyLib;
 using RoR2.UI;
@@ -20,13 +21,16 @@ namespace RainCheck
 
         readonly float top;                 // where the box starts, from the top of the panel
         readonly RectTransform column;      // null if the game has changed, and then only the box moves
-        readonly Vector2 home;
+        readonly Vector2 home, homeMin;
         readonly CanvasGroup scrollBar;
         RuleBookViewerStrip[] strips = new RuleBookViewerStrip[0];
         readonly ScrollRect scroll;
         readonly Glide box = new Glide(0f);
         float stillFor;                     // how long the column has been still
         bool moved;
+
+        // How far its bottom edge is pushed up.
+        public float Lift { get; private set; }
 
         public float Height { get { return box.Value; } }
         public float Target { get { return box.Target; } }
@@ -41,6 +45,7 @@ namespace RainCheck
             while (t.parent != side) t = t.parent;
             column = (RectTransform)t;
             home = column.offsetMax;
+            homeMin = column.offsetMin;
             scroll = rules.GetComponentInChildren<ScrollRect>();
             var bar = scroll ? scroll.verticalScrollbar : null;
             if (!bar) return;
@@ -88,10 +93,28 @@ namespace RainCheck
 
         float Top(float height) { return Mathf.Min(home.y, -(top + height + Mathf.Min(height, ColumnGap))); }
 
-        // How much of the column can be seen with the box at that height.
+        // Keeps the column's bottom edge above a place on the screen, or lets it go home. True if that moved it.
+        public bool Raise(bool on, Vector3 above)
+        {
+            if (!column) return false;
+            float lift = 0f;
+            if (on)
+            {
+                var side = (RectTransform)column.parent;
+                float bottom = side.rect.yMin + column.anchorMin.y * side.rect.height + homeMin.y;
+                lift = Mathf.Max(0f, side.InverseTransformPoint(above).y - bottom);
+            }
+            if (Mathf.Abs(lift - Lift) < 0.01f && (lift > 0f || Lift == 0f)) return false;
+            Lift = lift;
+            column.offsetMin = new Vector2(homeMin.x, homeMin.y + lift);
+            Stir();
+            return true;
+        }
+
+        // How much of the column can be seen with the box at that height, and its bottom edge at home.
         public float Room(float height)
         {
-            return scroll && scroll.viewport ? scroll.viewport.rect.height + Top(height) - column.offsetMax.y : 0f;
+            return scroll && scroll.viewport ? scroll.viewport.rect.height + Lift + Top(height) - column.offsetMax.y : 0f;
         }
 
         // Just before drawing. Each new size makes the game lay the column out again, which moves the difficulty icons off the
@@ -106,7 +129,11 @@ namespace RainCheck
         public void Remove()
         {
             Canvas.willRenderCanvases -= KeepIcons;
-            if (column) column.offsetMax = home;
+            if (column)
+            {
+                column.offsetMax = home;
+                column.offsetMin = homeMin;
+            }
             if (scrollBar) scrollBar.alpha = 1f;
         }
     }

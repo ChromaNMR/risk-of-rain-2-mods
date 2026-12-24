@@ -277,21 +277,9 @@ namespace RainCheck
 
         void AskToLeave()
         {
-            int others = NetworkUser.readOnlyInstancesList.Count - NetworkUser.readOnlyLocalPlayersList.Count;
-            if (others <= 0) { Close(); Skip.OpenHostScreen(); return; }
-            if (SimpleDialogBox.instancesList.Count > 0) return;
             Close();
-            Ask();
-        }
-
-        void Ask()
-        {
-            var box = SimpleDialogBox.Create(Events);
-            // Plain words work as tokens: one the game doesn't know shows as itself.
-            box.headerToken = new SimpleDialogBox.TokenParamsPair("Open The Host Screen?", new object[0]);
-            box.descriptionToken = new SimpleDialogBox.TokenParamsPair("Everyone in the lobby goes back to the menu.", new object[0]);
-            box.AddActionButton(() => Skip.OpenHostScreen(), "Open", true, new object[0]);
-            box.AddCancelButton("Stay", new object[0]);
+            if (Lobby.OthersHere) LeaveMenu.Ask("Open The Host Screen?", "Everyone in the lobby gets kicked.", "Open", Skip.OpenHostScreen);
+            else Skip.OpenHostScreen();
         }
     }
 }

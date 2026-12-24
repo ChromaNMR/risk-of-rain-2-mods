@@ -213,8 +213,11 @@ namespace RainCheck
             if (ask + extra != space.Target) space.To(ask + extra, seconds, wait);
 
             space.Advance();
-            if (folding != null) folding.Step(space.Room(space.Height));
-            space.Step(folding != null && folding.Moving);
+            Vector3 above;
+            bool raised = LeaveMenu.Floor(out above);
+            bool lifting = space.Raise(raised, above);
+            if (folding != null) folding.Step(space.Room(space.Height), space.Lift);
+            space.Step(lifting || folding != null && folding.Moving);
             dropdown.Aside(picker.Motion.Covers || setup.Motion.Covers);
             if (list.contentArea.activeSelf) dropdown.Stretch(space.Height);
             foreach (var box in new[] { picker.Motion, setup.Motion })
@@ -246,6 +249,17 @@ namespace RainCheck
             list.contentArea.SetActive(true);
             if (open) dropdown.Open(space.Height);
             else dropdown.Close();
+        }
+
+        // For the menu over Back, which needs the room.
+        public void CloseMenus()
+        {
+            if (!setup) return;
+            picker.Close();
+            setup.Close();
+            if (!DropdownShown) return;
+            list.contentArea.SetActive(false);      // what a press of the header does
+            AfterHeader();
         }
 
         void Invite()

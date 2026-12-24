@@ -2,7 +2,7 @@
 
 RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, so you can go back to any of them. Stats are kept across sessions, so the end screen shows the whole run, not just the session you played. It also sets up your lobby faster, with one button to invite the friends you always play with.
 
-**Who needs it:** only the host.
+**Who needs it:** only the host. A friend who has it too gets **Quit** and the warning before leaving in their own lobby screen.
 
 ![Opening the saves screen from the lobby, looking through a few runs, and loading an earlier save of one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
@@ -44,7 +44,7 @@ Press **Lobby**, then **Lobby Setup**. Each change applies at once, for everyone
 | Multiplayer Pause | On lets any player pause the game for everyone |
 | Remote Operation | On lets dead players pay to come back as a drone |
 | Password | Players type it to join |
-| Open Host Screen | Takes everyone back to the menu and opens Create Multiplayer Game, for the game name, tags and rule voting |
+| Open Host Screen | Kicks everyone else, takes you to the menu and opens Create Multiplayer Game, for the game name, tags and rule voting |
 
 Wait For Everyone, Multiplayer Pause and Remote Operation are kept for your next lobby. Game Mode and Visibility are kept too while Skip To Lobby is on.
 
@@ -57,6 +57,12 @@ This was a mod of its own, HostReady. Its settings carry over, so remove it: whi
 ### Folding Sections
 
 The arrow in the title of Difficulty, Expansions, Artifacts and Karma folds that section away, and is kept for your next lobby.
+
+### Leaving
+
+A host who leaves kicks everyone, so **Back** asks first when anyone else is in the lobby or joining it. It asks friends who have RainCheck too. A click anywhere off the menu is **Stay**. Alone, Back leaves at once.
+
+**Quit**, beside Back, closes the game. The first click turns it red and it says **Confirm**, and a second click within 3 seconds quits. It doesn't ask again, even if you're hosting.
 
 ### Skip To Lobby
 
@@ -132,7 +138,7 @@ They're on RainCheck's Settings tab. The keys and the last three are in your mod
 | Mark All Seen | Off | Clears every NEW tag on your profile and keeps them clear. Turning it off doesn't bring them back |
 | Keep Difficulty | Off | The difficulty you pick, such as Monsoon, is picked again in every new lobby |
 | Hide Tutorial Box | Off | Hides the Enable Tutorial box above Ready, and keeps the tutorial off |
-| Confirm Leaving | On | Back asks before it leaves a multiplayer lobby, which ends it for everyone in it |
+| Confirm Leaving | On | Back asks before it leaves a lobby with others in it. A host who leaves kicks everyone. Off leaves at once |
 | Skip To Lobby | Off | Multiplayer on the main menu opens a lobby straight away. Off opens the multiplayer menu first, as in the normal game |
 | Wait For Everyone | Off | The run starts only when every player has pressed Ready. Also in Lobby Setup |
 | Hide Countdown Clock | On | Hides the host's countdown while Wait For Everyone is on. Off shows it, and it stops at zero |

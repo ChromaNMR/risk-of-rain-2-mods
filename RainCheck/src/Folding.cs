@@ -3,6 +3,8 @@
 // up and only as many as it takes for the rest to fit, and closing it opens those again. The box under a title is what shrinks,
 // so its bottom edge travels up under the title and covers what is in it on the way. The last section goes the other way when the
 // Lobby box folds it: its box stays on the floor of the menu and its title is pushed down over it, like the rest of the column.
+// The menu over Back pushes the column up from below instead. That folds nothing: Artifacts gives the height it takes, no more, and
+// has it back as the menu closes.
 using System.Collections.Generic;
 using RoR2;
 using RoR2.UI;
@@ -19,7 +21,7 @@ namespace RainCheck
         const float ButtonSize = 42f;
 
         const float LineHeight = 4f;        // the bottom line of a box, which is see-through, so what is in the box stops above it
-        const string EdgeName = "RainCheck Edge";
+        const string EdgeName = "RainCheck Edge", Artifacts = "RULE_HEADER_ARTIFACTS";
         const float OverHeight = 10f;       // what is drawn over a box fades out over the first few pixels of its fold
 
         const float FillingSeconds = 3f;    // the game fills the sections over the first frames of a lobby
@@ -222,13 +224,15 @@ namespace RainCheck
             public LayoutElement Hold;          // the height while folded or moving. Off while open, so the game's own holds
             public Arrow Arrow;
             public Glide Open;                  // 1 open, 0 folded
-            public float At = 1f;               // how open it is drawn, which only differs from Open while it is pressed
+            public float At = 1f;               // how open it is drawn, which only differs from Open while it is pressed or squeezed
             public bool ByHand, ByItself, KeptOpen, Counted;
             public bool Pressed;                // its title comes down over it. Until it is open again
 
             public bool Folded { get { return ByHand || ByItself; } }
             public bool Shown { get { return Rules && Rules.gameObject.activeSelf; } }
-            public string Name { get { return Rules.categoryHeaderLanguageController.token; } }
+            public string Name { get { return Rules ? Rules.categoryHeaderLanguageController.token : null; } }
+            // As it is drawn now.
+            public float Height { get { return Mathf.Lerp(LobbyTitle.Height, Full, At); } }
             public float Full
             {
                 get
@@ -347,8 +351,8 @@ namespace RainCheck
             Go(s, open ? PushDown.BoxSeconds : PushDown.BoxSeconds / LobbyCascade.CloseSpeed, 0f);
         }
 
-        // roomNow: what the column has with the box as it is at this moment.
-        public void Step(float roomNow)
+        // roomNow: what the column has with the box as it is at this moment. lift: how much of that the menu over Back takes.
+        public void Step(float roomNow, float lift)
         {
             int before = sections.Count;
             foreach (Transform child in rules.categoryContainer)
@@ -372,11 +376,35 @@ namespace RainCheck
                 s.At = s.Open.Value;
                 if (s.Pressed && s.Open.Moving) s.At = Mathf.Clamp01((roomNow - floor - above - LobbyTitle.Height) / Mathf.Max(1f, s.Full - LobbyTitle.Height));
                 if (s.Pressed && !s.Folded && !s.Open.Moving) s.Pressed = false;
+                s.FindParts();
+                if (s.Shown) above += s.Height;
+            }
+            if (lift > 0f) Squeeze(Mathf.Min(lift, above - (roomNow - lift)));
+            foreach (var s in sections)
+            {
+                if (!s.Rules) continue;
                 Apply(s);
-                if (s.Shown) above += s.Hold.enabled ? s.Hold.preferredHeight : s.Full;
                 s.Arrow.Step(!s.Folded);
                 Count(s);
             }
+        }
+
+        // Takes this much height out of what is under the titles: Artifacts first, since it has the most to give, then from the
+        // bottom up. Never the first, Difficulty.
+        void Squeeze(float over)
+        {
+            var artifacts = sections.Find(s => s.Name == Artifacts);
+            if (artifacts != null && artifacts != sections[0]) over -= Give(artifacts, over);
+            for (int i = sections.Count - 1; i > 0; i--) if (sections[i] != artifacts) over -= Give(sections[i], over);
+        }
+
+        static float Give(Section s, float over)
+        {
+            float has = s.Height - LobbyTitle.Height;
+            if (over <= 0f || !s.Shown || has <= 0f) return 0f;
+            float give = Mathf.Min(over, has);
+            s.At *= 1f - give / has;
+            return give;
         }
 
         void Add(RuleCategoryController made)
@@ -422,14 +450,13 @@ namespace RainCheck
 
         static void Apply(Section s)
         {
-            s.FindParts();
-            bool held = s.Open.Moving || s.At < 1f;
+            bool held = s.Open.Moving || s.At < 1f, moving = s.Open.Moving || s.At > 0f && s.At < 1f;      // or squeezed
             if (!held && !s.Hold.enabled) return;
             float height = LobbyTitle.Height;
             foreach (var pair in s.Parts)
             {
                 if (!pair.Key) continue;
-                float part = pair.Value.Shrink(s.At, s.Open.Moving, s.Pressed);
+                float part = pair.Value.Shrink(s.At, moving, s.Pressed);
                 if (pair.Key.gameObject.activeSelf) height += part;
             }
             s.Hold.minHeight = s.Hold.preferredHeight = height;
@@ -439,7 +466,7 @@ namespace RainCheck
         // A folded Artifacts says how many are on, which is otherwise only seen in what is folded away.
         static void Count(Section s)
         {
-            bool count = s.Folded && s.Name == "RULE_HEADER_ARTIFACTS";
+            bool count = s.Folded && s.Name == Artifacts;
             if (!count && !s.Counted) return;
             int on = 0;
             if (count && PreGameController.instance)
