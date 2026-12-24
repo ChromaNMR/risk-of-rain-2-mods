@@ -74,6 +74,8 @@ A host who leaves kicks everyone, so **Back** asks first when anyone else is in 
 
 Turn on **Skip To Lobby** and Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. Press Back in the lobby to reach the multiplayer menu. Accepting a friend's invite still joins their lobby.
 
+![On the main menu, one click on Multiplayer opens a lobby. Back goes to the multiplayer menu, then the main menu](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/11-skip-to-lobby.webp)
+
 With crossplay on, the multiplayer menu shows for a moment first, while the game checks your Epic login.
 
 ## Saves Screen

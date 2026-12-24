@@ -10,7 +10,7 @@ This is the start sound with the mod on, all 6.6 seconds of it.
 
 [![An audio player going through a recording that is one flat line from start to end](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/QuietWarBonds/screenshots/1-war-bonds.webp)](https://cdn.jsdelivr.net/gh/ChromaNMR/risk-of-rain-2-mods@main/QuietWarBonds/screenshots/2-war-bonds.mp3)
 
-**[Play the sample](https://cdn.jsdelivr.net/gh/ChromaNMR/risk-of-rain-2-mods@main/QuietWarBonds/screenshots/2-war-bonds.mp3)**. If you hear nothing, your speakers are fine.
+**[Play the sample](https://cdn.jsdelivr.net/gh/ChromaNMR/risk-of-rain-2-mods@main/QuietWarBonds/screenshots/2-war-bonds.mp3)**. If you hear nothing, that's the point!
 
 ## Settings
 
