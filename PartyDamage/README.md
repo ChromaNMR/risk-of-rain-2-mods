@@ -4,7 +4,7 @@ Shows every player's damage live, what most of yours came from, and a graph of t
 
 **Who needs it:** the host. Only the host's game knows what made each hit, so only the host sees it.
 
-![A Loader playing on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
+![A Loader playing with two teammates on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
 
 ## In A Run
 

@@ -4,7 +4,7 @@ RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, 
 
 **Who needs it:** only the host. A friend who has it too gets **Quit** and the warning before leaving in their own lobby screen.
 
-![A lobby as Loader: opening the saves screen, looking through a few runs, and loading an earlier save, which changes the survivor to Artificer](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
+![A three-player lobby: opening the saves screen, looking through a few runs, and loading one that is in progress, which changes everyone to the survivors they had](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
 ## Back Up Your Profile
 
@@ -100,7 +100,7 @@ The Archive tab keeps runs out of the way without deleting them. **Archive Finis
 
 Ends the session on the end screen instead of quitting, so everyone sees the run's stats and the save is checked before anyone leaves. Host only, in classic or Eclipse runs.
 
-![End After Stage: Loader sprints into the blue portal in the Bazaar Between Time, the run is saved, everyone vanishes, and the end screen shows one player's stats, then the next](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-end-after-stage.webp)
+![End After Stage: Drifter sprints over the bridge to the blue portal in the Bazaar Between Time, the run is saved, everyone vanishes, and the end screen shows each player's stats in turn](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/6-end-after-stage.webp)
 
 With [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) installed, the end screen also has a Damage tab.
 

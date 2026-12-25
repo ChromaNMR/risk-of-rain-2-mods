@@ -4,7 +4,7 @@ Shows every Hex in play under your health bar, whichever player holds it. If you
 
 **Who needs it:** only you. It works in anyone's lobby. Hexes come with the Hallowed Concepts DLC.
 
-![The scoreboard for three players, with the list under it: four global effects on the left in red, four personal effects on the right in purple, each with its holder and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.jpg)
+![Tab opens the scoreboard for three players, and the list drops down under it: four global effects on the left in red, four personal effects on the right in purple, each with its holder and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.webp)
 
 ## What You See
 

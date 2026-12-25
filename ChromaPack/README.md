@@ -41,7 +41,7 @@ If you play with an Xbox controller, disable PlayStationIcons, which has no sett
 
 RainCheck saves solo and multiplayer runs, and keeps every save. Open the saves screen in the lobby, pick a run and press **Load**.
 
-![A lobby as Loader: opening the saves screen, looking through a few runs, and loading an earlier save, which changes the survivor to Artificer](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
+![A three-player lobby: opening the saves screen, looking through a few runs, and loading one that is in progress, which changes everyone to the survivors they had](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
 ### Set Up The Lobby Faster
 
@@ -53,23 +53,23 @@ One button invites the friends you always play with. Game mode, visibility and p
 
 End After Stage saves the run at the next teleporter or portal and ends it for everyone at once, on the end screen with the whole run's stats.
 
-![End After Stage: Loader sprints into the blue portal in the Bazaar Between Time, the run is saved, and the end screen opens. The Damage tab then shows each player's sources, and the run's graph up close](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/6-end-of-run.webp)
+![End After Stage: Drifter sprints into the blue portal in the Bazaar Between Time, the run is saved, and the end screen opens. The Damage tab then shows each player's sources, and the run's graph up close](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/6-end-of-run.webp)
 
 ### See Who Did The Damage
 
 PartyDamage lists every player's damage as it happens, and what most of yours came from.
 
-![A Loader playing on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
+![A Loader playing with two teammates on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
 
 When the run ends, the host's end screen gets a **Damage** tab: the whole run as a graph, stage by stage, with each player's sources and biggest hit.
 
-![The end screen's Damage tab: three players' totals and a graph of 12 stages on the left, Player 1's sources and biggest hit on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/5-end-screen.jpg)
+![The end screen's Damage tab: three players' totals and a graph of 19 stages on the left, Player 1's sources and biggest hit on the right](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/5-end-screen.jpg)
 
 ### Know What Every Hex Does
 
 Open the scoreboard and ActiveHexes lists each Hex, who holds it and what it is doing to the run.
 
-![The scoreboard for three players, with the list under it: four global effects on the left in red, four personal effects on the right in purple, each with its holder and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.jpg)
+![Tab opens the scoreboard for three players, and the list drops down under it: four global effects on the left in red, four personal effects on the right in purple, each with its holder and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.webp)
 
 ### Spot The Mimic
 
