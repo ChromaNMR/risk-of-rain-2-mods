@@ -21,7 +21,7 @@ namespace SeekerHud
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.seekerhud";
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> ShowPetals, ShowBars, MoveArrows;
@@ -29,6 +29,7 @@ namespace SeekerHud
 
         static Overlay overlay;
         static FieldInfo currentPrefab;
+        static bool failed;
 
         void Awake()
         {
@@ -65,10 +66,13 @@ namespace SeekerHud
         // A failure here must never break the game's own crosshair code.
         static void AfterUpdateCrosshair(CrosshairManager __instance)
         {
+            // The game calls this every frame, so without the flag one error would repeat for the rest of the session.
+            if (failed) return;
             try { Refresh(__instance); }
             catch (Exception e)
             {
-                Log.LogError("SeekerHud update failed and is off: " + e);
+                failed = true;
+                Log.LogError("SeekerHud failed and is off until the next launch: " + e);
                 if (overlay != null) overlay.Destroy();
                 overlay = null;
             }

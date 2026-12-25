@@ -1,6 +1,6 @@
 {
   "name": "SeekerHud",
-  "version_number": "1.0.1",
+  "version_number": "1.0.2",
   "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
   "description": "Shows Seeker's petals and R cooldown around the crosshair, so you don't have to look at the corner of the screen. Client-side.",
   "dependencies": [
