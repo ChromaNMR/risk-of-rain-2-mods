@@ -47,7 +47,7 @@ namespace PartyDamage
             { "LunarSun", "LunarSun" }, { "LaserTurbineBomb", "LaserTurbine" }, { "LaserTurbineController", "LaserTurbine" },
             { "VagrantNovaItemBodyAttachment", "NovaOnLowHealth" }, { "GoldenGooseAura", "GoldenGoose" },
             { "HeadstompersController", "FallBoots" },
-            { "RunicMeteorStrikeImpact", "MeteorAttackOnHighDamage" }
+            { "RunicMeteorStrikeImpact", "MeteorAttackOnHighDamage" }, { "BossMissile", "BarrageOnBoss" }
         };
 
         // The same for equipment.

@@ -4,6 +4,7 @@
 
 - After a RainCheck load, a player who changed their name keeps their graph line and damage sources. So does a character someone else takes over. This needs RainCheck 1.0.2 or later.
 - A player who misses a session no longer loses their biggest hit from the save.
+- War Bonds now has its own name and icon in the damage sources and in Biggest Hit. It used to count as Other.
 
 ## 1.3.2
 
