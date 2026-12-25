@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2
+
+- RainCheck 1.0.2. Loading a run with the Artifact of Rebirth no longer gives everyone an extra item, a save you picked no longer loads in the wrong kind of lobby, Keep Difficulty keeps your own pick, and the lobby highlights the survivor you'll play.
+- PartyDamage 1.3.3. War Bonds damage has its own name instead of counting as Other. After a RainCheck load, a player who changed their name or missed a session keeps their damage records.
+
 ## 1.4.1
 
 - RainCheck 1.0.1. A returning player always gets their own character back, damage on the saves screen includes drones and turrets, and saving right after a load no longer loses them.
