@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2
+
+- Panel Key, Report Key and Open Graph Key now work while you hold another key, such as when you are moving.
+- They no longer do anything while you type in chat.
+- An error in the panel no longer turns Show Panel off in your settings. The panel comes back in the next run, or when you press Panel Key.
+
 ## 1.3.1
 
 - The end screen opens on the game's own Stats, with Damage one press away. If you already started the game with 1.3.0, it still opens on Damage: set End Screen Tabs to Stats First to change it.

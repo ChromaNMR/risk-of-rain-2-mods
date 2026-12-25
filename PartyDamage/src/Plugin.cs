@@ -37,7 +37,7 @@ namespace PartyDamage
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.partydamage";
-        public const string Version = "1.3.1";
+        public const string Version = "1.3.2";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
@@ -139,49 +139,80 @@ namespace PartyDamage
             catch (Exception e) { Log.LogError("PartyDamage record failed: " + e); }
         }
 
+        // Set when the panel throws. Show Panel is left alone, since turning that off would be saved and keep the panel off in
+        // every later run. The next run tries again, and so does the panel key.
+        bool panelFailed;
+
         void Update()
         {
+            bool live = NetworkServer.active && Run.instance != null;
             try
             {
-                bool live = NetworkServer.active && Run.instance != null;
-                if (!live) { Hud.Hide(); HideParts(); Section = null; return; }
+                if (!live) { Hud.Hide(); HideParts(); Section = null; panelFailed = false; return; }
                 Tracker.Tick();
-                if (ShowHud.Value && Time.unscaledTime >= nextSection)
+                bool show = ShowHud.Value && !panelFailed;
+                if (show && Time.unscaledTime >= nextSection)
                 {
                     nextSection = Time.unscaledTime + 0.5f;
                     Section = Tracker.PanelText();
                     LiveGraph.Refresh();
                     PlayerBars.Refresh();
                 }
-                if (!ShowHud.Value) { Section = null; nextSection = 0f; HideParts(); }
-                if (GraphKey.Value.IsDown())
-                {
-                    string path = Tracker.WriteGraph();
-                    if (path == null) RoR2.Chat.AddMessage("<color=#8fc6ff>[PartyDamage]</color> No samples yet.");
-                    else
-                    {
-                        Application.OpenURL(new Uri(path).AbsoluteUri);
-                        RoR2.Chat.AddMessage("<color=#8fc6ff>[PartyDamage]</color> Graph saved and opened in your browser. Alt-tab if it is behind the game: " + path);
-                    }
-                }
-                if (ReportKey.Value.IsDown())
-                {
-                    string text = Tracker.Report(true);
-                    RoR2.Chat.AddMessage(text);
-                    Tracker.WriteFile(text + Tracker.SourceReport());
-                    Ledger.Flush();
-                }
-                if (HudKey.Value.IsDown()) ShowHud.Value = !ShowHud.Value;
-                if (ShowHud.Value && !Integrated) Hud.Refresh(); else Hud.Hide();
+                if (!show) { Section = null; nextSection = 0f; HideParts(); }
+                if (show && !Integrated) Hud.Refresh(); else Hud.Hide();
             }
             catch (Exception e)
             {
-                Log.LogError("PartyDamage update failed and the panel is off: " + e);
-                ShowHud.Value = false;
+                if (!panelFailed) Log.LogError("PartyDamage update failed and the panel is off for this run: " + e);
+                panelFailed = true;
                 Section = null;
                 Hud.Hide();
                 HideParts();
             }
+            if (!live) return;
+            try { Keys(); }
+            catch (Exception e) { Log.LogError("PartyDamage key press failed: " + e); }
+        }
+
+        void Keys()
+        {
+            if (Pressed(GraphKey.Value))
+            {
+                string path = Tracker.WriteGraph();
+                if (path == null) RoR2.Chat.AddMessage("<color=#8fc6ff>[PartyDamage]</color> No samples yet.");
+                else
+                {
+                    Application.OpenURL(new Uri(path).AbsoluteUri);
+                    RoR2.Chat.AddMessage("<color=#8fc6ff>[PartyDamage]</color> Graph saved and opened in your browser. Alt-tab if it is behind the game: " + path);
+                }
+            }
+            if (Pressed(ReportKey.Value))
+            {
+                string text = Tracker.Report(true);
+                RoR2.Chat.AddMessage(text);
+                Tracker.WriteFile(text + Tracker.SourceReport());
+                Ledger.Flush();
+            }
+            if (Pressed(HudKey.Value))
+            {
+                ShowHud.Value = panelFailed || !ShowHud.Value;
+                panelFailed = false;
+            }
+        }
+
+        // Not KeyboardShortcut.IsDown: that refuses the press while any other key is held, such as a movement key.
+        static bool Pressed(KeyboardShortcut shortcut)
+        {
+            if (shortcut.MainKey == KeyCode.None || !Input.GetKeyDown(shortcut.MainKey)) return false;
+            foreach (var modifier in shortcut.Modifiers)
+                if (!Input.GetKey(modifier)) return false;
+            // The key can be a letter, which must do nothing while it is typed in chat.
+            foreach (var events in RoR2.UI.MPEventSystem.readOnlyInstancesList)
+            {
+                var selected = events ? events.currentSelectedGameObject : null;
+                if (selected && selected.GetComponent<TMPro.TMP_InputField>()) return false;
+            }
+            return true;
         }
 
         static void HideParts()
