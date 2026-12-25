@@ -24,7 +24,7 @@ namespace RainCheck
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.raincheck";
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -191,6 +191,15 @@ namespace RainCheck
             }
             catch (Exception e) { Plugin.Log.LogWarning("The ending will not ease the camera view: " + e.Message); }
 
+            // On its own, so a game change here only brings back the extra item with the Artifact of Rebirth.
+            try
+            {
+                var rebirth = new List<Action>();
+                Find(rebirth, h, typeof(Run), "ServerGiveRebirthItems", "BeforeRebirthItems", null);
+                foreach (var patch in rebirth) patch();
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("With the Artifact of Rebirth, loading a run will give everyone an extra item: " + e.Message); }
+
             // Also only comfort: without them Escape opens the pause menu, and B presses Back, while a screen of RainCheck's is open.
             try
             {
@@ -306,6 +315,13 @@ namespace RainCheck
             if (!NetworkServer.active) return;
             Safe("restoring the run", () => Loader.AfterRunStart(__instance));
             Safe("taking the first snapshot", () => Tracker.OnRunStart(__instance, Loader.LoadedByOther));
+        }
+
+        static bool BeforeRebirthItems()
+        {
+            bool runOriginal = true;
+            Safe("keeping Rebirth items out of a loaded run", () => runOriginal = Loader.BeforeRebirthItems());
+            return runOriginal;
         }
 
         static bool BeforePickStage(Run __instance)

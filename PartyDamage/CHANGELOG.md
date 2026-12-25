@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.3
+
+- After a RainCheck load, a player who changed their name keeps their graph line and damage sources. So does a character someone else takes over. This needs RainCheck 1.0.2 or later.
+- A player who misses a session no longer loses their biggest hit from the save.
+
 ## 1.3.2
 
 - Panel Key, Report Key and Open Graph Key now work while you hold another key, such as when you are moving.

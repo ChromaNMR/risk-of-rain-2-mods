@@ -1,6 +1,6 @@
 {
   "name": "ModUpdateCheck",
-  "version_number": "0.2.0",
+  "version_number": "0.2.1",
   "website_url": "",
   "description": "Checks your r2modman profile for mod updates and tells you on the main menu.",
   "dependencies": [

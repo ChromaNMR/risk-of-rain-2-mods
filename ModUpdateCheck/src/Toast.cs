@@ -206,6 +206,12 @@ namespace ModUpdateCheck
                 body.text = "Couldn't read r2modman's mod list. See the log.";
                 HideSoon();
             }
+            else if (Checker.Total == 0)
+            {
+                title.text = "No Mods To Check";
+                body.text = "This profile has none from Thunderstore.";
+                HideSoon();
+            }
             else if (results.Count == 0)
             {
                 title.text = "All Mods Up To Date";

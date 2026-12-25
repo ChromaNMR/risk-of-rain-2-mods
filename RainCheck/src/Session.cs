@@ -193,6 +193,9 @@ namespace RainCheck
         static bool pickFirstStage;
         static List<PlayerState> unclaimed = new List<PlayerState>();
         static ulong? pendingTeamExp;
+        static bool rebirthItemsKept;
+        // Who each restored character was saved as, for mods that keep data by player name.
+        static readonly Dictionary<CharacterMaster, string> savedNames = new Dictionary<CharacterMaster, string>();
         static readonly List<PendingMinions> minionQueue = new List<PendingMinions>();
 
         class PendingMinions
@@ -236,6 +239,15 @@ namespace RainCheck
         }
 
         public static void Cancel() { Session = null; }
+
+        // A pick outlives its lobby, so it can meet one of the other kind. Loading it there would also autosave the solo run over
+        // the multiplayer one, or the other way round.
+        static void DropMisfit()
+        {
+            if (Session == null || Session.Multiplayer != RoR2Application.isInSinglePlayer) return;
+            Plugin.Log.LogInfo("Dropped the picked save " + Session.Id + ", since this lobby is " + (Session.Multiplayer ? "solo." : "multiplayer."));
+            Session = null;
+        }
 
         // Drops a picked save too, since that would otherwise still load. With Auto Resume off that alone is enough.
         public static void StartFresh()
@@ -297,6 +309,7 @@ namespace RainCheck
             // Used up by this run whatever happens next, so Auto Resume works again from here on.
             bool fresh = FreshOnce;
             FreshOnce = false;
+            DropMisfit();
             // A save picked in the lobby wins; otherwise a run that was left unfinished is picked up again, unless
             // the host chose New Run.
             if (Session == null && !fresh)
@@ -368,6 +381,33 @@ namespace RainCheck
             Api.Restore(Restoring.Extras);
         }
 
+        // With the Artifact of Rebirth the game gives everyone an item at the end of Run.Start. In a loaded run they already have
+        // theirs, so it is skipped.
+        public static bool BeforeRebirthItems()
+        {
+            if (Restoring == null) return true;
+            rebirthItemsKept = true;
+            return false;
+        }
+
+        // Every player's game empties the Rebirth item waiting in its own profile as the run starts, used or not. The host still
+        // knows what it was and sends it back, the same way the game stores one, so it reaches players without RainCheck too.
+        static void ReturnRebirthItems()
+        {
+            foreach (var user in NetworkUser.readOnlyInstancesList)
+            {
+                if (!user || user.rebirthItem == ItemIndex.None) continue;
+                user.CallRpcStoreRebirthItems(user.rebirthItem);
+                Plugin.Log.LogInfo("Gave " + user.userName + " back the Rebirth item waiting for their next run");
+            }
+        }
+
+        public static string SavedName(CharacterMaster master)
+        {
+            string name;
+            return master && savedNames.TryGetValue(master, out name) ? name : null;
+        }
+
         // Runs as each player's master is created, inside Run.Start, before the stage loads and before
         // the player's stats are first sent to them.
         public static void OnPlayerCreated(Run run, PlayerCharacterMasterController pc)
@@ -381,6 +421,7 @@ namespace RainCheck
             if (p == null) return;
             unclaimed.Remove(p);
             string savedKey = p.Key;
+            savedNames[pc.master] = p.Name;     // before Remap, which puts the new player's name on it
 
             Restore.Body(pc, p.Body);
             Restore.Inventory(pc.master.inventory, p.Inventory);
@@ -404,13 +445,28 @@ namespace RainCheck
             LoadedByOther = false;
             hookedRun = null;
             pendingTeamExp = null;
+            rebirthItemsKept = false;
+            savedNames.Clear();
             minionQueue.Clear();
             unclaimed.Clear();
         }
 
         public static void Update()
         {
-            if (!NetworkServer.active || !Run.instance || !Stage.instance) return;
+            if (!NetworkServer.active) return;
+            if (!Run.instance)
+            {
+                if (PreGameController.instance) DropMisfit();
+                return;
+            }
+            if (!Stage.instance) return;
+
+            // Not until the stage is up, when every player's game is past the start of the run.
+            if (rebirthItemsKept)
+            {
+                rebirthItemsKept = false;
+                ReturnRebirthItems();
+            }
 
             if (pendingTeamExp.HasValue && TeamManager.instance)
             {

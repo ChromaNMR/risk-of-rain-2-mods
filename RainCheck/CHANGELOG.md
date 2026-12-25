@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+- Loading a run with the Artifact of Rebirth no longer gives everyone an extra item, and a Rebirth item waiting for your next run is kept.
+- A multiplayer save you picked no longer loads in a solo lobby, or a solo save in a multiplayer one, if you switch lobbies after picking it.
+- Keep Difficulty keeps the difficulty you pick. It could keep the one your friends voted for instead.
+
 ## 1.0.1
 
 - A returning player always gets their own character back. Someone new who joined the lobby before them could be given it instead.

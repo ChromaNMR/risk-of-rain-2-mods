@@ -51,6 +51,12 @@ namespace ModUpdateCheck
             catch (Exception e) { Plugin.Log.LogError("Could not read mods.yml, so no update check: " + e.Message); }
             if (mods == null) { ReadFailed = true; Results = new List<OutdatedMod>(); yield break; }
             Total = mods.Count;
+            if (Total == 0)
+            {
+                Plugin.Log.LogInfo("No mods from Thunderstore in this profile, so there is nothing to check.");
+                Results = new List<OutdatedMod>();
+                yield break;
+            }
 
             var urls = mods.Select(m => Api + Uri.EscapeDataString(m.Author) + "/" + Uri.EscapeDataString(m.Name) + "/").ToArray();
             var replies = new string[Total];

@@ -43,7 +43,7 @@ namespace RainCheck
 
         static void Step()
         {
-            if (!NetworkServer.active && !NetworkClient.active || Run.instance || !PreGameController.instance) { lobby = null; back = null; tutorial = null; keptFor = null; return; }
+            if (!NetworkServer.active && !NetworkClient.active || Run.instance || !PreGameController.instance) { lobby = null; back = null; tutorial = null; keptFor = null; keepAt = 0f; return; }
             if (!lobby)
             {
                 lobby = UnityEngine.Object.FindObjectOfType<CharacterSelectController>();
@@ -119,12 +119,16 @@ namespace RainCheck
             box.SetActive(false);
         }
 
-        // Picks the difficulty that was picked last, then notes each change the host makes, for the next lobby.
+        // Picks the difficulty that was picked last, then notes each change the host makes, for the next lobby. It goes by the host's
+        // own vote, because the lobby's difficulty is what most players voted for.
         static void KeepDifficulty()
         {
             var pgc = PreGameController.instance;
             var rule = RuleCatalog.FindRuleDef("Difficulty");
             if (rule == null) return;
+            var user = LocalUserManager.GetFirstLocalUser();
+            var votes = user != null && user.currentNetworkUser ? PreGameRuleVoteController.FindForUser(user.currentNetworkUser) : null;
+            if (!votes) return;
             if (keptFor != pgc)
             {
                 if (keepAt == 0f) keepAt = Time.unscaledTime + DifficultyDelay;
@@ -134,20 +138,23 @@ namespace RainCheck
                 written = Kept;
                 string kept = Plugin.KeepDifficulty.Value ? written : null;
                 var choice = kept == null ? null : RuleCatalog.FindChoiceDef(kept);
-                var user = LocalUserManager.GetFirstLocalUser();
-                var votes = choice != null && choice.ruleDef == rule && user != null && user.currentNetworkUser ? PreGameRuleVoteController.FindForUser(user.currentNetworkUser) : null;
-                if (votes)
+                if (choice != null && choice.ruleDef == rule)
                 {
                     votes.SetVote(rule.globalIndex, choice.localIndex);
                     Plugin.Log.LogInfo("Lobby: picked " + kept + " again");
                 }
                 return;
             }
-            // Also when the setting is first turned on, so the difficulty showing is the one kept.
-            string now = pgc.readOnlyRuleBook.GetRuleChoice(rule).globalName;
-            if (!Plugin.KeepDifficulty.Value || now == written) return;
-            Kept = now;
-            written = now;
+            if (!Plugin.KeepDifficulty.Value) return;
+            // Also when the setting is first turned on, so a difficulty already picked is kept. With no vote, the last pick stays.
+            foreach (var picked in rule.choices)
+            {
+                if (!votes.IsChoiceVoted(picked)) continue;
+                if (picked.globalName == written) return;
+                Kept = picked.globalName;
+                written = picked.globalName;
+                return;
+            }
         }
 
         // In its own small file rather than the settings, where it would show as a setting to type into.

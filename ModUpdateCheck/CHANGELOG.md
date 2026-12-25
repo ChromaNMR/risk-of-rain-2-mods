@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed the notice staying on "Reading the mod list" when the profile has no mods from Thunderstore.
+
 ## 0.2.0
 
 - Added Update On Exit: when the game closes, r2modman installs each listed update through its install links, one at a time. r2modman must be open on the profile. Progress goes to `BepInEx\ModUpdateCheck-updates.log`.

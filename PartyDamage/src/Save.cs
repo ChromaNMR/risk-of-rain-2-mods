@@ -15,6 +15,11 @@ namespace PartyDamage
 {
     static class RainCheckLink
     {
+        static Func<CharacterMaster, string> savedName;
+
+        // The name a loaded character was saved under, or null when RainCheck didn't load it or is older than 1.0.2.
+        public static string SavedName(CharacterMaster master) { return savedName != null ? savedName(master) : null; }
+
         public static void Register()
         {
             try
@@ -33,6 +38,9 @@ namespace PartyDamage
                     return;
                 }
                 register.Invoke(null, new object[] { Plugin.Guid, new Func<XElement>(Tracker.SaveState), new Action<XElement>(Tracker.LoadState) });
+                var name = api.GetMethod("SavedName", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(CharacterMaster) }, null);
+                if (name != null) savedName = (Func<CharacterMaster, string>)Delegate.CreateDelegate(typeof(Func<CharacterMaster, string>), name);
+                else Plugin.Log.LogInfo("Update RainCheck to 1.0.2 or later to keep a player's damage together when their name changes or someone else takes over their character.");
                 // Saves from when this mod was called DamageLog hold its data under that id. Read only, never written.
                 register.Invoke(null, new object[] { "chroma.damagelog", null, new Action<XElement>(Tracker.LoadState) });
             }
@@ -87,10 +95,36 @@ namespace PartyDamage
             string key;
             if (keys.TryGetValue(master, out key)) return key;
             if (!names.ContainsKey(master)) return null;
+            string saved = RainCheckLink.SavedName(master);
+            bool renamed = saved != null && saved != name;
             key = name;
-            for (int n = 2; keys.ContainsValue(key); n++) key = name + " (" + n + ")";
+            // Under a new name, a line already kept under that name is someone else's.
+            for (int n = 2; keys.ContainsValue(key) || renamed && (sampleNames.Contains(key) || savedSources.ContainsKey(key)); n++) key = name + " (" + n + ")";
+            if (renamed && !keys.ContainsValue(saved)) Rename(saved, key);
             keys[master] = key;
             return key;
+        }
+
+        // The player changed their name since the save, or took over someone else's character. What was saved goes on under the name
+        // they have now, which is also the name RainCheck gives the character in its next save.
+        static void Rename(string from, string to)
+        {
+            int i = sampleNames.IndexOf(from);
+            if (i >= 0)
+            {
+                sampleNames[i] = to;
+                foreach (var s in samples)
+                {
+                    ulong v;
+                    if (!s.Totals.TryGetValue(from, out v)) continue;
+                    s.Totals.Remove(from);
+                    s.Totals[to] = v;
+                }
+            }
+            Dictionary<string, double> saved;
+            if (!savedSources.TryGetValue(from, out saved)) return;
+            savedSources.Remove(from);
+            savedSources[to] = saved;
         }
 
         // Everything a save needs: each player's best hit with the chain before it, the graph samples so far, and what each player's damage came from.
@@ -101,14 +135,10 @@ namespace PartyDamage
             {
                 var b = kv.Value.Best;
                 if (!kv.Key || b == null) continue;
-                var el = new XElement("best",
-                    new XAttribute("player", PlayerName(kv.Key)), new XAttribute("amount", b.Amount), new XAttribute("time", b.Time),
-                    new XAttribute("victim", b.Victim ?? ""), new XAttribute("cause", b.Cause ?? ""), new XAttribute("brief", b.Brief ?? ""), FromSource(b.Source));
-                foreach (var h in b.Before)
-                    el.Add(new XElement("hit", new XAttribute("time", h.Time), new XAttribute("amount", h.Amount),
-                        new XAttribute("cause", h.Cause ?? ""), new XAttribute("brief", h.Brief ?? ""), FromSource(h.Source)));
-                e.Add(el);
+                e.Add(SavedBest(PlayerName(kv.Key), b));
             }
+            // Players in the loaded save who haven't come back.
+            foreach (var p in pending) e.Add(SavedBest(p.Name, p.Peak));
             if (samples.Count > 0)
             {
                 e.Add(new XElement("names", sampleNames.Select(n => new XElement("n", n))));
@@ -132,6 +162,17 @@ namespace PartyDamage
             return e.HasElements ? e : null;
         }
 
+        static XElement SavedBest(string player, Peak b)
+        {
+            var el = new XElement("best",
+                new XAttribute("player", player ?? ""), new XAttribute("amount", b.Amount), new XAttribute("time", b.Time),
+                new XAttribute("victim", b.Victim ?? ""), new XAttribute("cause", b.Cause ?? ""), new XAttribute("brief", b.Brief ?? ""), FromSource(b.Source));
+            foreach (var h in b.Before)
+                el.Add(new XElement("hit", new XAttribute("time", h.Time), new XAttribute("amount", h.Amount),
+                    new XAttribute("cause", h.Cause ?? ""), new XAttribute("brief", h.Brief ?? ""), FromSource(h.Source)));
+            return el;
+        }
+
         // Null adds nothing.
         static XAttribute FromSource(string id) { return id != null ? new XAttribute("source", id) : null; }
 
@@ -146,6 +187,7 @@ namespace PartyDamage
         {
             pending.Clear();
             oldSamples = false;
+            keys.Clear();   // settled again, now the saved names are known
             LoadSources(e);
             foreach (var b in e.Elements("best"))
             {
@@ -174,7 +216,6 @@ namespace PartyDamage
             samples.Clear();
             sampleNames.Clear();
             sampleNames.AddRange(saved);
-            keys.Clear();   // settled again, now the saved names are known
             foreach (var s in samplesEl.Elements("s"))
             {
                 float timer = (float)s.Attribute("time");
@@ -217,7 +258,7 @@ namespace PartyDamage
                 var sheet = Sheet(pc.master);
                 if (sheet == null) continue;
                 ulong best = sheet.GetStatValueULong(StatDef.highestDamageDealt);
-                string name = PlayerName(pc.master);
+                string name = RainCheckLink.SavedName(pc.master) ?? PlayerName(pc.master);
                 var match = pending.FirstOrDefault(p => p.Name == name && Near(p.Peak.Amount, best))
                          ?? pending.FirstOrDefault(p => Near(p.Peak.Amount, best))
                          ?? pending.FirstOrDefault(p => p.Name == name && p.Peak.Amount > best);

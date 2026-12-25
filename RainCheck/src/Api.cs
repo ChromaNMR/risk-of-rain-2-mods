@@ -29,6 +29,10 @@ namespace RainCheck
             Plugin.Log.LogInfo("Registered save data for " + id);
         }
 
+        // The player name a loaded character was saved under, or null if it didn't come from a save. It differs from the player's
+        // own name when they changed it or took over someone else's character. Ready before onLoad is called.
+        public static string SavedName(RoR2.CharacterMaster master) { return Loader.SavedName(master); }
+
         // Called by RainCheck when it writes a save. Returns null when no mod has anything to store.
         internal static XElement Collect()
         {
