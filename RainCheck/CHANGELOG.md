@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- A returning player always gets their own character back. Someone new who joined the lobby before them could be given it instead.
+- Damage on the saves screen now includes what a player's drones and turrets dealt.
+- Saving in the first moments after a load keeps your drones and turrets. They could be left out of that save.
+
 ## 1.0.0
 
 - Everything RainCheck does to the lobby's countdown is on the Settings tab now, so you can turn each part off: Wait For Everyone, Hide Countdown Clock, Show Waiting Line and Show HAHAHA.

@@ -1,6 +1,6 @@
 {
   "name": "RainCheck",
-  "version_number": "1.0.0",
+  "version_number": "1.0.1",
   "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
   "description": "Save a run and pick it up later, solo or multiplayer. Every save is kept, and end-of-run stats carry over. In the lobby, invite your usual friends with one button, change the host settings and wait for everyone to press Ready. Only the host needs it.",
   "dependencies": [

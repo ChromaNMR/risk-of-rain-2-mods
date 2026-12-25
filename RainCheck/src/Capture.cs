@@ -216,6 +216,7 @@ namespace RainCheck
                 if (string.IsNullOrEmpty(name)) continue;
                 list.Add(new MinionState { Master = name, Inventory = Inventory(m.inventory) });
             }
+            list.AddRange(Loader.WaitingMinions(owner));
             return list;
         }
     }

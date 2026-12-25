@@ -37,7 +37,9 @@ namespace RainCheck
                     if (x.NodeType == XmlNodeType.Text)
                     {
                         if (element == "rule") f.Run.Rules.Add(x.Value);
-                        else if (element == "totalDamageDealt" && player != null) player.Damage = Xml.ULong(x.Value);
+                        // The game counts what a player's drones and turrets deal separately.
+                        else if ((element == "totalDamageDealt" || element == "totalMinionDamageDealt") && player != null)
+                            player.Damage += Xml.ULong(x.Value);
                         continue;
                     }
                     if (x.NodeType != XmlNodeType.Element) continue;

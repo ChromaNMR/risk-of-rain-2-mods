@@ -140,7 +140,7 @@ namespace RainCheck
         public InvState Inventory = new InvState();
         public List<MinionState> Minions = new List<MinionState>();
         public StatSheet Stats;         // as at the start of the saved stage
-        public ulong Damage;            // dealt in the whole run; only filled in by Brief, which has no Stats
+        public ulong Damage;            // dealt in the whole run, allies included; only filled in by Brief, which has no Stats
 
         public XElement ToXml()
         {

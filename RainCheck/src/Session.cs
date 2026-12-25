@@ -374,7 +374,10 @@ namespace RainCheck
         {
             if (Restoring == null || !NetworkServer.active || !pc || !pc.master || !pc.networkUser) return;
             string key = Keys.User(pc.networkUser.id);
-            var p = unclaimed.FirstOrDefault(x => x.Key == key) ?? unclaimed.FirstOrDefault();
+            // Players are created in the order they joined, so someone new can come before a returning player. A character
+            // whose owner is in the lobby is left for them.
+            var p = unclaimed.FirstOrDefault(x => x.Key == key)
+                ?? unclaimed.FirstOrDefault(x => !NetworkUser.readOnlyInstancesList.Any(u => u && Keys.User(u.id) == x.Key));
             if (p == null) return;
             unclaimed.Remove(p);
             string savedKey = p.Key;
@@ -387,6 +390,12 @@ namespace RainCheck
             if (p.Minions.Count > 0) minionQueue.Add(new PendingMinions { Owner = pc.master, Minions = p.Minions });
             Tracker.Remap(savedKey, pc);
             Plugin.Log.LogInfo("Restored " + pc.networkUser.userName + " as " + p.Body + " (saved as " + p.Name + ")");
+        }
+
+        // Saved allies that have not been summoned yet. A save made before they are has to take them from here.
+        public static IEnumerable<MinionState> WaitingMinions(CharacterMaster owner)
+        {
+            return minionQueue.Where(q => q.Owner == owner).SelectMany(q => q.Minions);
         }
 
         public static void OnRunEnd()
