@@ -217,6 +217,23 @@ namespace RainCheck
                 foreach (var patch in lobby) patch();
             }
             catch (Exception e) { Plugin.Log.LogWarning("Hide Tutorial Box will not work: " + e.Message); }
+
+            try
+            {
+                var grid = new List<Action>();
+                Find(grid, h, typeof(CharacterSelectBarController), "PickIconBySurvivorDef", "BeforeProfilePick", "AfterProfilePick");
+                Find(grid, h, typeof(CharacterSelectBarController), "PickIcon", null, "AfterPickIcon");
+                foreach (var patch in grid) patch();
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("After a save is picked, going back to your own survivor takes a click on another one first: " + e.Message); }
+        }
+
+        static void BeforeProfilePick() { SurvivorGrid.BeforeProfilePick(); }
+        static void AfterProfilePick() { SurvivorGrid.AfterProfilePick(); }
+
+        static void AfterPickIcon(RoR2.UI.SurvivorIconController __0)
+        {
+            Safe("picking a survivor in the lobby", () => SurvivorGrid.AfterPick(__0));
         }
 
         // Every frame in the lobby, so it returns at once unless the box is to be hidden.

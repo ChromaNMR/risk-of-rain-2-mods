@@ -467,7 +467,7 @@ namespace RainCheck
         const int Size = 128;
         public const float CutPixels = 28f;     // how far each cut reaches, in the picture's own pixels
         const float Corner = 17f;               // how far a panel's bright corners reach
-        const float PastCut = 11f;              // and how far past a cut, where there is one
+        const float PastCut = 11f;              // and how far each way from the two ends of a cut, where there is one
         // The part of each side that is never stretched, which holds the cut and the bright corner.
         const float Border = 40f, PanelBorder = 48f;
         static Sprite sprite, corners, outline;
@@ -529,7 +529,8 @@ namespace RainCheck
         static float Line(float at, float from, float to) { return Mathf.Clamp01(at - from + 0.5f) * Mathf.Clamp01(to - at + 0.5f); }
 
         // Corners go top left, top right, bottom right, bottom left. cuts: how far each is cut. reach: how far each bright corner
-        // goes along its sides, ending on a slant like the game's, with the rest left clear; null for the whole shape.
+        // goes along its sides, ending on a slant like the game's, with the rest left clear; null for the whole shape. A cut has two
+        // bright corners, one at each end, with the middle of the cut left clear between them.
         static Sprite Draw(float[] cuts, float[] reach, float border)
         {
             var pixels = new Color32[Size * Size];
@@ -539,13 +540,17 @@ namespace RainCheck
                 // y counts up from the bottom of the picture.
                 float x = i % Size + 0.5f, y = i / Size + 0.5f, left = Size - x, below = Size - y;
                 var from = new[] { x + below, left + below, left + y, x + y };
+                var nearest = new[] { Mathf.Min(x, below), Mathf.Min(left, below), Mathf.Min(left, y), Mathf.Min(x, y) };     // side
                 // How far inside the shape a pixel is: from each cut's line, and from each side a pixel in. The nearest decides,
                 // and the outermost pixel fades, so a turned panel's edge is smooth rather than stepped.
                 float inside = Mathf.Min(Mathf.Min(x, y), Mathf.Min(left, below)) - 1f, bright = reach == null ? 1f : 0f;
                 for (int c = 0; c < 4; c++)
                 {
                     if (cuts[c] > 0f) inside = Mathf.Min(inside, (from[c] - cuts[c]) / diagonal);
-                    if (reach != null) bright = Mathf.Max(bright, Mathf.Clamp01(0.5f + (reach[c] - from[c]) / diagonal));
+                    if (reach == null) continue;
+                    float lit = Mathf.Clamp01(0.5f + (reach[c] - from[c]) / diagonal);
+                    if (cuts[c] > 0f) lit = Mathf.Min(lit, Mathf.Clamp01(0.5f + PastCut / diagonal - nearest[c]));
+                    bright = Mathf.Max(bright, lit);
                 }
                 pixels[i] = new Color32(255, 255, 255, (byte)(255f * bright * Mathf.Clamp01(0.5f + inside)));
             }

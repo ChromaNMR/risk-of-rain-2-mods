@@ -60,6 +60,7 @@ namespace RainCheck
                 tutorial = TutorialField == null ? null : TutorialField.GetValue(lobby) as GameObject;
             }
             LeaveMenu.Step();
+            SurvivorGrid.Update(lobby);
             if (NetworkServer.active) KeepDifficulty();
         }
 

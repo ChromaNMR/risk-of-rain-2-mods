@@ -5,6 +5,7 @@
 - Loading a run with the Artifact of Rebirth no longer gives everyone an extra item, and a Rebirth item waiting for your next run is kept.
 - A multiplayer save you picked no longer loads in a solo lobby, or a solo save in a multiplayer one, if you switch lobbies after picking it.
 - Keep Difficulty keeps the difficulty you pick. It could keep the one your friends voted for instead.
+- After you pick a save, the lobby highlights the survivor you'll play. The highlight stayed on your old one, and clicking that one to switch back did nothing.
 
 ## 1.0.1
 
