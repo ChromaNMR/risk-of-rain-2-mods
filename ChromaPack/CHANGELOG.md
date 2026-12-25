@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+
+- RainCheck 1.0.1. A returning player always gets their own character back, damage on the saves screen includes drones and turrets, and saving right after a load no longer loses them.
+- PartyDamage 1.3.2. Its shortcut keys work while you are moving, and an error no longer turns the panel off for good.
+- SeekerHud 1.0.2. An error turns it off until the next launch instead of repeating every frame.
+
 ## 1.4.0
 
 - RainCheck 1.0.0. Everything it does to the lobby's countdown is on its Settings tab now, so you can turn each part off.
