@@ -1,8 +1,9 @@
-# Pushes main to GitHub after checking nothing private goes with it. Usage: push.ps1 [-DryRun]
+# Pushes main to GitHub after checking nothing private goes with it. Usage: push.ps1 [-DryRun] [-Yes]
 # The repo is public, and a pushed file stays in its history even after it is deleted, so the checks run first and it asks once.
-# -DryRun shows what would go up and stops before the push.
+# -DryRun shows what would go up and stops before the push. -Yes pushes without asking, for update.ps1.
 param(
     [switch]$DryRun,
+    [switch]$Yes,
     [string]$TokenFile = (Join-Path $HOME '.thunderstore-token')
 )
 $ErrorActionPreference = 'Stop'
@@ -55,7 +56,7 @@ try {
     $Commits | ForEach-Object { Write-Host "  $_" }
 
     if ($DryRun) { Write-Host 'Dry run: nothing was pushed.'; exit 0 }
-    if ((Read-Host 'Push these to GitHub? (y/N)') -ne 'y') { Stop-Push 'Nothing was pushed.' }
+    if (-not $Yes -and (Read-Host 'Push these to GitHub? (y/N)') -ne 'y') { Stop-Push 'Nothing was pushed.' }
 
     git push origin main:main
     if ($LASTEXITCODE) { Stop-Push 'The push failed. Nothing was forced.' }

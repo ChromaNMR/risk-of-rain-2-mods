@@ -51,6 +51,7 @@ A mod's README and changelog are read by players on Thunderstore, so build and r
 | `just release <Mod>` | Checks and builds a mod, then opens the folder with its zip, for a first upload |
 | `just push [-DryRun]` | Pushes `main` to GitHub after checking nothing private goes with it |
 | `just publish <Mod> [-DryRun]` | Uploads a new version to Thunderstore |
+| `just update --all [-DryRun]` | Pushes `main`, then uploads every mod with a new version and the pack last, without asking |
 | `just lunar [amount]` | Sets the lunar coins in your player profile, `max` by default, for testing. It refuses while the game is running, which would write the old count back on exit |
 
 `just` on its own lists the recipes as they are now, which this table may not. Each recipe runs a script in `scripts/` with PowerShell 7, which also runs them directly: `scripts/build.ps1 RainCheck`. The `justfile` pins its shell to my Git install at `D:/dev/git/bin/bash.exe`. On another PC, change that line or call the scripts yourself.
@@ -94,7 +95,9 @@ It stops at the main menu, so it proves a mod loads, not that it works. That sti
 
 `just publish` refuses to upload unless the check passes, the version is higher than the live one, and `main` is committed and pushed. It sends the live page's categories back with the upload, so an update can't drop one. Change them on the website. It refuses a page without AI Generated. Then it shows the changelog entry and asks for `y`. Afterwards it says if the live README isn't the one here, since a README edited on the website can outlive the update. `-DryRun` does everything except the upload and needs no token.
 
-The first time, it asks for a token from a Thunderstore service account (*Teams > ChromaNMR > Service Accounts*). Windows encrypts it for my account into `~/.thunderstore-token`, outside the repo, so a copy of the file is no use to anyone else.
+`just update --all` does steps 3 to 5 in one go once everything is committed, the pack's new version included. It answers yes to every question `just push` and `just publish` ask, but keeps all their checks. It compares each version here with the live one, so mods with nothing new are skipped, and it checks all the new ones before the first upload. If one fails it stops, and running it again carries on from there. **Nothing asks before an upload that can't be undone**, so test the zips first and look at `-DryRun`.
+
+The first time, `just publish` asks for a token from a Thunderstore service account (*Teams > ChromaNMR > Service Accounts*). Windows encrypts it for my account into `~/.thunderstore-token`, outside the repo, so a copy of the file is no use to anyone else.
 
 A mod's first version is uploaded on the website, because that is where its categories are chosen. `just release <Mod>` builds it and opens the folder with the zip. It needs the AI Generated category, because Risk of Rain 2 mods made with AI tools can be removed without it.
 

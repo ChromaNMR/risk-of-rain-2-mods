@@ -1,9 +1,10 @@
-# Uploads a new version of a mod that is already on Thunderstore. Usage: publish.ps1 RainCheck [-DryRun]
+# Uploads a new version of a mod that is already on Thunderstore. Usage: publish.ps1 RainCheck [-DryRun] [-Yes]
 # An uploaded version can never be changed or replaced, so everything that can be checked is checked first, and it asks once.
-# -DryRun stops before the upload and needs no token.
+# -DryRun stops before the upload and needs no token. -Yes uploads without asking, for update.ps1.
 param(
     [Parameter(Mandatory)][string]$Mod,
     [switch]$DryRun,
+    [switch]$Yes,
     [string]$Server = 'https://thunderstore.io',
     [string]$TokenFile = (Join-Path $HOME '.thunderstore-token')   # outside the repo, so it can't be committed
 )
@@ -90,7 +91,7 @@ if (-not (Test-Path -LiteralPath $TokenFile)) {
 }
 $Token = Get-Content -LiteralPath $TokenFile | ConvertTo-SecureString
 
-if ((Read-Host "Publish $Mod ${Version}? It can't be changed afterwards (y/N)") -ne 'y') { Stop-Publish 'Nothing was uploaded.' }
+if (-not $Yes -and (Read-Host "Publish $Mod ${Version}? It can't be changed afterwards (y/N)") -ne 'y') { Stop-Publish 'Nothing was uploaded.' }
 
 function Send-Api([string]$Path, $Body) {
     $Reply = Invoke-WebRequest "$Server/api/experimental/$Path" -Method Post -Authentication Bearer -Token $Token -AllowUnencryptedAuthentication:($Server -like 'http://127.0.0.1:*') `

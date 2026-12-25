@@ -24,6 +24,10 @@ push *args:
 publish mod *args:
     pwsh -NoProfile -File scripts/publish.ps1 {{mod}} {{args}}
 
+# Push main and upload every new version, the pack last, with no questions: just update --all, or add -DryRun to only look
+update *args:
+    pwsh -NoProfile -File scripts/update.ps1 {{args}}
+
 # Start the game with BepInExPack and one mod at a time, to prove each loads alone
 clean-test *args:
     pwsh -NoProfile -File scripts/clean-test.ps1 {{args}}
