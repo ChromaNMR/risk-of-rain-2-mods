@@ -165,10 +165,8 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 
 ## Known Bugs
 
-Small ones I've left in, and why.
-
-- **B with two players on one PC:** while **Lobby Setup** or **Default Friends** is open, only one player's B closes it, and B does nothing for the other. Press **Done** instead. B is held back so the same press doesn't also leave the lobby. Changing that affects every B press, and I can't test it without a split-screen setup.
-- **Escape on the Settings tab during a run:** it closes the pause menu too, where **Back** returns to it. Nothing is lost, because each setting is saved as you change it.
+- **`Overlay.BeforeGamepadInput` drops B for other local players.** While Lobby Setup or Default Friends is open, the prefix on `HGGamepadInputEvent.Update` returns `false` for every `UICancel` instance but polls only the panel owner's `Rewired.Player`. Split-screen only. **Left because** the block stops the same press reaching the lobby's Back, and a per-player version is untested without a split-screen setup.
+- **`SavesScreen.CloseOnCancel` skips the in-run screen.** It returns `false` outside the lobby, so Escape reaches `PauseManager.TogglePauseScreen`, which destroys the pause menu and the screen parented to it. `SavesScreen.Close` never runs, so its statics hold destroyed objects. **Left because** those compare equal to null, the next open calls `Close` first, and settings are written as they change.
 
 ## Bugs And Ideas
 
