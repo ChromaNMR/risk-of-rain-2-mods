@@ -14,6 +14,8 @@ During play, a row of small icons with their stacks: global effects first (red e
 
 While the scoreboard (Tab) is open, the full list drops down under it. Each Hex has its icon, name, stacks, who holds it, and its effect at the current stacks.
 
+![The Tab screen up close: three players and their items, with Global Effects under a red heading on the left and Personal Effects under a purple heading on the right. Each Hex shows who holds it and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/3-tab.jpg)
+
 - **Global Effects** (red) reach the whole team. Rain, Strife and Patience add up over all players, so they are one line each. Mimicry, Haunting, Ossification and Greed work around their holder, so each holder has a line.
 - **Personal Effects** (purple) only hurt the player named, such as less health or shorter vision. Other players' personal effects are only in the full list, not the row of icons.
 
