@@ -135,9 +135,12 @@ namespace PartyDamage
             else File.Move(tmp, path);
         }
 
-        static string Cell(string v)
+        // A name starting with one of these would run as a formula in a spreadsheet, so it gets an apostrophe before it.
+        public static string Cell(string v)
         {
-            return "\"" + (v ?? "").Replace("\"", "\"\"") + "\"";
+            v = v ?? "";
+            if (v.Length > 0 && "=+-@\t\r".IndexOf(v[0]) >= 0) v = "'" + v;
+            return "\"" + v.Replace("\"", "\"\"") + "\"";
         }
 
         static string Csv()

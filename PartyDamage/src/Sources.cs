@@ -58,6 +58,7 @@ namespace PartyDamage
         };
 
         // Some skills leave an object whose later hits don't say which skill they are from, so its first hits say it for them.
+        // Learned again each run, because another survivor's skill can leave an object of the same name.
         static readonly Dictionary<string, string> skillObjects = new Dictionary<string, string>();
 
         // Will-o'-the-wisp, Shatterspleen, Voidsent Flame and Luminous Shot wait before they go off, and by then their hits say nothing
@@ -100,6 +101,7 @@ namespace PartyDamage
         static void ResetSources()
         {
             sources.Clear();
+            skillObjects.Clear();
             looks.Clear();   // the language may have changed
             savedSources.Clear();
             unnamed.Clear();
@@ -293,6 +295,7 @@ namespace PartyDamage
         static SourceLook FindLook(string id)
         {
             string kind = id.Substring(0, 2), name = id.Substring(2);
+            int index;
             if (kind == ItemId)
             {
                 var item = ItemCatalog.GetItemDef(ItemCatalog.FindItemIndex(name));
@@ -313,9 +316,9 @@ namespace PartyDamage
                 var body = BodyCatalog.GetBodyPrefabBodyComponent(BodyCatalog.FindBodyIndex(name));
                 if (body) return new SourceLook { Name = Language.GetString(body.baseNameToken), Portrait = body.portraitIcon };
             }
-            else if (kind == DotId)
+            // Not a number only in a damaged save, which then shows what it holds.
+            else if (kind == DotId && int.TryParse(name, out index))
             {
-                int index = int.Parse(name);
                 // Helfire Tincture's fire has no icon of its own.
                 if (index == (int)DotController.DotIndex.Helfire) return FindLook(EquipmentId + "BurnNearby");
                 var look = new SourceLook { Name = index >= 0 && index < dotNames.Length ? dotNames[index] : Spaced(((DotController.DotIndex)index).ToString()) };

@@ -95,7 +95,7 @@ namespace PartyDamage
             public TextMeshProUGUI Count;
         }
 
-        static bool failed;
+        public static bool Failed;      // for the rest of this run
 
         GameEndReportPanelController panel;
         EndRun run;
@@ -138,7 +138,7 @@ namespace PartyDamage
         // Runs when the screen opens and every time another player is chosen on it.
         static void After(GameEndReportPanelController __instance)
         {
-            if (failed) return;
+            if (Failed) return;
             EndScreen made = null;
             try
             {
@@ -156,15 +156,15 @@ namespace PartyDamage
             catch (Exception e)
             {
                 if (made) made.Fail(e);
-                else { failed = true; Plugin.Log.LogError("The end screen's Damage tab failed and is off: " + e); }
+                else { Failed = true; Plugin.Log.LogError("The end screen's Damage tab failed and is off for this run: " + e); }
             }
         }
 
         // Puts the game's own screen back.
         public void Fail(Exception e)
         {
-            failed = true;
-            Plugin.Log.LogError("The end screen's Damage tab failed and is off: " + e);
+            Failed = true;
+            Plugin.Log.LogError("The end screen's Damage tab failed and is off for this run: " + e);
             foreach (var group in hidden) if (group) { group.alpha = 1f; group.interactable = group.blocksRaycasts = true; }
             if (statsHeader) statsHeader.SetActive(true);
             if (tabsRoot) Destroy(tabsRoot);

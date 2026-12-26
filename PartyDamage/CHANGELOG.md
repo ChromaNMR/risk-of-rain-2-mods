@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.4
+
+- Fixed a bug where one error in the panel inside LookingGlass kept it off until you restarted the game. It now comes back in the next run, or when you press Panel Key.
+- Fixed a bug where one error in the end screen's Damage tab kept the tab off until you restarted the game. It now comes back in the next run.
+- Fixed a bug where a skill's name could carry over from an earlier run, so damage was counted under a skill nobody was using.
+- Fixed a bug where one damaged entry in a RainCheck save could turn the panel off for the run.
+- Fixed a bug where some player names, such as one with `&lt;` in it, showed wrongly on the graph's web page.
+- Fixed a bug where a player name starting with `=`, `+`, `-` or `@` could run as a formula when a .csv file was opened in a spreadsheet. It now has an apostrophe before it.
+
 ## 1.3.3
 
 - After a RainCheck load, a player who changed their name keeps their graph line and damage sources. So does a character someone else takes over. This needs RainCheck 1.0.2 or later.

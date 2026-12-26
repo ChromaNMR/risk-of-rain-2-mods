@@ -37,7 +37,7 @@ namespace PartyDamage
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.partydamage";
-        public const string Version = "1.3.3";
+        public const string Version = "1.3.4";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
@@ -116,7 +116,8 @@ namespace PartyDamage
                 EndScreen.Apply(harmony);
                 SettingsPage.Add(this, Config, Log, "Every player's damage, live, and what caused their biggest hit. For the host.");
                 GlobalEventManager.onServerDamageDealt += OnDamage;
-                Run.onRunStartGlobal += run => Tracker.Reset();
+                // What failed in the last run is tried again in this one.
+                Run.onRunStartGlobal += run => { Tracker.Reset(); LookingGlassHook.Failed = EndScreen.Failed = false; };
                 Run.onServerGameOver += (run, ending) => Tracker.OnGameOver();
                 Run.onRunDestroyGlobal += run => { Tracker.OnRunEnd(); Hud.Hide(); };
                 Log.LogInfo("PartyDamage loaded. Panel: " + (Integrated ? "inside the LookingGlass stats panel" : "own panel") + ". Text file: " + Tracker.FilePath);
@@ -195,8 +196,8 @@ namespace PartyDamage
             }
             if (Pressed(HudKey.Value))
             {
-                ShowHud.Value = panelFailed || !ShowHud.Value;
-                panelFailed = false;
+                ShowHud.Value = panelFailed || LookingGlassHook.Failed || !ShowHud.Value;
+                panelFailed = LookingGlassHook.Failed = false;
             }
         }
 
@@ -389,7 +390,7 @@ namespace PartyDamage
                 Directory.CreateDirectory(dir);
 
                 var csv = new StringBuilder("Time (s),Stage,Timer Stopped (s)");
-                foreach (var n in sampleNames) csv.Append(",").Append("\"").Append(n.Replace("\"", "\"\"")).Append("\"");
+                foreach (var n in sampleNames) csv.Append(",").Append(Ledger.Cell(n));
                 csv.Append("\r\n");
                 var json = new StringBuilder("{\"names\":[");
                 json.Append(string.Join(",", sampleNames.Select(Esc).ToArray())).Append("],\"pts\":[");
@@ -444,7 +445,7 @@ function fmt(v){if(v<999.5)return String(Math.round(v));var u=['','K','M','B','T
 function clock(t){t=Math.floor(t);var h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+('0'+m).slice(-2):m)+':'+('0'+s).slice(-2);}
 function timer(t){var p=D.pts,i=1;while(i<p.length-1&&p[i][0]<t)i++;var a=p[i-1],b=p[i];return b[0]>a[0]?a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]):b[1];}
 var lg='';
-D.names.forEach(function(nm,k){var last=null;D.pts.forEach(function(p){if(p[k+3]!==null)last=p[k+3];});lg+='<span class=k><i style=background:'+cols[k%cols.length]+'></i>'+nm.replace(/</g,'&lt;')+' '+(last===null?'':fmt(last))+'</span>';});
+D.names.forEach(function(nm,k){var last=null;D.pts.forEach(function(p){if(p[k+3]!==null)last=p[k+3];});lg+='<span class=k><i style=background:'+cols[k%cols.length]+'></i>'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+' '+(last===null?'':fmt(last))+'</span>';});
 document.getElementById('legend').innerHTML=lg;
 function draw(){
 var dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
@@ -774,7 +775,8 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
     // method, so a postfix on it covers the panel, the Tab version and its height calculation.
     static class LookingGlassHook
     {
-        static bool failed;
+        // Set when PartyDamage's part of the panel throws. The next run tries again, and so does the panel key.
+        public static bool Failed;
 
         public static bool Apply(Harmony h)
         {
@@ -821,14 +823,14 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
 
         static void AfterPanel(Transform ___statTracker, TextMeshProUGUI ___textComponent)
         {
-            if (failed) return;
+            if (Failed) return;
             try { LiveGraph.Attach(___statTracker, ___textComponent); PlayerBars.Attach(___statTracker, ___textComponent); }
             catch (Exception e)
             {
-                failed = true;
+                Failed = true;
                 LiveGraph.Hide();
                 PlayerBars.Hide();
-                Plugin.Log.LogError("PartyDamage's part of the LookingGlass panel failed and is off: " + e);
+                Plugin.Log.LogError("PartyDamage's part of the LookingGlass panel failed and is off for this run: " + e);
             }
         }
     }
