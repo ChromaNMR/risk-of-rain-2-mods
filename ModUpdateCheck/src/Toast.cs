@@ -67,7 +67,7 @@ namespace ModUpdateCheck
         RectTransform rt;
         GameObject template;
         TextMeshProUGUI title, body;
-        GameObject bar, buttons;
+        GameObject bar, buttons, dismiss;
         RectTransform fill;
         float targetX;
         bool resultShown, closing;
@@ -134,8 +134,10 @@ namespace ModUpdateCheck
             MakeButton(buttons.transform, "Update On Exit", () => Queue(false));
 
             // The X is Don't Show Again: hidden until a listed mod gets a newer update or another mod falls behind.
-            // It sits in the corner, outside the layout, so the row keeps its room for the two actions.
-            var x = MakeButton(transform, "X", () =>
+            // It sits in the corner, outside the layout, so the row keeps its room for the two actions. It is only there while
+            // mods are listed: before that there is nothing to save, and once an update has started it would close the notice
+            // and leave the updater waiting to reopen the game.
+            var x = dismiss = MakeButton(transform, "X", () =>
             {
                 Dismissed.Save(Checker.Results);
                 Close("X (Don't Show Again)");
@@ -154,7 +156,7 @@ namespace ModUpdateCheck
                 tmp.rectTransform.offsetMin = tmp.rectTransform.offsetMax = Vector2.zero;
             }
 
-            buttons.SetActive(false);
+            Choices(false);
             title.text = "Checking For Mod Updates";
             ShowProgress();
         }
@@ -185,6 +187,12 @@ namespace ModUpdateCheck
             }
         }
 
+        void Choices(bool shown)
+        {
+            buttons.SetActive(shown);
+            dismiss.SetActive(shown);
+        }
+
         void ShowProgress()
         {
             int total = Checker.Total, done = Checker.Done;
@@ -200,7 +208,13 @@ namespace ModUpdateCheck
             string failedNote = Checker.Failed == 0 ? null
                 : "Couldn't check " + Checker.Failed + (Checker.Failed == 1 ? " mod" : " mods") + ". See the log.";
 
-            if (Checker.ReadFailed)
+            if (Checker.Crashed)
+            {
+                title.text = "Update Check Failed";
+                body.text = "Something went wrong. See the log.";
+                HideSoon();
+            }
+            else if (Checker.ReadFailed)
             {
                 title.text = "Update Check Failed";
                 body.text = "Couldn't read r2modman's mod list. See the log.";
@@ -228,7 +242,7 @@ namespace ModUpdateCheck
             {
                 title.text = results.Count == 1 ? "1 Mod Out Of Date" : results.Count + " Mods Out Of Date";
                 body.text = FitNames(results.Select(o => o.Mod.DisplayName).ToList());
-                buttons.SetActive(true);
+                Choices(true);
             }
             Plugin.Log.LogInfo("Notice result: " + title.text);
         }
@@ -265,7 +279,7 @@ namespace ModUpdateCheck
                 return;
             }
             int n = Checker.Results.Count;
-            buttons.SetActive(false);
+            Choices(false);
             if (now)
             {
                 title.text = "Updating";

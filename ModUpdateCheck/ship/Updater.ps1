@@ -8,14 +8,14 @@ param([Parameter(Mandatory)][string]$JobFile)
 $ErrorActionPreference = 'Stop'
 
 $job = @(Get-Content -LiteralPath $JobFile)
-$gamePid = [int]$job[0]
 $modsYml = $job[1]
 $log = $job[2]
 $relaunch = $job[3] -eq 'relaunch'
 $updates = @($job | Select-Object -Skip 4 | Where-Object { $_ })
 
+# Never fails. A log that can't be written, such as one open in another program, must not stop the updates or the relaunch.
 function Log([string]$message) {
-    Add-Content -LiteralPath $log -Value ('{0:yyyy-MM-dd HH:mm:ss} {1}' -f (Get-Date), $message)
+    try { Add-Content -LiteralPath $log -Value ('{0:yyyy-MM-dd HH:mm:ss} {1}' -f (Get-Date), $message) } catch { }
 }
 
 # Reads one mod's version from mods.yml, the same way the mod does: one "- " entry per mod, fields indented two spaces.
@@ -31,6 +31,7 @@ function InstalledVersion([string]$fullName) {
 }
 
 try {
+    $gamePid = [int]$job[0]
     Log "Waiting for the game (process $gamePid) to close. $($updates.Count) update(s) queued."
     $game = Get-Process -Id $gamePid -ErrorAction SilentlyContinue
     if ($game) { $game.WaitForExit() }
@@ -71,8 +72,9 @@ try {
     Log "Finished: $installed of $($updates.Count) installed."
 } catch {
     Log "Failed: $_"
-}
-if ($relaunch) {
-    Log 'Relaunching the game through Steam.'
-    Start-Process 'steam://rungameid/632360'
+} finally {
+    if ($relaunch) {
+        Log 'Relaunching the game through Steam.'
+        Start-Process 'steam://rungameid/632360'
+    }
 }

@@ -2,11 +2,11 @@
 
 ## 1.0.3
 
-- Dying during End Now's countdown counts as a defeat, so Auto Resume no longer offers to carry on that run.
-- Opening the saves screen closes Lobby Setup and Default Friends. One press of Escape or B could close both it and them.
-- When End After Stage can't be turned on, such as in Simulacrum, a teammate who types `raincheck` is told why. They could be told the host had locked it.
-- Picking a save for another game mode names the modes as the game does, such as Eclipse.
-- A broken sound file in RainCheck's Sounds folder can no longer freeze the game.
+- Fixed a bug where dying during End Now's countdown wasn't recorded as a defeat, so Auto Resume offered to carry on that run.
+- Fixed a bug where Lobby Setup or Default Friends stayed open behind the saves screen, so one press of Escape or B closed both. Opening the saves screen now closes them.
+- Fixed a bug where a teammate who typed `raincheck` could be told the host had locked End After Stage, when it can't be turned on in that run at all, such as in Simulacrum. They now see the real reason.
+- Fixed a bug where picking a save for another game mode showed the game's internal names, such as EclipseRun. It now says Eclipse.
+- Fixed a bug where a broken sound file in RainCheck's Sounds folder could freeze the game.
 
 ## 1.0.2
 

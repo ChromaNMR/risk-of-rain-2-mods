@@ -14,7 +14,7 @@ namespace ModUpdateCheck
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.modupdatecheck";
-        public const string Version = "0.2.1";
+        public const string Version = "0.2.2";
 
         internal static ManualLogSource Log;
         // The plugin's own folder, where Updater.ps1 ships next to the dll.

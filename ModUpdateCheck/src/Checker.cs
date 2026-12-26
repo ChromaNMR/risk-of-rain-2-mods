@@ -37,12 +37,30 @@ namespace ModUpdateCheck
         public static List<OutdatedMod> Results;
         // Progress for the notice while the check runs, and how it went.
         public static int Total, Done, Failed;
-        public static bool ReadFailed;
+        public static bool ReadFailed, Crashed;
 
         // BepInEx runs from <profile>\BepInEx, so its parent is the r2modman profile.
         public static string ProfileDir { get { return Path.GetDirectoryName(Paths.BepInExRootPath); } }
 
+        // Runs the check and makes sure it always ends with a result. Without one the notice would say it is checking forever.
         public static IEnumerator Run()
+        {
+            var check = Check();
+            while (true)
+            {
+                try { if (!check.MoveNext()) break; }
+                catch (Exception e)
+                {
+                    Plugin.Log.LogError("The update check stopped: " + e);
+                    Crashed = true;
+                    Results = new List<OutdatedMod>();
+                    break;
+                }
+                yield return check.Current;
+            }
+        }
+
+        static IEnumerator Check()
         {
             var clock = Stopwatch.StartNew();
             Plugin.Log.LogInfo("Check started at " + UnityEngine.Time.realtimeSinceStartup.ToString("F1") + "s after launch.");
@@ -81,6 +99,8 @@ namespace ModUpdateCheck
             {
                 Plugin.Log.LogWarning("Background requests all failed (first error: " + errors[0] + "). Using the game's web requests.");
                 how = "the game's web requests";
+                // The threads marked every mod as done, failed or not, and only unmarked ones are read below.
+                Array.Clear(doneAt, 0, Total);
                 Done = 0;
                 var requests = urls.Select(u =>
                 {
@@ -158,7 +178,9 @@ namespace ModUpdateCheck
                 });
                 t.IsBackground = true;
                 t.Name = "ModUpdateCheck " + w;
-                t.Start();
+                // The threads already running share the whole list, so they finish it without this one.
+                try { t.Start(); }
+                catch (Exception) { if (w == 0) throw; break; }
             }
         }
 

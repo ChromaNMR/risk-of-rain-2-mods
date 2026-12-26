@@ -25,7 +25,7 @@ Once closed, it stays away until the next launch.
 
 - **Update Now:** closes the game, has r2modman install each listed update, then relaunches the game through Steam. Steam applies its own launch options, so the doorstop arguments that load BepInEx need to be set there.
 - **Update On Exit:** the same, when you close the game yourself, without the relaunch.
-- **X:** hides it until one of the listed mods gets a newer update, or another mod falls out of date. The list is kept in `BepInEx\config\chroma.modupdatecheck.dismissed.txt`.
+- **X:** there while mods are listed. Hides the notice until one of the listed mods gets a newer update, or another mod falls out of date. The list is kept in `BepInEx\config\chroma.modupdatecheck.dismissed.txt`.
 
 Both update buttons need r2modman open on this profile, because a link that starts it cold stops at its profile picker and is lost. The game holds its mod files open, so nothing installs until it has closed. The buttons start the small PowerShell script `Updater.ps1`, shipped next to the mod, which waits for the game to close and then sends r2modman each install link. Each step is written to `BepInEx\ModUpdateCheck-updates.log`.
 

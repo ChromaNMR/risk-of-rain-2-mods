@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2
+
+- Fixed a bug where pressing the X during Updating stopped the game closing but left the updater waiting, so the game updated and reopened the next time you quit. The X is now only there while out-of-date mods are listed.
+- Fixed a bug where pressing the X during the check closed the notice without hiding anything for the next launch.
+- Fixed a bug where the fallback to the game's own web requests threw its replies away, so when every background request failed, so did the check.
+- Fixed a bug where Update Now didn't reopen the game if its log file couldn't be written or its job file was damaged.
+- Fixed a bug where an unexpected error left the notice on its progress. It now says Update Check Failed.
+- Fixed a bug where the progress could count past the number of mods if Windows couldn't start every background thread.
+
 ## 0.2.1
 
 - Fixed the notice staying on "Reading the mod list" when the profile has no mods from Thunderstore.
