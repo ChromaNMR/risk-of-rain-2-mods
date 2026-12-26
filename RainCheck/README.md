@@ -165,8 +165,19 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 
 ## Known Bugs
 
-- **`Overlay.BeforeGamepadInput` drops B for other local players.** While Lobby Setup or Default Friends is open, the prefix on `HGGamepadInputEvent.Update` returns `false` for every `UICancel` instance but polls only the panel owner's `Rewired.Player`. Split-screen only. **Left because** the block stops the same press reaching the lobby's Back, and a per-player version is untested without a split-screen setup.
-- **`SavesScreen.CloseOnCancel` skips the in-run screen.** It returns `false` outside the lobby, so Escape reaches `PauseManager.TogglePauseScreen`, which destroys the pause menu and the screen parented to it. `SavesScreen.Close` never runs, so its statics hold destroyed objects. **Left because** those compare equal to null, the next open calls `Close` first, and settings are written as they change.
+### Split-Screen: A Second Controller Can't Cancel
+
+With two controllers in split-screen, opening Lobby Setup or Default Friends disables the cancel button (B on Xbox, Circle on PlayStation) for every player except the one whose panel it is.
+
+- **Cause:** while either is open, `Overlay.BeforeGamepadInput` returns `false` for every `UICancel` event, but only polls the panel owner's `Rewired.Player`.
+- **Won't fix:** the block is deliberate, because otherwise the same press would also leave the lobby. Fixing it means changing code that handles every cancel press, and I can't confirm that works without a split-screen setup. An uploaded version can't be replaced, so I won't ship an untested input change for a case nobody has reported.
+
+### Escape Skips The Settings Tab's Own Close
+
+During a run, Escape on RainCheck's Settings tab closes the whole pause menu instead of going back to it.
+
+- **Cause:** `SavesScreen.CloseOnCancel` returns `false` outside the lobby, so `PauseManager.TogglePauseScreen` destroys the menu with the tab inside it. `SavesScreen.Close` never runs, which leaves its static fields pointing at destroyed objects.
+- **Won't fix:** there is nothing here for a player to lose. Settings are saved as you change them. The leftover state is cleaned up the next time the screen opens, because opening calls `Close` first and Unity treats the destroyed objects as null. I found no other effect, so a fix would only change which menu Escape leaves you on.
 
 ## Bugs And Ideas
 
