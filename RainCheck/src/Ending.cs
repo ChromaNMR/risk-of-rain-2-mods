@@ -197,10 +197,10 @@ namespace RainCheck
         // byHost: the host's change locks it against teammates for the rest of the stage, when Host Lock is on.
         static void ToggleAfterStage(string who, bool fromChat, bool byHost)
         {
-            if (byHost) { hostLockedStage = Stage.instance; hostLockedBy = who; }
             if (afterStage)
             {
                 afterStage = false;
+                if (byHost) LockForHost(who);
                 lastToggleAt = Time.unscaledTime;
                 Chat.SayToAll("Disabled by " + who);
                 Sound.Play(Sound.Disabled);
@@ -216,9 +216,18 @@ namespace RainCheck
                 return;
             }
             afterStage = true;
+            if (byHost) LockForHost(who);
             lastToggleAt = Time.unscaledTime;
             Chat.SayToAll("Enabled by " + who);
             Sound.Play(Sound.Enabled);
+        }
+
+        // Only after a change that went through. Set on a refused one, it told teammates the host had locked it instead of why it
+        // can't be turned on.
+        static void LockForHost(string who)
+        {
+            hostLockedStage = Stage.instance;
+            hostLockedBy = who;
         }
 
         // A teleporter or portal exit first turns gold into experience, then enters TeleportOut: a 4 second glow that

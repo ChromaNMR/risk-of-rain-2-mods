@@ -104,6 +104,7 @@ namespace RainCheck
             var ready = LobbyStatus.Ready;
             if (!ready) { Plugin.Log.LogWarning("Lobby: no Ready button found, so there are no saves to show"); return; }
             Close();
+            Overlay.CloseOpen();
             inLobby = true;
             tab = first;
             Ui.Copy(ready.gameObject);

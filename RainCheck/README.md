@@ -163,6 +163,13 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 - Console commands: `rc_save`, `rc_list`, `rc_load 2` and `rc_cancel`. Open the console with **Ctrl + Alt + `**.
 - Not supported yet: Simulacrum and Prismatic Trials. Metamorphosis and Devotion are saved as rules, but not what they change.
 
+## Known Bugs
+
+Small ones I've left in, and why.
+
+- **B with two players on one PC:** while **Lobby Setup** or **Default Friends** is open, only one player's B closes it, and B does nothing for the other. Press **Done** instead. B is held back so the same press doesn't also leave the lobby. Changing that affects every B press, and I can't test it without a split-screen setup.
+- **Escape on the Settings tab during a run:** it closes the pause menu too, where **Back** returns to it. Nothing is lost, because each setting is saved as you change it.
+
 ## Bugs And Ideas
 
 Post them on [GitHub](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues). For a bug, add your `BepInEx/LogOutput.log`.

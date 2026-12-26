@@ -42,10 +42,11 @@ namespace RainCheck
         }
 
         // A defeat or an ending: the run is over, so the next run starts fresh instead of resuming it. Checkpoint & End
-        // ends a run without going through here, so a run it ended stays resumable.
+        // ends a run without going through here, so a run it ended stays resumable. A defeat during End Now's countdown is the
+        // game's own, so it counts.
         public static void OnGameOver(Run run, GameEndingDef ending)
         {
-            if (!NetworkServer.active || run.isGameOverServer || CheckpointEnd.Ending || RunId == null) return;
+            if (!NetworkServer.active || run.isGameOverServer || RunId == null) return;
             Store.MarkRun(RunId, true);
             Endings.Ended(RunId, ending);
         }
@@ -211,7 +212,7 @@ namespace RainCheck
             var pgc = PreGameController.instance;
             if (!NetworkServer.active || !pgc || Run.instance) throw new UserError("Open a lobby as host first.");
             string mode = GameModeCatalog.GetGameModeName(pgc.gameModeIndex);
-            if (mode != f.Run.GameMode) throw new UserError("This save is for " + f.Run.GameMode + "; the lobby is " + mode + ".");
+            if (mode != f.Run.GameMode) throw new UserError("This save is for " + Names.Mode(f.Run.GameMode) + "; the lobby is " + Names.Mode(mode) + ".");
             if (f.Multiplayer == RoR2Application.isInSinglePlayer)
                 throw new UserError(f.Multiplayer ? "This is a multiplayer save; open a multiplayer lobby." : "This is a solo save; open a solo lobby.");
             try { f = Store.Fresh(f); }

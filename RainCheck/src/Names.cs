@@ -22,6 +22,13 @@ namespace RainCheck
             return colon > 0 && colon + 2 < place.Length ? place.Substring(colon + 2) : place;
         }
 
+        // "Eclipse", as the game's menus call it, or the game's internal name when the mode's mod is gone.
+        public static string Mode(string gameMode)
+        {
+            var run = GameModeCatalog.FindGameModePrefabComponent(gameMode);
+            return run ? Language.GetString(run.nameToken) : gameMode;
+        }
+
         public static string Stage(SaveFile f) { return "Stage " + (f.Run.StageClearCount + 1); }
 
         // "Stage 22, Wetland Aspect"

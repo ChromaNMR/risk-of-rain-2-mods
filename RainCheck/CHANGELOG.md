@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.3
+
+- Dying during End Now's countdown counts as a defeat, so Auto Resume no longer offers to carry on that run.
+- Opening the saves screen closes Lobby Setup and Default Friends. One press of Escape or B could close both it and them.
+- When End After Stage can't be turned on, such as in Simulacrum, a teammate who types `raincheck` is told why. They could be told the host had locked it.
+- Picking a save for another game mode names the modes as the game does, such as Eclipse.
+- A broken sound file in RainCheck's Sounds folder can no longer freeze the game.
+
 ## 1.0.2
 
 - Loading a run with the Artifact of Rebirth no longer gives everyone an extra item, and a Rebirth item waiting for your next run is kept.

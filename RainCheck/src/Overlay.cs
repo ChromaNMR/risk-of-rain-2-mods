@@ -115,6 +115,9 @@ namespace RainCheck
             if (hadController && openedFrom && openedFrom.isActiveAndEnabled) Select(openedFrom);
         }
 
+        // For the saves screen, which slides the panel away. Left open, the box would close on the same Escape or B as the screen.
+        public static void CloseOpen() { if (open) open.Close(); }
+
         // Escape or a controller's B, which would otherwise open the pause menu or leave the lobby. True if the press was for the
         // box. It stays true for the rest of that frame, so the same press doesn't do both.
         public static bool CloseOnCancel()

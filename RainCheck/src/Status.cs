@@ -240,6 +240,8 @@ namespace RainCheck
                 string id = Tag(b, i);
                 int len = BitConverter.ToInt32(b, i + 4);
                 int body = i + 8;
+                // A broken file can say less than nothing, which would step back and read the same part forever.
+                if (len < 0) throw new InvalidDataException("a part of the file has a broken length");
                 if (id == "fmt ")
                 {
                     format = BitConverter.ToUInt16(b, body);
