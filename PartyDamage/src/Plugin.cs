@@ -37,7 +37,7 @@ namespace PartyDamage
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.partydamage";
-        public const string Version = "1.3.4";
+        public const string Version = "1.4.0";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
@@ -55,7 +55,7 @@ namespace PartyDamage
             ShowHud = Config.Bind("Panel", "Show Panel", true,
                 "Show the damage section while you host a run. It goes into the LookingGlass stats panel when that mod is installed, and into its own panel otherwise. Off hides it; the report key and the text file still work.");
             Style = Config.Bind("Panel", "Panel Style", PanelStyle.BarsAndYourSources,
-                "Bars And Your Sources shows each player's icon, total, share of the team's damage and a bar, then the live graph. With the scoreboard open it also lists the three things that dealt most of your own damage. Short is only the players, and takes the least of the screen. Classic lists the totals as text, with the live graph under them. It is the only one that shows survivor and minion damage and Most Damage Dealt.");
+                "Bars And Your Sources shows each player's icon, total, share of the team's damage and a bar, then the live graph. With the scoreboard open it also lists what dealt most of your own damage, or of any player's you press, and the graph moves under the scoreboard and gets much bigger. Short is only the players, and takes the least of the screen. Classic lists the totals as text, with the live graph under them. It is the only one that shows survivor and minion damage and Most Damage Dealt.");
             ColourBlind = Config.Bind("Panel", "Colour Blind Mode", ColourBlindMode.Off,
                 "Changes the players' colours in the panel and the graphs to a set that is easier to tell apart. Only your screen changes. " +
                 "Deuteranopia: green looks weak, the most common kind. Protanopia: red looks weak and dark. Both mix up red and green. " +
@@ -162,7 +162,7 @@ namespace PartyDamage
                     LiveGraph.Refresh();
                     PlayerBars.Refresh();
                 }
-                if (show) PlayerBars.Watch();
+                if (show) PlayerBars.Animate();
                 if (!show) { Section = null; nextSection = 0f; HideParts(); }
                 if (show && !Integrated) Hud.Refresh(); else Hud.Hide();
             }
@@ -829,23 +829,27 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
             catch (Exception e) { Plugin.Log.LogWarning("Could not add the live graph to the LookingGlass panel: " + e.Message); }
         }
 
-        // Back on the main thread, just before the text goes into the panel and its lines are counted.
+        // Back on the main thread, just before the text goes into the panel.
         static void BeforePanel(ref string __0)
         {
-            if (!Failed) __0 = StatPriority.Fit(__0);
+            if (Failed) return;
+            try { __0 = StatLines.Take(__0); }
+            catch (Exception e) { Fail(e); }
+        }
+
+        static void Fail(Exception e)
+        {
+            Failed = true;
+            LiveGraph.Hide();
+            PlayerBars.Hide();
+            Plugin.Log.LogError("PartyDamage's part of the LookingGlass panel failed and is off for this run: " + e);
         }
 
         static void AfterPanel(Transform ___statTracker, TextMeshProUGUI ___textComponent)
         {
             if (Failed) return;
             try { LiveGraph.Attach(___statTracker, ___textComponent); PlayerBars.Attach(___statTracker, ___textComponent); }
-            catch (Exception e)
-            {
-                Failed = true;
-                LiveGraph.Hide();
-                PlayerBars.Hide();
-                Plugin.Log.LogError("PartyDamage's part of the LookingGlass panel failed and is off for this run: " + e);
-            }
+            catch (Exception e) { Fail(e); }
         }
     }
 

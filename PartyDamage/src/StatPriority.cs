@@ -1,33 +1,36 @@
-// Decides which of LookingGlass's stats give way when the column under the objective runs out of room. The order on screen
-// never changes, and LookingGlass's own settings aren't touched.
+// How much each of LookingGlass's stats matters to the player: which ones give way when the column under the objective runs out
+// of room. LookingGlass's own settings aren't touched.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using BepInEx.Configuration;
-using UnityEngine;
 
 namespace PartyDamage
 {
+    // A line of LookingGlass's stats. One without a name, such as the title, is never hidden.
+    class StatLine
+    {
+        public string Name, Text;
+        public int Rows = 1;    // more when it is too long for the panel
+    }
+
     static class StatPriority
     {
-        const int Pinned = 0, Last = 3;
-        const float Settle = 4f;    // extra room needed before a stat comes back, so one on the edge doesn't blink
+        public const int Pinned = 0, Last = 3;
 
-        static ConfigEntry<bool> on;
+        public static ConfigEntry<bool> On;
         static readonly ConfigEntry<string>[] lists = new ConfigEntry<string>[Last];
         static readonly Dictionary<string, int> levels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        static int shown;           // lines of text put in the panel the last time it was filled
-        static bool failed;
 
         public static void Bind(ConfigFile config)
         {
-            const string Section = "Stat Priority", Names = " Names as LookingGlass shows them, with commas between.";
-            on = config.Bind(Section, "Hide Stats To Make Room", true,
+            const string Section = "Stat Priority", Names = " Easier to change in a run: open the scoreboard and press Priority beside Stats. Names as LookingGlass shows them, with commas between.";
+            On = config.Bind(Section, "Hide Stats To Make Room", true,
                 "Only with LookingGlass, in Bars And Your Sources and Short. When its stats and the damage panel don't both fit above your skill icons, the least important stats hide until they do. They come back when there is room. " +
-                "Off always shows every stat, and the live graph and your top sources get smaller or hide instead.");
-            lists[0] = config.Bind(Section, "Pinned Stats", "Damage, Attack Speed", "These never hide, whatever it costs the rest of the panel." + Names);
-            lists[1] = config.Bind(Section, "Priority 1 Stats", "Crit Chance, Regen, Armor, Speed, DPS", "These hide last, after the live graph has shrunk." + Names);
+                "Off always shows every stat, and the damage panel gives up its graph, sources and players instead.");
+            lists[0] = config.Bind(Section, "Pinned Stats", "Damage, Attack Speed", "These never hide, whatever it costs the damage panel." + Names);
+            lists[1] = config.Bind(Section, "Priority 1 Stats", "Crit Chance, Regen, Armor, Speed, DPS", "These hide last." + Names);
             lists[2] = config.Bind(Section, "Priority 2 Stats", "Bleed Chance, Jumps, Mountain Shrines, Luck, Curse, Max Shield",
                 "These hide once every stat that isn't in any of the lists is hidden." + Names);
             foreach (var list in lists) list.SettingChanged += (sender, change) => Read();
@@ -43,87 +46,67 @@ namespace PartyDamage
                     if (name.Trim().Length > 0) levels[name.Trim()] = level;
         }
 
-        class Line
+        public static int Of(string name)
         {
-            public string Text;
-            public int Level;
+            int level;
+            return name == null ? Pinned : levels.TryGetValue(name, out level) ? level : Last;
         }
 
-        // "<style=x>Crit Chance</style>: 1%" is Crit Chance. The title and blank lines have no name, and stay.
-        static int LevelOf(string line)
+        // Stats in no list have the last level, so there is no list for that one.
+        public static void Set(string name, int level)
         {
-            string plain = Regex.Replace(line, "<[^>]*>", "");
-            int colon = plain.IndexOf(':'), level;
-            if (colon < 1) return Pinned;
-            return levels.TryGetValue(plain.Substring(0, colon).Trim(), out level) ? level : Last;
-        }
-
-        // `text` with the least important stats taken out, as many as it takes for the panel to fit.
-        public static string Fit(string text)
-        {
-            if (failed || !on.Value || string.IsNullOrEmpty(text)) { shown = 0; return text; }
-            // Counted here and not in the panel, which leaves out the empty line LookingGlass's text ends with.
-            int now = shown;
-            var lines = text.Split('\n').Select(t => new Line { Text = t, Level = LevelOf(t) }).ToList();
-            shown = lines.Count;
-            try
+            if (Of(name) == level) return;
+            for (int i = 0; i < Last; i++)
             {
-                float free, line;
-                if (now == 0 || !PlayerBars.StatsRoom(out free, out line)) return text;
-                var keep = Choose(lines, free, line, now);
-                if (keep.Count > now) keep = Choose(lines, free - Settle, line, now);
-                shown = keep.Count;
-                return keep.Count == lines.Count ? text : string.Join("\n", keep.Select(l => l.Text).ToArray());
-            }
-            catch (Exception e)
-            {
-                failed = true;
-                Plugin.Log.LogError("Stat priorities failed, so every stat shows: " + e);
-                return text;
+                var names = lists[i].Value.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0).ToList();
+                int had = names.RemoveAll(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+                if (i == level) names.Add(name);
+                if (had > 0 || i == level) lists[i].Value = string.Join(", ", names.ToArray());
             }
         }
 
-        // Tries the steps in order and takes the first that fits. Each gives up a little more: first the stats in no list, then some
-        // of the graph, then priority 2, and so on. `free` is what is left under the players with `now` lines in the panel.
-        static List<Line> Choose(List<Line> lines, float free, float line, int now)
+        // "<style=x>Crit Chance</style>: 1%" is Crit Chance.
+        public static List<StatLine> Split(string text)
         {
-            foreach (var step in Steps)
+            var lines = text.Split('\n').Select(line =>
             {
-                int most = now + Mathf.FloorToInt((free - PlayerBars.ExtrasHeight(step.Sources, step.Graph)) / line);
-                var keep = Keep(lines, step.From, most);
-                if (keep != null) return keep;
-            }
-            return lines.Where(l => l.Level == Pinned).ToList();
+                string plain = Regex.Replace(line, "<[^>]*>", "");
+                int colon = plain.IndexOf(':');
+                return new StatLine { Text = line, Name = colon > 0 ? plain.Substring(0, colon).Trim() : null };
+            }).ToList();
+            // LookingGlass's text ends in an empty line, which isn't drawn.
+            while (lines.Count > 1 && lines[lines.Count - 1].Name == null && Regex.Replace(lines[lines.Count - 1].Text, "<[^>]*>", "").Trim().Length == 0)
+                lines.RemoveAt(lines.Count - 1);
+            return lines;
         }
 
-        class Step
-        {
-            public bool Sources;
-            public float Graph;
-            public int From;        // stats from this level up may hide
-        }
-
-        static readonly Step[] Steps =
-        {
-            new Step { Sources = true, Graph = 108f, From = Last + 1 },
-            new Step { Sources = true, Graph = 108f, From = 3 },
-            new Step { Sources = true, Graph = 85f, From = 3 },
-            new Step { Sources = true, Graph = 85f, From = 2 },
-            new Step { Sources = true, Graph = 70f, From = 2 },
-            new Step { Sources = true, Graph = 70f, From = 1 },
-            new Step { Sources = true, From = 1 },
-            new Step { From = 1 }
-        };
-
-        // The lines with no more than `most` left, or null when hiding every stat from `from` up isn't enough.
-        // The highest number goes first, and within it the lowest on the screen.
-        static List<Line> Keep(List<Line> lines, int from, int most)
+        // The lines that take up no more than `most` rows, or null when hiding every stat from level `from` up isn't enough.
+        // The highest number goes first, and within it the lowest on the screen. The order never changes.
+        public static List<StatLine> Keep(List<StatLine> lines, int from, int most)
         {
             var keep = lines.ToList();
-            for (int level = Last; level >= from && keep.Count > most; level--)
-                for (int i = keep.Count - 1; i >= 0 && keep.Count > most; i--)
-                    if (keep[i].Level == level) keep.RemoveAt(i);
-            return keep.Count <= most ? keep : null;
+            int rows = keep.Sum(l => l.Rows);
+            for (int level = Last; On.Value && level >= Math.Max(from, Pinned + 1) && rows > most; level--)
+                for (int i = keep.Count - 1; i >= 0 && rows > most; i--)
+                {
+                    if (Of(keep[i].Name) != level) continue;
+                    rows -= keep[i].Rows;
+                    keep.RemoveAt(i);
+                }
+            return rows <= most ? keep : null;
+        }
+
+        // Every stat in either list, since the one in play and the one with the scoreboard open can differ.
+        public static List<string> Together(List<string> play, List<string> board)
+        {
+            var all = play.ToList();
+            int at = 0;
+            foreach (string name in board)
+            {
+                int i = all.IndexOf(name);
+                if (i >= 0) at = i + 1; else all.Insert(at++, name);
+            }
+            return all;
         }
     }
 }

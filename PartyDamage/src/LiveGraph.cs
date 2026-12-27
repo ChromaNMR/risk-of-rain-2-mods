@@ -170,17 +170,10 @@ namespace PartyDamage
         public static string ClockText(float t) { return Clock(t); }
     }
 
+    // The graph under the text of the Classic style. PlayerBars and BigGraph each have one of their own.
     static class LiveGraph
     {
-        // Tune the look here. There is no background, so the game shows through. Widths are in HUD units: about 2 pixels
-        // each on a 4K screen, 1 on a 1080p one.
-        internal static readonly Color32 GridLine = new Color32(190, 198, 215, 70);
-        internal static readonly Color32 StageLine = new Color32(190, 198, 225, 170);
-        internal const float LineWidth = 1f, GridWidth = 0.6f;
-        static readonly Color LabelColour = new Color(0.72f, 0.76f, 0.80f, 1f);
-
-        // TimeHeight is the strip for the times. The right side leaves room for half a time.
-        const float ClassicHeight = 150f, TimeHeight = 16f, Inset = 6f, Right = 12f;
+        const float ClassicHeight = 150f;
         static float height;
 
         // Only Classic's heading is made here, in the same size and place as Total Damage in its text. PlayerBars makes its own.
@@ -191,17 +184,9 @@ namespace PartyDamage
         // The graph's lines start at zero, so without this they look like the totals above and put the players in the wrong order.
         internal static string Heading { get { return Plugin.GraphMinutes.Value == 1 ? "Last Minute" : "Last " + Plugin.GraphMinutes.Value + " Minutes"; } }
 
-        // The portraits beside the graph, only in Colour Blind Mode. They shrink as far as LeastFace when the graph is short.
-        const float FaceSize = 14f, LeastFace = 10f, FaceGap = 3f, FaceBox = 0.65f;
-        static readonly List<Face> faces = new List<Face>();
-        static readonly float[] faceWant = new float[IconPlaces.Most], faceAt = new float[IconPlaces.Most];
-        static readonly bool[] faceRight = new bool[IconPlaces.Most];
-
         static GameObject root;
         static Transform holder;
-        static TextMeshProUGUI source;
-        static GraphPlot plot;
-        static readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
+        static GraphView view;
         static bool logged;
 
         public static void Hide()
@@ -210,17 +195,13 @@ namespace PartyDamage
             root = null;
             holder = null;
             heading = null;
-            headRoom = 0f;
-            labels.Clear();
-            faces.Clear();
+            view = null;
         }
 
         // Puts the graph in the panel holding `text`, under it. Called each time that panel is filled, so it costs nothing
         // when the graph is already there.
         public static void Attach(Transform panel, TextMeshProUGUI text)
         {
-            // In Bars And Your Sources, PlayerBars has the graph. Classic's has to go first, since it takes the room the new one needs.
-            if (Plugin.Style.Value == PanelStyle.BarsAndYourSources) { if (root && holder == panel) Hide(); return; }
             bool wanted = Plugin.ShowGraph.Value && Plugin.Style.Value == PanelStyle.Classic && Plugin.Section != null;
             if (!wanted || !panel || !text) { if (root) Hide(); return; }
             if (!root || holder != panel)
@@ -229,7 +210,9 @@ namespace PartyDamage
                 headRoom = (HeadGap + HeadHeight) * text.fontSize;
                 // LookingGlass's panel has no room to grow, so there the heading comes out of the graph's height.
                 height = Plugin.Integrated ? ClassicHeight : ClassicHeight + headRoom;
-                Build(panel, text);
+                holder = panel;
+                root = Parts.Block("PartyDamageGraph", panel, text);
+                view = new GraphView(root.transform, text.font, text.fontSize * 0.7f, 1f) { HeadRoom = headRoom };
                 heading = Parts.Add<TextMeshProUGUI>("Heading", root.transform);
                 heading.font = text.font;
                 heading.color = text.color;
@@ -248,46 +231,59 @@ namespace PartyDamage
             Plugin.Log.LogInfo("Live graph placed in " + panel.name + ": " + rt.rect.width + " x " + rt.rect.height + " under text " + width + " x " + text.rectTransform.rect.height);
         }
 
-        // Puts the graph in a box of another panel, which sets its size.
-        public static void Fill(RectTransform box, TextMeshProUGUI text, float boxHeight)
+        public static void Refresh()
         {
-            if (root && holder == box)
-            {
-                if (height == boxHeight) return;
-                height = boxHeight;
-                Refresh();
-                return;
-            }
-            Hide();
-            height = boxHeight;
-            Build(box, text);
-            Parts.Stretch((RectTransform)root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            Refresh();
+            if (!root) return;
+            heading.text = Heading;
+            view.Refresh(height);
         }
+    }
 
-        static void Build(Transform panel, TextMeshProUGUI text)
+    // One graph with its labels, filling whatever it is put in.
+    class GraphView
+    {
+        // Tune the look here. There is no background, so the game shows through. Widths are in HUD units: about 2 pixels
+        // each on a 4K screen, 1 on a 1080p one.
+        internal static readonly Color32 GridLine = new Color32(190, 198, 215, 70);
+        internal static readonly Color32 StageLine = new Color32(190, 198, 225, 170);
+        internal const float LineWidth = 1f, GridWidth = 0.6f;
+        static readonly Color LabelColour = new Color(0.72f, 0.76f, 0.80f, 1f);
+
+        // TimeHeight is the strip for the times. The right side leaves room for half a time.
+        const float TimeHeight = 16f, Inset = 6f, Right = 12f;
+
+        // The portraits beside the graph, only in Colour Blind Mode. They shrink as far as LeastFace when the graph is short.
+        const float FaceSize = 14f, LeastFace = 10f, FaceGap = 3f, FaceBox = 0.65f;
+        static readonly float[] faceWant = new float[IconPlaces.Most], faceAt = new float[IconPlaces.Most];
+        static readonly bool[] faceRight = new bool[IconPlaces.Most];
+
+        public float HeadRoom;      // kept free along the top
+        readonly float scale;       // of every size above
+        readonly float labelSize;
+        readonly TMP_FontAsset font;
+        readonly GraphPlot plot;
+        readonly List<Face> faces = new List<Face>();
+        readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
+
+        public GraphView(Transform holder, TMP_FontAsset font, float labelSize, float scale)
         {
-            holder = panel;
-            source = text;
-            root = Parts.Block("PartyDamageGraph", panel, text);
-
-            var go = new GameObject("Plot", typeof(RectTransform), typeof(CanvasRenderer));
-            go.layer = root.layer;
-            go.transform.SetParent(root.transform, false);
-            plot = go.AddComponent<GraphPlot>();
-            plot.raycastTarget = false;
+            this.font = font;
+            this.labelSize = labelSize;
+            this.scale = scale;
+            plot = Parts.Add<GraphPlot>("Plot", holder);
+            plot.Scale = scale;
         }
 
         // `lines` comes lowest first. When there isn't room for everyone's, those with the least damage go without.
-        static void ShowFaces(List<GraphLine> lines, float top, float plotHeight)
+        void ShowFaces(List<GraphLine> lines, float top, float plotHeight)
         {
             int count = 0;
-            float size = FaceSize;
+            float size = FaceSize * scale;
             if (Plugin.ColourBlind.Value != ColourBlindMode.Off)
             {
-                float room = plotHeight + Inset;   // from the bottom line, so they never cover the times
+                float room = plotHeight + Inset * scale;   // from the bottom line, so they never cover the times
                 int wanted = Mathf.Min(lines.Count, IconPlaces.Most);
-                while (size > LeastFace && 2 * Mathf.FloorToInt(room / size) < wanted) size -= 0.5f;
+                while (size > LeastFace * scale && 2 * Mathf.FloorToInt(room / size) < wanted) size -= 0.5f;
                 count = Mathf.Min(wanted, 2 * Mathf.FloorToInt(room / size));
                 int first = lines.Count - count;
                 for (int i = 0; i < count; i++)
@@ -302,49 +298,48 @@ namespace PartyDamage
                     var face = faces[i];
                     face.Back.gameObject.SetActive(true);
                     var foot = new Vector2(1f, 0f);
-                    float x = FaceGap + (faceRight[i] ? size : 0f), y = (faceAt[i] - 0.5f) * size;
+                    float x = FaceGap * scale + (faceRight[i] ? size : 0f), y = (faceAt[i] - 0.5f) * size;
                     Parts.Stretch(face.Back.rectTransform, foot, foot, new Vector2(x, y), new Vector2(x + size, y + size));
                     face.Show(lines[first + i].Portrait, lines[first + i].Colour, false);
-                    face.Box(lines[first + i].Colour, FaceBox);
+                    face.Box(lines[first + i].Colour, FaceBox * scale);
                 }
             }
             for (int i = count; i < faces.Count; i++) faces[i].Back.gameObject.SetActive(false);
 
             // Room for both columns whenever there are two players, so the graph doesn't change width as they get closer.
-            float right = count == 0 ? Right : FaceGap + size * (count > 1 ? 2 : 1) + 1f;
-            Parts.Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight), new Vector2(-Mathf.Max(Right, right), -Inset - headRoom));
+            float right = count == 0 ? 0f : FaceGap * scale + size * (count > 1 ? 2 : 1) + 1f;
+            Parts.Stretch(plot.rectTransform, Vector2.zero, Vector2.one, new Vector2(Inset, TimeHeight) * scale, new Vector2(-Mathf.Max(Right * scale, right), -Inset * scale - HeadRoom));
         }
 
         // Labels are kept and reused, so a refresh makes nothing new.
-        static TextMeshProUGUI Label(int i, string words, TextAlignmentOptions alignment)
+        TextMeshProUGUI Label(int i, string words, TextAlignmentOptions alignment)
         {
             if (i == labels.Count)
             {
                 var made = Parts.Add<TextMeshProUGUI>("Label", plot.transform);
-                made.font = source.font;
+                made.font = font;
                 made.color = LabelColour;
                 made.enableWordWrapping = false;
                 labels.Add(made);
             }
             var label = labels[i];
             label.gameObject.SetActive(true);
-            label.fontSize = source.fontSize * 0.7f;
+            label.fontSize = labelSize;
             label.alignment = alignment;
             label.text = words;
             return label;
         }
 
-        public static void Refresh()
+        // `height` is that of what it is in.
+        public void Refresh(float height)
         {
-            if (!root) return;
             var data = Tracker.Window(Plugin.GraphMinutes.Value * 60f);
-            if (heading) heading.text = Heading;
-            float plotHeight = height - headRoom - TimeHeight - Inset;
+            float plotHeight = height - HeadRoom - (TimeHeight + Inset) * scale;
             float top = 1f, step = 1f;
             if (data != null && data.Max > 0f)
             {
                 // A round step that gives two to four lines across, or fewer in a short graph, where their labels would touch.
-                float raw = data.Max / Mathf.Clamp(plotHeight / 30f, 1.2f, 4f), power = Mathf.Pow(10f, Mathf.Floor(Mathf.Log10(raw))), r = raw / power;
+                float raw = data.Max / Mathf.Clamp(plotHeight / scale / 30f, 1.2f, 4f), power = Mathf.Pow(10f, Mathf.Floor(Mathf.Log10(raw))), r = raw / power;
                 step = (r <= 1f ? 1f : r <= 2f ? 2f : r <= 5f ? 5f : 10f) * power;
                 top = data.Max * 1.06f;
                 if (step > top) step /= 2f;   // always at least one line
@@ -357,18 +352,23 @@ namespace PartyDamage
             {
                 float at = i * step / top;
                 // The top line's label would run out of the panel, so it goes under its line.
-                bool under = at * plotHeight + 15f > plotHeight + Inset;
+                bool under = at * plotHeight + 15f * scale > plotHeight + Inset * scale;
                 var label = Label(used++, Tracker.Tick(i * step), under ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.BottomLeft);
                 var corner = new Vector2(0f, at);
-                Parts.Stretch(label.rectTransform, corner, corner, new Vector2(2f, under ? -15f : 0f), new Vector2(70f, under ? 0f : 15f));
+                Parts.Stretch(label.rectTransform, corner, corner, new Vector2(2f, under ? -15f : 0f) * scale, new Vector2(70f, under ? 0f : 15f) * scale);
             }
             if (data != null)
             {
+                float end = float.MinValue, width = plot.rectTransform.rect.width;
                 foreach (var t in data.Times)
                 {
                     var foot = new Vector2((t.x - data.Start) / (data.End - data.Start), 0f);
+                    // Late in a run the times are long, and in a narrow graph they would run into each other.
+                    float half = labelSize * 0.29f * Tracker.ClockText(t.y).Length, middle = foot.x * width;
+                    if (middle - half < end + labelSize * 0.3f) continue;
+                    end = middle + half;
                     var label = Label(used++, Tracker.ClockText(t.y), TextAlignmentOptions.Top);
-                    Parts.Stretch(label.rectTransform, foot, foot, new Vector2(-25f, -TimeHeight), new Vector2(25f, -2f));
+                    Parts.Stretch(label.rectTransform, foot, foot, new Vector2(-25f, -TimeHeight) * scale, new Vector2(25f, -2f) * scale);
                 }
             }
             for (int i = used; i < labels.Count; i++) labels[i].gameObject.SetActive(false);
@@ -376,10 +376,12 @@ namespace PartyDamage
     }
 
     // Draws the grid and lines as one mesh, so a refresh is one redraw however many points there are.
+    [RequireComponent(typeof(CanvasRenderer))]
     class GraphPlot : MaskableGraphic
     {
         GraphData data;
         float top = 1f, step = 1f;
+        public float Scale = 1f;
 
         public void Set(GraphData d, float newTop, float newStep)
         {
@@ -396,22 +398,22 @@ namespace PartyDamage
             var r = rectTransform.rect;
             float span = data.End - data.Start;
 
-            Line(vh, new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), LiveGraph.GridWidth, LiveGraph.GridLine);
+            Line(vh, new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), GraphView.GridWidth, GraphView.GridLine);
             for (int i = 1; data.Max > 0f && i * step <= top; i++)
             {
                 float y = r.yMin + i * step / top * r.height;
-                Line(vh, new Vector2(r.xMin, y), new Vector2(r.xMax, y), LiveGraph.GridWidth, LiveGraph.GridLine);
+                Line(vh, new Vector2(r.xMin, y), new Vector2(r.xMax, y), GraphView.GridWidth, GraphView.GridLine);
             }
             foreach (var t in data.Times)
-                Upright(vh, r, (t.x - data.Start) / span, LiveGraph.GridLine, false);
-            foreach (float t in data.Stages) Upright(vh, r, (t - data.Start) / span, LiveGraph.StageLine, true);
+                Upright(vh, r, (t.x - data.Start) / span, GraphView.GridLine, false);
+            foreach (float t in data.Stages) Upright(vh, r, (t - data.Start) / span, GraphView.StageLine, true);
 
             foreach (var line in data.Lines)
                 for (int i = 1; i < line.Points.Count; i++)
-                    Line(vh, At(r, span, line.Points[i - 1]), At(r, span, line.Points[i]), LiveGraph.LineWidth, line.Colour, true);
+                    Line(vh, At(r, span, line.Points[i - 1]), At(r, span, line.Points[i]), GraphView.LineWidth, line.Colour, true);
 
             // The right edge is the present moment. Drawn after the lines, so it is seen to end them.
-            Line(vh, new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), LiveGraph.GridWidth, LiveGraph.StageLine);
+            Line(vh, new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), GraphView.GridWidth, GraphView.StageLine);
         }
 
         Vector2 At(Rect r, float span, Vector2 p)
@@ -419,16 +421,17 @@ namespace PartyDamage
             return new Vector2(r.xMin + (p.x - data.Start) / span * r.width, r.yMin + Mathf.Clamp01(p.y / top) * r.height);
         }
 
-        static void Upright(VertexHelper vh, Rect r, float at, Color32 colour, bool dashed)
+        void Upright(VertexHelper vh, Rect r, float at, Color32 colour, bool dashed)
         {
             float x = r.xMin + at * r.width;
-            if (!dashed) { Line(vh, new Vector2(x, r.yMin), new Vector2(x, r.yMax), LiveGraph.GridWidth, colour); return; }
-            for (float y = r.yMin; y < r.yMax; y += 8f)
-                Line(vh, new Vector2(x, y), new Vector2(x, Mathf.Min(y + 4f, r.yMax)), LiveGraph.GridWidth, colour);
+            if (!dashed) { Line(vh, new Vector2(x, r.yMin), new Vector2(x, r.yMax), GraphView.GridWidth, colour); return; }
+            for (float y = r.yMin; y < r.yMax; y += 8f * Scale)
+                Line(vh, new Vector2(x, y), new Vector2(x, Mathf.Min(y + 4f * Scale, r.yMax)), GraphView.GridWidth, colour);
         }
 
-        static void Line(VertexHelper vh, Vector2 a, Vector2 b, float width, Color32 colour, bool joined = false)
+        void Line(VertexHelper vh, Vector2 a, Vector2 b, float width, Color32 colour, bool joined = false)
         {
+            width *= Scale;
             var along = b - a;
             if (along.sqrMagnitude < 0.0001f) return;
             along = along.normalized * (width / 2f);

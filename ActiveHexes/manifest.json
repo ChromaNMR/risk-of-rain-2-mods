@@ -1,6 +1,6 @@
 {
   "name": "ActiveHexes",
-  "version_number": "1.1.1",
+  "version_number": "1.2.0",
   "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
   "description": "Shows every player's active Hexes as small icons under your health bar. Hold Tab to see what each one is doing to the run. Client-side.",
   "dependencies": [

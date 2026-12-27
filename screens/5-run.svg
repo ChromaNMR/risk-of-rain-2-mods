@@ -11,7 +11,7 @@
   <text x="1391" y="209" font-size="20" fill="#a7b0bf" text-anchor="middle">Objective</text>
   <rect x="1280" y="248" width="222" height="200" rx="4" fill="#1e2430" stroke="#4b5565" stroke-width="2"/>
   <text x="1391" y="355" font-size="20" fill="#a7b0bf" text-anchor="middle">LookingGlass stats</text>
-  <rect x="1280" y="452" width="222" height="234" rx="4" fill="#c2410c" stroke="#fff" stroke-width="2"/>
+  <rect x="1280" y="452" width="222" height="302" rx="4" fill="#c2410c" stroke="#fff" stroke-width="2"/>
   <text x="1391" y="482" font-size="21" fill="#fff" text-anchor="middle" font-weight="700">1  Damage</text>
   <text x="1391" y="525" font-size="18" fill="#fff" text-anchor="middle">Totals, then</text>
   <text x="1391" y="550" font-size="18" fill="#fff" text-anchor="middle">the live graph</text>

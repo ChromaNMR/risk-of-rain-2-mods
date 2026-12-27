@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0
+
+- **Hold Tab for more.** While the scoreboard is open, the live graph opens under it at the scoreboard's full width, with buttons for the last 1, 5, 10 or 20 minutes.
+- Press a player on Tab to see what their damage came from. The list is as long as there is room for, with their biggest hit under it.
+- With LookingGlass, its stats now make room for the damage panel. Each stat is Pin, 1, 2 or 3: when space runs short, 3 hides first, then 2, then 1, and Pin never does. To set them, hold Tab and press **Priority** beside Stats. Turn off Hide Stats To Make Room to always see every stat.
+- Your Top Sources is now only there while the scoreboard is open. Show Top Sources During Play brings it back to the rest of the run.
+- Press a title on Tab to fold that part away, and again to open it.
+- The panel reacts as soon as objectives are added or finished, and its parts slide into place.
+- Fixed a bug where the times under the live graph ran into each other late in a long run.
+
 ## 1.3.4
 
 - Fixed a bug where one error in the panel inside LookingGlass kept it off until you restarted the game. It now comes back in the next run, or when you press Panel Key.

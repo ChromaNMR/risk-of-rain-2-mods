@@ -1,5 +1,5 @@
-// ActiveHexes: shows every Hex in play, whoever holds it. Icons under the health bar; Tab drops down the full
-// list with what each one is doing right now.
+// ActiveHexes: shows every Hex in play, whoever holds it. Icons under the health bar; Tab opens the full list along the
+// bottom of the screen, with what each one is doing right now.
 // Reads only what the game already sends every player, so it works in anyone's lobby. Client-side only.
 // Written in C# 5 (built with the .NET Framework csc.exe).
 using System;
@@ -19,10 +19,10 @@ namespace ActiveHexes
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.activehexes";
-        public const string Version = "1.1.1";
+        public const string Version = "1.2.0";
 
         internal static ManualLogSource Log;
-        internal static ConfigEntry<bool> ShowPanel, ShowEffects, ShowPersonal, ShowOthersOwn;
+        internal static ConfigEntry<bool> ShowPanel, ShowEffects, ShowPersonal, ShowOthersOwn, CloseList;
         internal static ConfigEntry<KeyboardShortcut> PanelKey;
         internal static ConfigEntry<float> PanelSize, MoveRight, MoveDown;
 
@@ -36,18 +36,20 @@ namespace ActiveHexes
             PanelKey = Config.Bind("Panel", "Toggle Key", new KeyboardShortcut(KeyCode.None),
                 "Switches Show Panel during a run. Not set by default, so it can't be pressed by accident.");
             ShowEffects = Config.Bind("Panel", "Show Effects", true,
-                "In the full list, show what each Hex does under its name. Off leaves only names and holders, for a shorter list.");
+                "In the full list, show what each Hex does in a few words. Off leaves only names and holders. Putting the mouse on a Hex shows all of what it does either way.");
+            CloseList = Config.Bind("Panel", "Close The List", false,
+                "Keep the full list closed to its two headings, with how many Hexes each has. It is the same as pressing a heading while the scoreboard is open, which also opens it again. Leaves more room for other mods.");
             ShowPersonal = Config.Bind("Panel", "Show Personal Effects", true,
                 "Show Hexes that only hurt their holder, such as reduced health: the purple icons and the Personal Effects list. " +
                 "Off leaves only the global effects, which reach everyone.");
             ShowOthersOwn = Config.Bind("Panel", "Show Hexes On Other Players", true,
                 "In the full list, also show other players' personal effects. They never get an icon during play. Needs Show Personal Effects.");
             PanelSize = Config.Bind("Layout", "Panel Size", 1f,
-                new ConfigDescription("Size of the icons and of the text in the list. At 1, all 14 Hexes fit the health bar's width. A long list shrinks below this to fit the screen.",
+                new ConfigDescription("Size of the icons and of the lines in the list. At 1, all 14 Hexes fit the health bar's width. With more than five Hexes on one side of the list, its lines get smaller.",
                     new AcceptableValueRange<float>(0.5f, 2f)));
-            MoveRight = Config.Bind("Layout", "Move Right", 0f, new ConfigDescription("Moves the icons right, in HUD units. Negative moves them left. The list stays under the scoreboard.",
+            MoveRight = Config.Bind("Layout", "Move Right", 0f, new ConfigDescription("Moves the icons right, in HUD units. Negative moves them left. The list stays where it is.",
                 new AcceptableValueRange<float>(-500f, 1500f)));
-            MoveDown = Config.Bind("Layout", "Move Down", 0f, new ConfigDescription("Moves the icons down, in HUD units. Negative moves them up. The list stays under the scoreboard.",
+            MoveDown = Config.Bind("Layout", "Move Down", 0f, new ConfigDescription("Moves the icons down, in HUD units. Negative moves them up. The list stays where it is.",
                 new AcceptableValueRange<float>(-800f, 800f)));
             SettingsPage.Add(this, Config, Log, "Every player's active Hexes, and what each is doing to the run.");
             // What failed in the last run is tried again in this one.

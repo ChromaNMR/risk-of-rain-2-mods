@@ -179,13 +179,26 @@ namespace PartyDamage
                 return p;
             }
             p.Best = best.Amount;
-            // A save from before 1.3.0 only has the cause in words.
-            if (best.Source != null && best.Source != OtherId) p.BestLook = Look(best.Source);
-            p.BestWords = (p.BestLook != null ? p.BestLook.Name : string.IsNullOrEmpty(best.Brief) ? "Other" : char.ToUpper(best.Brief[0]) + best.Brief.Substring(1)) + (string.IsNullOrEmpty(best.Victim) ? "" : ", on " + best.Victim);
+            p.BestWords = NameOf(best, out p.BestLook) + (string.IsNullOrEmpty(best.Victim) ? "" : ", on " + best.Victim);
             p.Before = best.Before.Where(h => h.Source != null && h.Source != OtherId).GroupBy(h => Look(h.Source).Name)
                 .Select(g => new EndBefore { Look = Look(g.First().Source), Count = g.Count(), Amount = g.Sum(h => (double)h.Amount) })
                 .OrderByDescending(b => b.Amount).ToList();
             return p;
+        }
+
+        // A save from before 1.3.0 only has the cause in words, and then there is no picture.
+        static string NameOf(Peak best, out SourceLook look)
+        {
+            look = best.Source != null && best.Source != OtherId ? Look(best.Source) : null;
+            return look != null ? look.Name : string.IsNullOrEmpty(best.Brief) ? "Other" : char.ToUpper(best.Brief[0]) + best.Brief.Substring(1);
+        }
+
+        // What dealt a player's biggest hit, or nothing when it was before a load and isn't known.
+        public static string BestWords(Row row, out SourceLook look)
+        {
+            look = null;
+            var best = row.Rec != null ? row.Rec.Best : null;
+            return best == null || best.Amount + 0.5f < row.Best && !Near(best.Amount, row.Best) ? "" : NameOf(best, out look);
         }
     }
 }

@@ -37,6 +37,9 @@ if ($code) {
     # The settings page, for the mods that call it.
     if (Select-String -LiteralPath $sources -SimpleMatch 'SettingsPage.Add(' -Quiet) { $sources += Join-Path (Split-Path $PSScriptRoot) 'shared\SettingsPage.cs' }
 
+    # The sliding boxes in the HUD, the same way.
+    if (Select-String -LiteralPath $sources -SimpleMatch 'new SlideBox(' -Quiet) { $sources += Join-Path (Split-Path $PSScriptRoot) 'shared\SlideBox.cs' }
+
     # 1701: the Steam library was built for an older netstandard than the game ships, which Unity loads without trouble.
     & $csc /nologo /nowarn:1701 /noconfig /nostdlib+ /target:library /optimize+ /warn:4 "/out:$out\$Mod.dll" @refs @sources
     if ($LASTEXITCODE -ne 0) { throw "$Mod did not build." }

@@ -9,10 +9,26 @@ Shows every player's damage live, what most of yours came from, and a graph of t
 ## In A Run
 
 - **Total Damage:** each player's total, their share of the team's damage and a bar. Drones, turrets and other allies count towards their owner. When players share a survivor, a small diamond in each player's colour tells their icons apart.
-- **Your Top Sources:** the three things that dealt most of your own damage: a skill, an item, equipment, a minion, or damage over time like Bleed.
 - **Live graph:** the damage each player dealt over the last 5 minutes. Every line starts at zero, so its height on the right is that player's damage in that time. Dashed lines mark the start of a stage.
 
-The panel sits on the right, under the objective. With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) it goes inside that mod's stats panel, under your own stats. When it would reach your skill icons, it lists fewer sources and shrinks or hides the graph. **F7** shows or hides the whole panel.
+The panel sits on the right, under the objective. With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) it goes inside that mod's stats panel, under your own stats. When it would reach your skill icons, stats hide and the graph shrinks until it fits. **F7** shows or hides the whole panel.
+
+### On The Scoreboard
+
+Hold Tab for the rest. The mouse works on all of it.
+
+- **The graph** opens under the scoreboard, as wide as the scoreboard. Press **1**, **5**, **10** or **20** for how many minutes it covers.
+- **Your Top Sources:** what dealt most of your damage: a skill, an item, equipment, a minion, or damage over time like Bleed. Press another player to see theirs.
+- **Titles:** press one to fold that part away until you close the game. A folded graph is gone during play too.
+
+### Stat Priority
+
+With LookingGlass, you choose which of its stats hide first when space runs short. Hold Tab and press **Priority** beside **Stats**, then set each one:
+
+- **Pin** never hides.
+- **3** hides first, then **2**, then **1**.
+
+The stats keep their order, and come back when there is room.
 
 ### Panel Styles
 
@@ -66,7 +82,10 @@ You can change these in the game with [Risk Of Options](https://thunderstore.io/
 | Show Survivor And Minion Damage | On | Classic only. A line under each player who has minion damage |
 | Show Most Damage Dealt | Off | Classic only. Each player's biggest hit and its cause |
 | Show Live Graph | On | Every style but Short |
-| Live Graph Minutes | 5 | 1 to 20. Fewer shows recent fights in more detail |
+| Show Top Sources During Play | Off | On lists your sources all the time, which takes the room of about four stats |
+| Live Graph Minutes | 5 | 1 to 20. Fewer shows recent fights in more detail. The buttons on Tab change it too |
+| Hide Stats To Make Room | On | With LookingGlass. Off always shows every stat, and the panel gives up its graph, sources and players instead |
+| Pinned Stats, Priority 1 Stats, Priority 2 Stats | A list each | What the Priority button sets, for changing in the config file. A stat in none of them is a 3 |
 | Panel Under Objective | On | Off lets you place the panel yourself, without LookingGlass |
 | Panel X, Panel Y, Text Size | 1536, 375, 14 | Place and size when Panel Under Objective is off |
 | End Screen Tabs | Stats First | Or Damage First, which opens on the Damage tab, or Off |

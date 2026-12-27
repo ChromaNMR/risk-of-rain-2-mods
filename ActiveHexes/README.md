@@ -12,18 +12,20 @@ During play, a row of small icons with their stacks: global effects first (red e
 
 ![Six Hex icons under the health bar: four after a red edge, two after a purple edge](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/2-icons.jpg)
 
-While the scoreboard (Tab) is open, the full list drops down under it. Each Hex has its icon, name, stacks, who holds it, and its effect at the current stacks.
+While the scoreboard (Tab) is open, the full list is along the bottom, between your health bar and your skills. Each Hex is one line: its name, a portrait for each player who holds it, and its effect at the current stacks. Your own portrait has a yellow edge.
 
 ![The Tab screen up close: three players and their items, with Global Effects under a red heading on the left and Personal Effects under a purple heading on the right. Each Hex shows who holds it and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/3-tab.jpg)
 
-- **Global Effects** (red) reach the whole team. Rain, Strife and Patience add up over all players, so they are one line each. Mimicry, Haunting, Ossification and Greed work around their holder, so each holder has a line.
-- **Personal Effects** (purple) only hurt the player named, such as less health or shorter vision. Other players' personal effects are only in the full list, not the row of icons.
+- **Global Effects** (red) reach the whole team. Rain, Strife and Patience add up over all players. Mimicry, Haunting, Ossification and Greed work around each holder.
+- **Personal Effects** (purple) only hurt the players shown, such as less health or shorter vision. Other players' personal effects are only in the full list, not the row of icons.
+- **Put the mouse on a Hex** for all of what it does. When several players hold it, each has a line there. The list itself shows your number, or the first holder's when you have none.
+- **Press a heading** to close the list down to its two headings, and again to open it. It stays that way in later runs.
 
 A Hex leaves the screen while it does nothing: when Hex of Loss switches it off, or when its holder is dead. Rain, Strife and Patience stay after a death, because the game still counts them.
 
 The numbers are what the game applies, which is not always what the item text says. Hex of Pain reads 30% but takes 23% of your health, and Hex of Famine reads 40% but takes 29% of your healing.
 
-The icons stay put under your health bar however many allies and drones you have. The list moves down as players join, and when you click an item on the scoreboard to read about it. A very long list gets smaller to fit.
+The icons stay put under your health bar however many allies and drones you have. With more than five Hexes in a column, the lines in the list get smaller.
 
 ## If No Hexes Show
 
@@ -38,13 +40,16 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | --- | --- | --- |
 | Show Panel | On | Shows the icons and the list |
 | Toggle Key | Not set | A key that switches Show Panel during a run |
-| Show Effects | On | Off leaves only names and holders, for a shorter list |
+| Show Effects | On | Off leaves only names and holders. The mouse still shows the rest |
+| Close The List | Off | On keeps the list closed to its headings, the same as pressing one |
 | Show Personal Effects | On | Off leaves only the global effects |
 | Show Hexes On Other Players | On | Off hides Hexes that only hurt someone else |
 | Panel Size | 1 | Bigger or smaller icons and list text |
 | Move Right, Move Down | 0 | Moves the icons, not the list. Use these if they overlap another mod's panel |
 
 ## With Other Mods
+
+[PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/)'s graph on the scoreboard ends above the list, however long that is.
 
 Hexes added by other mods show with the game's own description, under Personal Effects.
 

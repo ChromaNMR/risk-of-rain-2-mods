@@ -7,7 +7,7 @@ The boxes are where things sit on a 16:9 screen, not their exact size. Change th
 | Mod | Where it shows |
 | --- | --- |
 | RainCheck | [Main menu](#main-menu), [lobby](#lobby), [saves screen](#raincheck-saves-screen), [pause menu](#pause-menu), [in a run](#in-a-run) |
-| PartyDamage | [In a run](#in-a-run) |
+| PartyDamage | [In a run](#in-a-run), [scoreboard](#scoreboard) |
 | ActiveHexes | [In a run](#in-a-run), [scoreboard](#scoreboard) |
 | SeekerHud | [In a run](#in-a-run), as Seeker |
 | MimicMarker | [In a run](#in-a-run), on the chests |
@@ -22,7 +22,9 @@ Check these first when something looks wrong.
 | Place | Who is there |
 | --- | --- |
 | Around the health bar | RainCheck's boxes on the left, ActiveHexes' icons underneath |
-| LookingGlass's stats panel | PartyDamage adds its totals and graph to the bottom |
+| LookingGlass's stats panel | PartyDamage adds its totals and graph to the bottom, and hides stats when there is no room for both |
+| Under the scoreboard | PartyDamage's graph, which ends above ActiveHexes' list |
+| Above the Hex list | The game's item pop-ups. ActiveHexes moves them up while its list is open, and hides "Spectating" when the list would cover it |
 | The lobby's side panels | RainCheck slides them away when its saves screen opens. The slide when the lobby first opens is the game's own, and Skip To Lobby finishes it before the lobby is in sight |
 
 ## Main Menu
@@ -99,11 +101,16 @@ RainCheck, and PartyDamage's Report Key, also write to the chat.
 
 ## Scoreboard
 
-![The scoreboard: ActiveHexes' list under the player rows, with global effects on the left and personal ones on the right](screens/6-scoreboard.svg)
+![The scoreboard: PartyDamage's graph under the player rows and its players and sources on the right, ActiveHexes' list along the bottom](screens/6-scoreboard.svg)
 
-Everything here is ActiveHexes. The list is only there while the scoreboard (Tab) is open and someone holds a Hex.
+Only while the scoreboard (Tab) is open. PartyDamage is host only, and ActiveHexes' list needs someone to hold a Hex.
 
-| Number | What it is |
-| --- | --- |
-| 1 | Global Effects, which reach the whole team |
-| 2 | Personal Effects, which only hurt the player named |
+| Number | Mod | What it is |
+| --- | --- | --- |
+| 1 | PartyDamage | The graph at full size, which ends above the icons over F and above ActiveHexes' list |
+| 2 | PartyDamage | Priority: sets which of LookingGlass's stats hide first |
+| 3 | PartyDamage | Every player. Press one to see their sources |
+| 4 | PartyDamage | The chosen player's sources and biggest hit |
+| 5 | ActiveHexes | Global Effects, which reach the whole team. It grows upwards, and a press on the heading closes the list |
+| 6 | ActiveHexes | Personal Effects, which only hurt the players shown |
+| 7 | ActiveHexes | The row of icons, as during play |
