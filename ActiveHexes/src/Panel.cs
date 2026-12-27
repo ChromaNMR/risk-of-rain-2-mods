@@ -275,9 +275,10 @@ namespace ActiveHexes
             float ceiling = Mathf.Max(top, space.InverseTransformPoint(corners[2]).y) + top - bottom;
 
             Vector3 at = bar.parent.InverseTransformPoint(corners[0]), across = bar.parent.InverseTransformPoint(corners[3]) - at;
-            if (across.magnitude < 10f) { bar.localScale = Vector3.zero; return; }   // not laid out yet
+            // Too narrow means not laid out yet, or shrunk away by another mod. Only the row goes with it: the list still has the scoreboard.
+            bool laidOut = across.magnitude >= 10f;
             // Hexes from other mods can make the row longer than the health bar, so it shrinks to fit.
-            float scale = across.magnitude / Mathf.Max(BarFull, barSize.x) * Plugin.PanelSize.Value;
+            float scale = laidOut ? across.magnitude / Mathf.Max(BarFull, barSize.x) * Plugin.PanelSize.Value : 0f;
             Put(bar, at + new Vector3(Plugin.MoveRight.Value, -UnderHealth - Plugin.MoveDown.Value, 0f), health.localRotation, scale);
 
             bool open = progress > 0f && boardWidth > 0f;
@@ -291,7 +292,7 @@ namespace ActiveHexes
                 list.sizeDelta = new Vector2(listSize.x, listSize.y * Mathf.SmoothStep(0f, 1f, progress));
             }
 
-            if (layoutLogged) return;
+            if (layoutLogged || !laidOut) return;
             layoutLogged = true;
             Plugin.Log.LogInfo("Icons placed in " + bar.parent.name + " at " + bar.localPosition + ", scale " + scale + ", under a health bar " + across.magnitude + " wide.");
         }

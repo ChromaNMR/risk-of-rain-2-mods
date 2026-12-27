@@ -111,11 +111,13 @@ namespace SeekerHud
             overlay.Update(Petals(body), Cooldown(body), Util.HasEffectiveAuthority(body.gameObject));
         }
 
-        // True when the live crosshair is drawing something, so the overlay appears and disappears with it.
+        // True when the live crosshair is drawing something, so the overlay appears and disappears with it. The overlay is inside the
+        // crosshair, so its own bars are left out, or they would keep themselves on.
         static bool Visible(CrosshairController cc)
         {
+            var own = overlay != null && overlay.Root ? overlay.Root.transform : null;
             foreach (var g in cc.GetComponentsInChildren<Graphic>(false))
-                if (g.enabled && g.color.a > 0.02f) return true;
+                if (g.enabled && g.color.a > 0.02f && !(own && g.transform.IsChildOf(own))) return true;
             return false;
         }
 

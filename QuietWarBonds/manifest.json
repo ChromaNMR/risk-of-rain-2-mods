@@ -1,6 +1,6 @@
 {
   "name": "QuietWarBonds",
-  "version_number": "1.0.0",
+  "version_number": "1.0.1",
   "website_url": "https://github.com/ChromaNMR/risk-of-rain-2-mods",
   "description": "Silences the sound War Bonds plays when its missile countdown starts at a boss. The missiles still fire. Client-side.",
   "dependencies": [

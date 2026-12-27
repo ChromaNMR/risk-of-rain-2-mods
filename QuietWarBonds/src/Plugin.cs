@@ -15,7 +15,7 @@ namespace QuietWarBonds
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.quietwarbonds";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         // BarrageOnBossBehaviour spawns this effect once per countdown, on the War Bonds holder, and sends it to every player.
         const string StartEffect = "BossMissileStart";
@@ -29,7 +29,7 @@ namespace QuietWarBonds
             Enabled = Config.Bind("General", "Mute Start Sound", true,
                 "Silence the sound War Bonds plays when its missile countdown starts. Off plays it as normal. Takes effect at the next launch.");
             SettingsPage.Add(this, Config, Log, "Silences the sound War Bonds plays at a boss.", "Mute Start Sound");
-            if (!Enabled.Value) return;
+            if (!Enabled.Value) { Log.LogInfo("QuietWarBonds loaded. Mute Start Sound is off, so the sound plays as normal."); return; }
             EffectCatalog.availability.CallWhenAvailable(OnEffectsReady);
             Log.LogInfo("QuietWarBonds loaded.");
         }

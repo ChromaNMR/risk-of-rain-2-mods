@@ -4,6 +4,7 @@
 
 - Fixed a bug where one error kept the icons and the list off until you restarted the game. They now come back in the next run.
 - Fixed a bug where a Hex icon that failed to load stayed blank until you restarted the game. It is now loaded again in the next run.
+- Fixed a bug where the list could stay open or in its old place if another mod shrank the health bar away.
 
 ## 1.1.0
 
