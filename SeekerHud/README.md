@@ -8,7 +8,7 @@ Two bars go under the crosshair: yellow for petals, white for R.
 
 ![Seeker's crosshair on a plain background. Before, it has nothing under it. After, it has a yellow bar and a white bar under it](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/7-reticle.png)
 
-**Your choice while sprinting:** the bars hide while you sprint. Turn on **Show While Sprinting** in the settings to keep them on.
+**Your choice while sprinting:** the bars stay on while you sprint. Turn on **Hide While Sprinting** in the settings to hide them.
 
 ## In Combat
 
@@ -26,9 +26,9 @@ The game's own arrows and timer move up under the crosshair, at half the size.
 
 - **Yellow** grows one step per petal.
 - **White** fills outward from the centre as R recharges. Full means ready.
-- Both turn off at 7 petals.
+- Both stay on while you sprint, and turn off at 7 petals.
 
-![Four close-ups of the crosshair: a full white bar, two part-filled bars, both bars under the sprint arrow with Show While Sprinting on, and no bars at 7 petals](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/3-bars.jpg)
+![Four close-ups of the crosshair: a full white bar, two part-filled bars, both bars under the sprint arrow, and no bars at 7 petals](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/3-bars.jpg)
 
 ## Settings
 
@@ -38,7 +38,7 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | --- | --- | --- |
 | Show Petal Bar | On | Shows the yellow bar |
 | Show Cooldown Bar | On | Shows the white bar |
-| Show While Sprinting | Off | Keeps both bars on while you sprint. Off hides them until you stop |
+| Hide While Sprinting | Off | Hides both bars while you sprint. Off keeps them on |
 | Move Meditation Arrows | On | Off leaves the arrows and timer where the game puts them |
 | Move Everything Up | 4 | Moves the bars, arrows and timer together. Negative moves them down |
 
