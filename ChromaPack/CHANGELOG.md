@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0
+
+- RainCheck 1.1.0. Typing `save` in chat turns End After Stage on or off, the same as `raincheck`. Fixed six bugs, including one where Escape or B on its screen during a run closed the whole pause menu.
+- SeekerHud 1.1.0. New setting, Hide While Sprinting, which is off. Fixed four bugs, including one where the R bar always looked ready while you spectated another Seeker.
+- PartyDamage 1.3.4. Fixed six bugs, including one where an error kept the panel inside LookingGlass off until you restarted the game.
+- ActiveHexes 1.1.1. Fixed three bugs, including one where an error kept the icons and the list off until you restarted the game.
+- MimicMarker 1.0.1. Fixed a bug where one error left a Mimic unmarked for good.
+- QuietWarBonds 1.0.1. Fixed a bug where the log didn't show that the mod had loaded when Mute Start Sound was off.
+
 ## 1.4.2
 
 - RainCheck 1.0.2. Loading a run with the Artifact of Rebirth no longer gives everyone an extra item, a save you picked no longer loads in the wrong kind of lobby, Keep Difficulty keeps your own pick, and the lobby highlights the survivor you'll play.
