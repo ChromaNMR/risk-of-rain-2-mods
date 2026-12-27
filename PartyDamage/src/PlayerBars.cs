@@ -281,6 +281,8 @@ namespace PartyDamage
         static readonly List<Row> rows = new List<Row>();
         static readonly List<SourceRow> sourceRows = new List<SourceRow>();
         static float height;
+        static int players, sourcesFound;
+        static bool boardOpen;
 
         static bool Wanted { get { return Plugin.Style.Value != PanelStyle.Classic && Plugin.Section != null; } }
 
@@ -403,11 +405,24 @@ namespace PartyDamage
             return master ? Tracker.TopSources(master, SourcesShown) : new List<SourceShare>();
         }
 
+        static bool ShowSources { get { return Plugin.SourcesInPlay.Value || boardOpen; } }
+
+        // Tab changes what is in the panel, so it is filled again at once instead of at the next half second.
+        public static void Watch()
+        {
+            bool open = false;
+            foreach (var hud in HUD.readOnlyInstanceList) open |= hud.scoreboardPanel && hud.scoreboardPanel.activeInHierarchy;
+            if (open == boardOpen) return;
+            boardOpen = open;
+            Refresh();
+        }
+
         // Your sources and the graph, from `y` down. Returns where they end.
         static float Extras(float y, float k)
         {
             bool full = Plugin.Style.Value == PanelStyle.BarsAndYourSources;
-            var top = full ? YourSources() : new List<SourceShare>();
+            var top = full && ShowSources ? YourSources() : new List<SourceShare>();
+            sourcesFound = top.Count;
             // Only the ones there is room for: a full party and a few objectives leave little under LookingGlass's stats.
             int fit = Mathf.Max(0, Mathf.FloorToInt(Room(y + SourceGap + HeadHeight, k) / SourceHeight));
             if (top.Count > fit) top.RemoveRange(fit, top.Count - fit);
@@ -465,23 +480,54 @@ namespace PartyDamage
             return y + tall;
         }
 
+        // For StatPriority: the room left under the players, and the height of a line of the stats above them. False while the panel
+        // isn't laid out yet.
+        public static bool StatsRoom(out float free, out float line)
+        {
+            free = line = 0f;
+            if (!root || !root.activeInHierarchy || !source || source.textInfo == null || source.textInfo.lineCount < 2) return false;
+            float k = source.fontSize / TextSize, room;
+            if (!Measure(0f, k, out room)) return false;
+            line = source.textInfo.lineInfo[1].lineHeight;
+            free = (room - Top - HeadHeight - players * RowHeight) * k;
+            return line > 1f;
+        }
+
+        // What your sources and a graph `graph` tall take up, in the panel's own size.
+        public static float ExtrasHeight(bool sources, float graph)
+        {
+            if (Plugin.Style.Value != PanelStyle.BarsAndYourSources || !source) return 0f;
+            int listed = sources ? sourcesFound : 0;
+            float tall = listed > 0 ? SourceGap + HeadHeight + listed * SourceHeight : 0f;
+            if (graph > 0f && Plugin.ShowGraph.Value) tall += SourceGap + HeadHeight + graph;
+            return tall * source.fontSize / TextSize;
+        }
+
         // How far the panel can go on below `y` before it is behind your skill icons or off the screen.
         // LookingGlass's panel is above them, and its own stats leave little room once a few players are listed.
         static float Room(float y, float k)
         {
+            float room;
+            return Measure(y, k, out room) ? room : GraphHeight;
+        }
+
+        static bool Measure(float y, float k, out float room)
+        {
+            room = 0f;
             var canvas = root.GetComponentInParent<Canvas>();
             float width = ((RectTransform)root.transform).rect.width;
-            if (!canvas || width < 1f) return GraphHeight;
+            if (!canvas || width < 1f) return false;
             Parts.OnScreen((RectTransform)root.transform, canvas, panelAt);
             float pixels = Vector2.Distance(panelAt[1], panelAt[2]) / width * k;
-            if (pixels < 0.01f) return GraphHeight;
+            if (pixels < 0.01f) return false;
             float start = Mathf.Min(panelAt[1].y, panelAt[2].y) - y * pixels, floor = 0f;
             foreach (var hud in HUD.readOnlyInstanceList)
             {
                 foreach (var icon in hud.skillIcons) floor = Mathf.Max(floor, Under(icon, start));
                 foreach (var icon in hud.equipmentIcons) floor = Mathf.Max(floor, Under(icon, start));
             }
-            return Mathf.Floor((start - floor) / pixels - 2f);
+            room = Mathf.Floor((start - floor) / pixels - 2f);
+            return true;
         }
 
         // The top of an icon that is in the panel's way anywhere below `start`, or 0. It can be above `start`: then there is no room.
@@ -507,20 +553,21 @@ namespace PartyDamage
         public static void Refresh()
         {
             if (!root) return;
-            var players = Tracker.Rows();
-            double all = players.Sum(p => (double)p.Total), most = players.Count > 0 ? players[0].Total : 0;
+            var listed = Tracker.Rows();
+            players = listed.Count;
+            double all = listed.Sum(p => (double)p.Total), most = players > 0 ? listed[0].Total : 0;
             float k = source.fontSize / TextSize;
             Place(heading, Top, k);
-            for (int i = 0; i < players.Count; i++)
+            for (int i = 0; i < players; i++)
             {
-                var p = players[i];
+                var p = listed[i];
                 var row = RowAt(i);
                 float y = Top + HeadHeight + i * RowHeight;
                 Across((RectTransform)row.Root.transform, y, RowHeight, k);
 
                 Color colour = Tracker.Colour(p.Key);
                 Parts.Box(row.Face.Back.rectTransform, 0f, 0f, IconSize * k, IconSize * k);
-                row.Face.Show(Tracker.Portrait(p.Master), colour, Tracker.SharesIcon(p, players));
+                row.Face.Show(Tracker.Portrait(p.Master), colour, Tracker.SharesIcon(p, listed));
 
                 Line(row.Total, NameX, ShareWidth, k);
                 Line(row.Share, NameX, 0f, k);
@@ -537,8 +584,8 @@ namespace PartyDamage
                 row.Track.SetVerticesDirty();
                 row.Fill.SetVerticesDirty();
             }
-            for (int i = players.Count; i < rows.Count; i++) rows[i].Root.SetActive(false);
-            height = Extras(Top + HeadHeight + players.Count * RowHeight, k) * k;
+            for (int i = players; i < rows.Count; i++) rows[i].Root.SetActive(false);
+            height = Extras(Top + HeadHeight + players * RowHeight, k) * k;
         }
 
         // Text along the top of a row, from `left` to `right` in from its sides.

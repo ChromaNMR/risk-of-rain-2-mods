@@ -41,7 +41,7 @@ namespace PartyDamage
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
-        internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits, UnderObjective;
+        internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits, UnderObjective, SourcesInPlay;
         internal static ConfigEntry<int> TopHitsKept, GraphMinutes;
         internal static ConfigEntry<PanelStyle> Style;
         internal static ConfigEntry<ColourBlindMode> ColourBlind;
@@ -55,7 +55,7 @@ namespace PartyDamage
             ShowHud = Config.Bind("Panel", "Show Panel", true,
                 "Show the damage section while you host a run. It goes into the LookingGlass stats panel when that mod is installed, and into its own panel otherwise. Off hides it; the report key and the text file still work.");
             Style = Config.Bind("Panel", "Panel Style", PanelStyle.BarsAndYourSources,
-                "Bars And Your Sources shows each player's icon, total, share of the team's damage and a bar, then the three things that dealt most of your own damage, then the live graph. Short is only the players, and takes the least of the screen. Classic lists the totals as text, with the live graph under them. It is the only one that shows survivor and minion damage and Most Damage Dealt.");
+                "Bars And Your Sources shows each player's icon, total, share of the team's damage and a bar, then the live graph. With the scoreboard open it also lists the three things that dealt most of your own damage. Short is only the players, and takes the least of the screen. Classic lists the totals as text, with the live graph under them. It is the only one that shows survivor and minion damage and Most Damage Dealt.");
             ColourBlind = Config.Bind("Panel", "Colour Blind Mode", ColourBlindMode.Off,
                 "Changes the players' colours in the panel and the graphs to a set that is easier to tell apart. Only your screen changes. " +
                 "Deuteranopia: green looks weak, the most common kind. Protanopia: red looks weak and dark. Both mix up red and green. " +
@@ -68,6 +68,8 @@ namespace PartyDamage
                 "Only in the Classic style. Show each player's biggest single hit and its cause under Total Damage, counting hits by their minions. Off keeps the panel short. The report key and the text file have it either way.");
             ShowGraph = Config.Bind("Panel", "Show Live Graph", true,
                 "Show a graph of the damage each player and their minions dealt over the last few minutes, in every style but Short. Each line is in the same colour as that player's bar or name. In Bars And Your Sources it gets shorter to stay above your skill icons, and hides when there is too little room.");
+            SourcesInPlay = Config.Bind("Panel", "Show Top Sources During Play", false,
+                "Only in Bars And Your Sources. On lists what dealt most of your damage all the time, which takes the room of about four of LookingGlass's stats. Off lists it only while the scoreboard is open.");
             GraphMinutes = Config.Bind("Panel", "Live Graph Minutes", 5,
                 new ConfigDescription("How many minutes of the run the live graph covers. More shows a longer trend; fewer shows recent fights in more detail.",
                     new AcceptableValueRange<int>(1, 20)));
@@ -85,6 +87,7 @@ namespace PartyDamage
             bool moved = HudX.Value != (float)HudX.DefaultValue || HudY.Value != (float)HudY.DefaultValue || HudSize.Value != (float)HudSize.DefaultValue;
             UnderObjective = Config.Bind("Panel", "Panel Under Objective", !moved,
                 "Put the panel on the right of the screen, under the objective, where it follows the size of the game's HUD and hides with it. The game's prompts, such as chest prices, move left to make room. Off lets you place it yourself with Panel X, Panel Y and Text Size, starting from the same side. It then stays put when objectives are added, so it can cover them. Only without LookingGlass, whose panel it joins.");
+            StatPriority.Bind(Config);
             EndTabs = Config.Bind("End Screen", "End Screen Tabs", EndScreenTabs.StatsFirst,
                 "Host only. Adds a Damage tab beside Stats on the screen at the end of a run, with every player's total, a graph of the whole run that you can zoom, what each player's damage came from and their biggest hit. " +
                 "Stats First opens on the game's own screen. Damage First opens on Damage, so items and unlocks are one press away under Stats. Off leaves that screen as the game made it.");
@@ -159,6 +162,7 @@ namespace PartyDamage
                     LiveGraph.Refresh();
                     PlayerBars.Refresh();
                 }
+                if (show) PlayerBars.Watch();
                 if (!show) { Section = null; nextSection = 0f; HideParts(); }
                 if (show && !Integrated) Hud.Refresh(); else Hud.Hide();
             }
@@ -817,8 +821,18 @@ document.getElementById('log').onchange=draw;window.onresize=draw;draw();
                 Plugin.Log.LogWarning("This LookingGlass has no panel PartyDamage knows how to add to, so the live graph is off.");
                 return;
             }
-            try { h.Patch(target, null, new HarmonyMethod(typeof(LookingGlassHook).GetMethod("AfterPanel", BindingFlags.NonPublic | BindingFlags.Static))); }
+            try
+            {
+                h.Patch(target, new HarmonyMethod(typeof(LookingGlassHook).GetMethod("BeforePanel", BindingFlags.NonPublic | BindingFlags.Static)),
+                    new HarmonyMethod(typeof(LookingGlassHook).GetMethod("AfterPanel", BindingFlags.NonPublic | BindingFlags.Static)));
+            }
             catch (Exception e) { Plugin.Log.LogWarning("Could not add the live graph to the LookingGlass panel: " + e.Message); }
+        }
+
+        // Back on the main thread, just before the text goes into the panel and its lines are counted.
+        static void BeforePanel(ref string __0)
+        {
+            if (!Failed) __0 = StatPriority.Fit(__0);
         }
 
         static void AfterPanel(Transform ___statTracker, TextMeshProUGUI ___textComponent)
