@@ -21,10 +21,10 @@ namespace SeekerHud
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.seekerhud";
-        public const string Version = "1.0.3";
+        public const string Version = "1.1.0";
 
         internal static ManualLogSource Log;
-        internal static ConfigEntry<bool> ShowPetals, ShowBars, MoveArrows;
+        internal static ConfigEntry<bool> ShowPetals, ShowBars, ShowSprinting, MoveArrows;
         internal static ConfigEntry<float> BarY, BarLength, BarThickness, PetalBarY, PetalBarLength, PetalBarThickness, ArrowY, ArrowScale, TimerY, OffsetY;
 
         static Overlay overlay;
@@ -36,6 +36,7 @@ namespace SeekerHud
             Log = Logger;
             ShowPetals = Config.Bind("Display", "Show Petal Bar", true, "Show the thin yellow petal bar above the cooldown bar. It grows one step per petal.");
             ShowBars = Config.Bind("Display", "Show Cooldown Bar", true, "Show the R cooldown bar under the crosshair.");
+            ShowSprinting = Config.Bind("Display", "Show While Sprinting", false, "Keep both bars on while you sprint. Off hides them until you stop sprinting.");
             MoveArrows = Config.Bind("Display", "Move Meditation Arrows", true, "Move the game's own meditation arrows up under the crosshair. Turn off to leave them where the game puts them.");
             BarY = Config.Bind("Layout", "Cooldown Bar Height", -48f, new ConfigDescription("Height of the R cooldown bar relative to the crosshair centre. Negative is below.", new AcceptableValueRange<float>(-300f, 300f)));
             BarLength = Config.Bind("Layout", "Cooldown Bar Length", 90f, new ConfigDescription("Full length of the R cooldown bar in UI pixels. It fills outward from the centre.", new AcceptableValueRange<float>(20f, 400f)));
@@ -98,7 +99,7 @@ namespace SeekerHud
 
             // The crosshair is destroyed and replaced when you sprint or the skill set changes, so follow whichever is live.
             var prefab = currentPrefab != null ? currentPrefab.GetValue(cm) as GameObject : null;
-            bool shown = cc && prefab && Visible(cc);
+            bool shown = cc && prefab && (ShowSprinting.Value || !body.isSprinting) && Visible(cc);
             if (!shown)
             {
                 if (overlay != null) overlay.SetVisible(false);
