@@ -52,10 +52,13 @@ ColoredMeditateArrows recolours the arrows this mod moves. The two haven't been 
 
 ### Split-Screen: Two Players Share One Set Of Bars
 
-In split-screen, Seeker's bars can stay hidden when the other player isn't Seeker. With two Seekers, only one of them has the bars at a time.
+**Issue:** In split-screen, Seeker's bars can stay hidden when the other player isn't Seeker. With two Seekers, only one of them has the bars at a time.
 
-- **Cause:** `Plugin.overlay` is static, but each player's HUD has its own `CrosshairManager`, and `AfterUpdateCrosshair` runs for all of them every frame. A player who isn't Seeker hides the shared bars, and a second Seeker moves them to their own crosshair, so whichever HUD updates last wins.
-- **Won't fix:** the mod was written for one player per screen. Fixing it means keeping a separate set of bars for each HUD, and clearing each one up when its HUD or crosshair is replaced. That changes the code every player's bars depend on, and I can't confirm it works without a split-screen setup. An uploaded version can't be replaced, so I won't ship that untested for a case nobody has reported.
+**Cause:** `Plugin.overlay` is static, but each player's HUD has its own `CrosshairManager`, and `AfterUpdateCrosshair` runs for all of them every frame. A player who isn't Seeker hides the shared bars, and a second Seeker moves them to their own crosshair, so whichever HUD updates last wins.
+
+**Verdict:** Won't fix.
+
+This mod was written for one player per screen. Fixing it means keeping a separate set of bars for each HUD, and clearing each one up when its HUD or crosshair is replaced. That changes the code every player's bars depend on, for a bug that only happens in split-screen.
 
 ## Bugs And Ideas
 
