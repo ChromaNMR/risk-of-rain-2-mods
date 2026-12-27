@@ -29,6 +29,15 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | Prompt Warning | On | Puts MIMIC! in the open prompt |
 | Range | 150 | How far away the outline shows, in metres |
 
+## Known Bugs
+
+### Split-Screen: Outline Range Follows One Player
+
+In split-screen, the red outline shows or hides for everyone by how far one player is from the Mimic. The red chest and the MIMIC! prompt are not affected.
+
+- **Cause:** `Marker.Step` measures Range from `CameraRigController.readOnlyInstancesList[0]`, the first camera, and then draws the outline on every camera.
+- **Won't fix:** with one player per screen there is only one camera, so the first is always the right one. Fixing it means deciding the range for each camera as the outline is drawn, and I can't confirm that works without a split-screen setup. An uploaded version can't be replaced, so I won't ship that untested for a case nobody has reported, when the other two marks still work.
+
 ## Bugs And Ideas
 
 Post them on [GitHub](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues). For a bug, add your `BepInEx/LogOutput.log`.
