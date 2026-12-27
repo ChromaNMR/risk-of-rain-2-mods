@@ -21,7 +21,7 @@ namespace SeekerHud
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.seekerhud";
-        public const string Version = "1.0.2";
+        public const string Version = "1.0.3";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> ShowPetals, ShowBars, MoveArrows;
@@ -29,12 +29,12 @@ namespace SeekerHud
 
         static Overlay overlay;
         static FieldInfo currentPrefab;
-        static bool failed;
+        static bool failed;      // for the rest of this run
 
         void Awake()
         {
             Log = Logger;
-            ShowPetals = Config.Bind("Display", "Show Petal Bar", true, "Show the thin yellow petal bar under the cooldown bar. It grows one step per petal.");
+            ShowPetals = Config.Bind("Display", "Show Petal Bar", true, "Show the thin yellow petal bar above the cooldown bar. It grows one step per petal.");
             ShowBars = Config.Bind("Display", "Show Cooldown Bar", true, "Show the R cooldown bar under the crosshair.");
             MoveArrows = Config.Bind("Display", "Move Meditation Arrows", true, "Move the game's own meditation arrows up under the crosshair. Turn off to leave them where the game puts them.");
             BarY = Config.Bind("Layout", "Cooldown Bar Height", -48f, new ConfigDescription("Height of the R cooldown bar relative to the crosshair centre. Negative is below.", new AcceptableValueRange<float>(-300f, 300f)));
@@ -55,6 +55,8 @@ namespace SeekerHud
                 new Harmony(Guid).Patch(target, null,
                     new HarmonyMethod(typeof(Plugin).GetMethod("AfterUpdateCrosshair", BindingFlags.NonPublic | BindingFlags.Static)));
                 currentPrefab = AccessTools.Field(typeof(CrosshairManager), "currentCrosshairPrefab");
+                // What failed in the last run is tried again in this one.
+                Run.onRunStartGlobal += run => failed = false;
                 Log.LogInfo("SeekerHud loaded.");
             }
             catch (Exception e)
@@ -66,13 +68,13 @@ namespace SeekerHud
         // A failure here must never break the game's own crosshair code.
         static void AfterUpdateCrosshair(CrosshairManager __instance)
         {
-            // The game calls this every frame, so without the flag one error would repeat for the rest of the session.
+            // The game calls this every frame, so without the flag one error would repeat for the rest of the run.
             if (failed) return;
             try { Refresh(__instance); }
             catch (Exception e)
             {
                 failed = true;
-                Log.LogError("SeekerHud failed and is off until the next launch: " + e);
+                Log.LogError("SeekerHud failed and is off for this run: " + e);
                 if (overlay != null) overlay.Destroy();
                 overlay = null;
             }
@@ -105,7 +107,8 @@ namespace SeekerHud
 
             if (overlay == null || !overlay.Root) overlay = new Overlay();
             overlay.Attach(cc.transform);
-            overlay.Update(Petals(body), Cooldown(body));
+            // The game doesn't send other players' cooldowns, so while spectating a Seeker the bar would always read as ready.
+            overlay.Update(Petals(body), Cooldown(body), Util.HasEffectiveAuthority(body.gameObject));
         }
 
         // True when the live crosshair is drawing something, so the overlay appears and disappears with it.
@@ -183,14 +186,14 @@ namespace SeekerHud
         }
 
         // Everything is hidden at 7 petals, the maximum.
-        public void Update(int petals, float cooldown)
+        public void Update(int petals, float cooldown, bool cooldownKnown)
         {
             bool full = petals >= 7;
             SetVisible(!full);
             if (full) return;
 
             // R cooldown: fills outward from the centre, mirrored left and right. Full means ready.
-            Place(cooldownBack, cooldownFill, Plugin.ShowBars.Value, Plugin.BarLength.Value, Plugin.BarThickness.Value,
+            Place(cooldownBack, cooldownFill, Plugin.ShowBars.Value && cooldownKnown, Plugin.BarLength.Value, Plugin.BarThickness.Value,
                 Plugin.BarY.Value + Plugin.OffsetY.Value, 1f - cooldown);
             // Petals: a thinner bar that grows one seventh per petal.
             Place(petalBack, petalFill, Plugin.ShowPetals.Value, Plugin.PetalBarLength.Value, Plugin.PetalBarThickness.Value,

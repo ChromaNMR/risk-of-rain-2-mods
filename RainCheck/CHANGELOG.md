@@ -7,6 +7,7 @@
 - Fixed a bug where a teammate who typed `raincheck` could be told the host had locked End After Stage, when it can't be turned on in that run at all, such as in Simulacrum. They now see the real reason.
 - Fixed a bug where picking a save for another game mode showed the game's internal names, such as EclipseRun. It now says Eclipse.
 - Fixed a bug where a broken sound file in RainCheck's Sounds folder could freeze the game.
+- Fixed a bug where Escape or B on RainCheck's screen during a run closed the whole pause menu. It now goes back to the pause menu.
 
 ## 1.0.2
 

@@ -18,7 +18,7 @@ namespace MimicMarker
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.mimicmarker";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> RedChest, Outline, PromptWarning;
@@ -79,6 +79,7 @@ namespace MimicMarker
         static readonly Color OutlineColour = new Color(1f, 0.05f, 0.05f, 1f);
 
         const float RendererRefreshSeconds = 0.5f;
+        const float RetrySeconds = 5f;      // how long a Mimic goes unmarked after an error
 
         static readonly int ColourId = Shader.PropertyToID("_Color");
 
@@ -89,8 +90,8 @@ namespace MimicMarker
         EntityStateMachine bodyMachine, disguiseMachine;
         ModelLocator modelLocator;
         MaterialPropertyBlock block;
-        float nextRendererRefresh;
-        bool outlineOn, failed;
+        float nextRendererRefresh, retryAt;
+        bool outlineOn, errorLogged;
 
         void Awake()
         {
@@ -103,12 +104,14 @@ namespace MimicMarker
         // After the game's own model update, which rewrites each renderer's properties but leaves ones it doesn't use.
         void LateUpdate()
         {
-            if (failed) return;
+            if (Time.time < retryAt) return;
             try { Step(); }
             catch (Exception e)
             {
-                failed = true;
-                Plugin.Log.LogError("MimicMarker could not mark a Mimic: " + e);
+                retryAt = Time.time + RetrySeconds;
+                // Once per Mimic, because an error that doesn't pass would fill the log.
+                if (!errorLogged) Plugin.Log.LogError("MimicMarker could not mark a Mimic, and keeps trying every " + RetrySeconds + " seconds: " + e);
+                errorLogged = true;
                 try { Clear(); } catch (Exception) { }
             }
         }

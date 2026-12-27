@@ -7,6 +7,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using ChromaShared;
+using RoR2;
 using RoR2.UI;
 using TMPro;
 using UnityEngine;
@@ -18,14 +19,14 @@ namespace ActiveHexes
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.activehexes";
-        public const string Version = "1.1.0";
+        public const string Version = "1.1.1";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> ShowPanel, ShowEffects, ShowPersonal, ShowOthersOwn;
         internal static ConfigEntry<KeyboardShortcut> PanelKey;
         internal static ConfigEntry<float> PanelSize, MoveRight, MoveDown;
 
-        bool failed;
+        bool failed;      // for the rest of this run
 
         void Awake()
         {
@@ -49,6 +50,8 @@ namespace ActiveHexes
             MoveDown = Config.Bind("Layout", "Move Down", 0f, new ConfigDescription("Moves the icons down, in HUD units. Negative moves them up. The list stays under the scoreboard.",
                 new AcceptableValueRange<float>(-800f, 800f)));
             SettingsPage.Add(this, Config, Log, "Every player's active Hexes, and what each is doing to the run.");
+            // What failed in the last run is tried again in this one.
+            Run.onRunStartGlobal += run => { failed = false; Panel.RetryIcons(); };
             Log.LogInfo("ActiveHexes loaded.");
         }
 
@@ -79,7 +82,7 @@ namespace ActiveHexes
             {
                 failed = true;
                 Panel.Destroy();
-                Log.LogError("ActiveHexes failed and is off until the next launch: " + e);
+                Log.LogError("ActiveHexes failed and is off for this run: " + e);
             }
         }
     }

@@ -303,6 +303,12 @@ namespace ActiveHexes
             rt.localScale = new Vector3(scale, scale, scale);
         }
 
+        // For a new run: icons that didn't load are asked for again. Not sooner, because the game logs an error for each try.
+        public static void RetryIcons()
+        {
+            iconsAsked.RemoveWhere(def => { Sprite sprite; return !icons.TryGetValue(def, out sprite) || !sprite; });
+        }
+
         // Newer items carry only an address for their icon, so it is loaded once and the list redraws when it arrives.
         static Sprite IconFor(ItemDef def)
         {

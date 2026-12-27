@@ -87,16 +87,20 @@ namespace RainCheck
         // menu or leave the lobby.
         public static bool JustClosed { get { return closedOn == Time.frameCount; } }
 
-        // Escape or a controller's B: closes a player's items if they are open, and otherwise the screen. The next press does what
-        // it always does.
+        // Escape or a controller's B: closes a player's items if they are open, and otherwise the screen, which during a run goes
+        // back to the pause menu. The next press does what it always does.
         public static bool CloseOnCancel()
         {
             if (JustClosed) return true;
-            if (!InLobby) return false;
-            if (!PlayersPanel.CloseItems()) Close(true);
+            if (!root) return false;
+            if (!PlayersPanel.CloseItems()) Close(inLobby);
             closedOn = Time.frameCount;
             return true;
         }
+
+        // True for the pause menu that the screen is over during a run, which would close on B and take the screen with it. Only
+        // that menu, so B still works in anything else that is open.
+        public static bool IsOver(Component menu) { return root && !inLobby && root.transform.IsChildOf(menu.transform); }
 
         // Over the lobby, next to the strip that opened it.
         public static void OpenInLobby(Tab first)

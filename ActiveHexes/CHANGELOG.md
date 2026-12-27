@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed a bug where one error kept the icons and the list off until you restarted the game. They now come back in the next run.
+- Fixed a bug where a Hex icon that failed to load stayed blank until you restarted the game. It is now loaded again in the next run.
+
 ## 1.1.0
 
 - The icons are now in one row under your health bar, with the same tilt. They used to share the left side with the ally list, and got pushed out of place by a long one.

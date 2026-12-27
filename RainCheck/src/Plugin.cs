@@ -243,7 +243,7 @@ namespace RainCheck
             Safe("hiding the tutorial box", () => Lobby.AfterLobbyUpdate(__instance));
         }
 
-        // Escape, which in the lobby opens the pause menu.
+        // Escape, which in the lobby opens the pause menu, and during a run closes it.
         static bool BeforeTogglePause()
         {
             bool runOriginal = true;
@@ -251,11 +251,11 @@ namespace RainCheck
             return runOriginal;
         }
 
-        // A controller's B, which presses the lobby's Back. Every frame for every such button, so it returns at once when the
+        // A controller's B, which presses the lobby's Back, and during a run closes the pause menu. Every frame for every such button, so it returns at once when the
         // screen or the menu over Back is not open. While one is, Back doesn't hear B at all, and the first B closes that.
         static bool BeforeGamepadInput(RoR2.UI.HGGamepadInputEvent __instance)
         {
-            if (!SavesScreen.InLobby && !SavesScreen.JustClosed && !LeaveMenu.TakesCancel) return true;
+            if (!SavesScreen.InLobby && !SavesScreen.JustClosed && !LeaveMenu.TakesCancel && !SavesScreen.IsOver(__instance)) return true;
             if (__instance.actionName != "UICancel") return true;
             Safe("closing a RainCheck screen", () =>
             {
