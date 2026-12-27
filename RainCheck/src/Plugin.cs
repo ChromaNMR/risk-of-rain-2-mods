@@ -24,7 +24,7 @@ namespace RainCheck
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "chroma.raincheck";
-        public const string Version = "1.0.3";
+        public const string Version = "1.1.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -93,7 +93,7 @@ namespace RainCheck
                 "and closing it resumes. Needs the lobby's Allow Multiplayer Pause. Off: the menu opens without pausing, " +
                 "and its Pause button pauses.");
             TeammatesCanToggle = Config.Bind("Checkpoint & End", "Teammates Can Toggle", true,
-                "On: any player can type raincheck in chat to turn End After Stage on or off, with a 5 second wait between " +
+                "On: any player can type raincheck or save in chat to turn End After Stage on or off, with a 5 second wait between " +
                 "toggles so two players typing it together don't cancel out. Off: only the host can, by key, chat or the pause menu.");
             MarkAllSeen = Config.Bind("Menu", "Mark All Seen", false,
                 "On: clears every NEW tag on your profile (logbook, characters, skills, skins, artifacts) and keeps them " +
@@ -288,7 +288,7 @@ namespace RainCheck
         {
             if (__0.userArgs == null || __0.userArgs.Count == 0) return;
             string text = string.Join(" ", __0.userArgs.ToArray()).Trim();
-            if (!string.Equals(text, CheckpointEnd.ChatWord, StringComparison.OrdinalIgnoreCase)) return;
+            if (!CheckpointEnd.IsChatWord(text)) return;
             var user = __0.sender;
             Safe("toggling End After Stage from chat", () => CheckpointEnd.OnChatWord(user));
         }

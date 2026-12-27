@@ -60,7 +60,7 @@ namespace RainCheck
                 Head("Checkpoint & End", "End " + Plugin.EndKey.Value + Names.Sep + "Safety " + Plugin.SafetyKey.Value);
                 if (Run.instance)
                     Add("End After Stage", "Saves and ends this run at the next stage exit.\nFor this run only.", () => CheckpointEnd.AfterStage, () => CheckpointEnd.ToggleFromMenu());
-                Add("Teammates Can Toggle", "Anyone can type raincheck in chat to turn End After Stage on or off.\nOff: only you can.", Plugin.TeammatesCanToggle);
+                Add("Teammates Can Toggle", "Anyone can type raincheck or save in chat to turn End After Stage on or off.\nOff: only you can.", Plugin.TeammatesCanToggle);
                 Func<bool> shared = () => Plugin.TeammatesCanToggle.Value;
                 Add("Host Lock", "Once you change End After Stage, teammates can't until the next stage.\nOff: they can change it back.", Plugin.HostLock, shared);
                 Add("Exit Lock", "Teammates can't change it once a teleporter or portal exit starts.\nOff: they can until the stage loads.", Plugin.ExitLock, shared);

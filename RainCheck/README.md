@@ -104,7 +104,7 @@ Ends the session on the end screen instead of quitting, so everyone sees the run
 
 With [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) installed, the end screen also has a Damage tab.
 
-- **End After Stage (F4):** the next teleporter or portal saves the run at the new stage and ends it there. Teammates can type `raincheck` in chat to turn it on or off, unless you turn that off.
+- **End After Stage (F4):** the next teleporter or portal saves the run at the new stage and ends it there. Teammates can type `raincheck` or `save` in chat to turn it on or off, unless you turn that off.
 - **End Now (F1, then F4):** F1 turns the safety off, then F4 saves and ends the run after a 5-second warning. The safety is back on at the start of every run, so a stray F4 won't end one on the spot.
 
 An orange **RC** square left of the health bar means End After Stage is on. A red **ARMED** box means the safety is off, so F4 ends the run.
@@ -142,7 +142,7 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 | Auto Resume | Off | Starting a run carries on your last one, unless it ended or you abandoned it |
 | Prefer RainCheck | Off | Keeps Auto Resume working beside another save mod |
 | Safety Key, End Key | F1, F4 | The Checkpoint & End keys |
-| Teammates Can Toggle | On | Anyone can type `raincheck` to turn End After Stage on or off |
+| Teammates Can Toggle | On | Anyone can type `raincheck` or `save` to turn End After Stage on or off |
 | Host Lock, Exit Lock | On | Stop teammates changing End After Stage after you have, or once a stage exit starts |
 | Pause On Escape | Off | The pause menu pauses a multiplayer run for everyone. Needs the lobby's Allow Multiplayer Pause |
 | Mark All Seen | Off | Clears every NEW tag on your profile and keeps them clear. Turning it off doesn't bring them back |
@@ -167,10 +167,13 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 
 ### Split-Screen: A Second Controller Can't Cancel
 
-With two controllers in split-screen, opening Lobby Setup or Default Friends disables the cancel button (B on Xbox, Circle on PlayStation) for every player except the one whose panel it is.
+**Issue:** With two controllers in split-screen, opening Lobby Setup or Default Friends disables the cancel button (B on Xbox, Circle on PlayStation) for every player except the one whose panel it is.
 
-- **Cause:** while either is open, `Overlay.BeforeGamepadInput` returns `false` for every `UICancel` event, but only polls the panel owner's `Rewired.Player`.
-- **Won't fix:** the block is deliberate, because otherwise the same press would also leave the lobby. Fixing it means changing code that handles every cancel press, and I can't confirm that works without a split-screen setup. An uploaded version can't be replaced, so I won't ship an untested input change for a case nobody has reported.
+**Cause:** While either is open, `Overlay.BeforeGamepadInput` returns `false` for every `UICancel` event, but only polls the panel owner's `Rewired.Player`.
+
+**Verdict:** Won't fix.
+
+The block is deliberate, because otherwise the same press would also leave the lobby. Fixing it means changing code that handles every cancel press, for a bug that only happens in split-screen.
 
 ## Bugs And Ideas
 

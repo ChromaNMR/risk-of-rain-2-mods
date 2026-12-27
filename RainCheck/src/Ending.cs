@@ -28,8 +28,9 @@ namespace RainCheck
         const float LingerSeconds = 5f;
         const float GlowSeconds = 1.9f;     // the game's glow ends at 2 seconds
         const float RepeatPressSeconds = 0.75f;
-        const float ChatCooldownSeconds = 5f;  // so two players typing raincheck together don't cancel each other out
-        public const string ChatWord = "raincheck";
+        const float ChatCooldownSeconds = 5f;  // so two players typing a chat word together don't cancel each other out
+        // Either one, alone in a message and in any case, so "save me" does nothing.
+        static readonly string[] ChatWords = { "raincheck", "save" };
 
         enum Phase { Idle, Countdown, Vanish, Linger }
 
@@ -163,7 +164,9 @@ namespace RainCheck
             ToggleAfterStage(HostName(), false, true);
         }
 
-        // A player typed raincheck in chat. Runs on the host for every player's message, the host's included.
+        public static bool IsChatWord(string text) { return ChatWords.Contains(text, StringComparer.OrdinalIgnoreCase); }
+
+        // A player typed one of the chat words. Runs on the host for every player's message, the host's included.
         public static void OnChatWord(NetworkUser user)
         {
             if (!NetworkServer.active || !Run.instance || phase != Phase.Idle || !user) return;

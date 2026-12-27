@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.0.3
+## 1.1.0
 
+- Typing `save` in chat now turns End After Stage on or off, the same as `raincheck`.
 - Fixed a bug where dying during End Now's countdown wasn't recorded as a defeat, so Auto Resume offered to carry on that run.
 - Fixed a bug where Lobby Setup or Default Friends stayed open behind the saves screen, so one press of Escape or B closed both. Opening the saves screen now closes them.
 - Fixed a bug where a teammate who typed `raincheck` could be told the host had locked End After Stage, when it can't be turned on in that run at all, such as in Simulacrum. They now see the real reason.
