@@ -3,6 +3,7 @@
 ## 1.4.0
 
 - **Hold Tab for more.** While the scoreboard is open, the live graph opens under it at the scoreboard's full width, with buttons for the last 1, 5, 10 or 20 minutes.
+- The live graph now shows **Damage Per Minute**: each line rises in a fight and falls after it. Before, it showed the damage added up over the time on the graph.
 - Press a player on Tab to see what their damage came from. The list is as long as there is room for, with their biggest hit under it.
 - With LookingGlass, its stats now make room for the damage panel. Each stat is Pin, 1, 2 or 3: when space runs short, 3 hides first, then 2, then 1, and Pin never does. To set them, hold Tab and press **Priority** beside Stats. Turn off Hide Stats To Make Room to always see every stat.
 - Your Top Sources is now only there while the scoreboard is open. Show Top Sources During Play brings it back to the rest of the run.

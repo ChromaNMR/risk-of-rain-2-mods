@@ -15,7 +15,7 @@ namespace PartyDamage
         static readonly Color Back = new Color(0.04f, 0.05f, 0.07f, 0.78f);
         const float Tall = 400f, Gap = 6f, Side = 15f, Head = 40f, Foot = 4f, HeadSize = 18f, LabelSize = 13f, Scale = 1.6f;
         const float ShutHeight = 36f, Least = 120f;     // with less room than this only the title shows
-        const float ChipWidth = 27f, ChipGap = 4f, ArrowRoom = 24f;
+        const float ChipWidth = 34f, ChipGap = 4f, ArrowRoom = 24f;
         static readonly int[] minutes = { 1, 5, 10, 20 };
 
         class Title
@@ -112,7 +112,7 @@ namespace PartyDamage
                     place.layer = part.Rect.gameObject.layer;
                     place.transform.SetParent(part.Rect, false);
                     Parts.Stretch((RectTransform)place.transform, new Vector2(1f, 0f), Vector2.one, new Vector2(-right - ChipWidth, 7.5f), new Vector2(-right, -7.5f));
-                    title.Chips[i] = Widgets.Button(place.transform, PlayerBars.Font, 14.5f, chosen.ToString(), () => { Plugin.GraphMinutes.Value = chosen; PlayerBars.Refresh(); });
+                    title.Chips[i] = Widgets.Button(place.transform, PlayerBars.Font, 14.5f, chosen + "m", () => { Plugin.GraphMinutes.Value = chosen; PlayerBars.Refresh(); });
                     right += ChipWidth + ChipGap;
                 }
             }

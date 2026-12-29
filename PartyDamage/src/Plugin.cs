@@ -67,7 +67,7 @@ namespace PartyDamage
             ShowMostDamage = Config.Bind("Panel", "Show Most Damage Dealt", false,
                 "Only in the Classic style. Show each player's biggest single hit and its cause under Total Damage, counting hits by their minions. Off keeps the panel short. The report key and the text file have it either way.");
             ShowGraph = Config.Bind("Panel", "Show Live Graph", true,
-                "Show a graph of the damage each player and their minions dealt over the last few minutes, in every style but Short. Each line is in the same colour as that player's bar or name. In Bars And Your Sources it gets shorter to stay above your skill icons, and hides when there is too little room.");
+                "Show a graph of each player's damage per minute, minions included, in every style but Short. It rises in a fight and falls after it. Each line is in the same colour as that player's bar or name. In Bars And Your Sources it gets shorter to stay above your skill icons, and hides when there is too little room.");
             SourcesInPlay = Config.Bind("Panel", "Show Top Sources During Play", false,
                 "Only in Bars And Your Sources. On lists what dealt most of your damage all the time, which takes the room of about four of LookingGlass's stats. Off lists it only while the scoreboard is open.");
             GraphMinutes = Config.Bind("Panel", "Live Graph Minutes", 5,

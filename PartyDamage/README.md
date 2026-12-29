@@ -9,7 +9,7 @@ Shows every player's damage live, what most of yours came from, and a graph of t
 ## In A Run
 
 - **Total Damage:** each player's total, their share of the team's damage and a bar. Drones, turrets and other allies count towards their owner. When players share a survivor, a small diamond in each player's colour tells their icons apart.
-- **Live graph:** the damage each player dealt over the last 5 minutes. Every line starts at zero, so its height on the right is that player's damage in that time. Dashed lines mark the start of a stage.
+- **Damage Per Minute:** a live graph of the last 5 minutes. A line's height is what that player dealt in the minute before, so it rises in a fight and falls after it. Dashed lines mark the start of a stage.
 
 The panel sits on the right, under the objective. With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) it goes inside that mod's stats panel, under your own stats. When it would reach your skill icons, stats hide and the graph shrinks until it fits. **F7** shows or hides the whole panel.
 
@@ -17,7 +17,7 @@ The panel sits on the right, under the objective. With [LookingGlass](https://th
 
 Hold Tab for the rest. The mouse works on all of it.
 
-- **The graph** opens under the scoreboard, as wide as the scoreboard. Press **1**, **5**, **10** or **20** for how many minutes it covers.
+- **The graph** opens under the scoreboard, as wide as the scoreboard. Press **1m**, **5m**, **10m** or **20m** for how many minutes it covers.
 - **Your Top Sources:** what dealt most of your damage: a skill, an item, equipment, a minion, or damage over time like Bleed. Press another player to see theirs.
 - **Titles:** press one to fold that part away until you close the game. A folded graph is gone during play too.
 

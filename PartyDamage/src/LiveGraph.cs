@@ -1,6 +1,6 @@
-// The live graph in the damage section: how much each player and their minions dealt over the last few minutes of the run.
-// Every line starts at zero on the left edge, so its height on the right is that player's damage in the time shown.
-// Whole-run totals would squash the lines flat late in a run, when everyone's total dwarfs the last few minutes.
+// The live graph in the damage section: each player's damage per minute, minions included, over the last few minutes of the run.
+// A line's height is what that player dealt in the minute before, so it rises in a fight and falls after it.
+// Totals would only ever climb, and late in a run they would dwarf the last few minutes and squash the lines flat.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,7 +15,7 @@ namespace PartyDamage
     {
         public Color32 Colour;
         public Texture Portrait;
-        public List<Vector2> Points = new List<Vector2>();   // run seconds, damage since the left edge
+        public List<Vector2> Points = new List<Vector2>();   // run seconds, damage in the minute before
     }
 
     class GraphData
@@ -41,6 +41,7 @@ namespace PartyDamage
         };
         static string[] GraphColours { get { return colourSets[(int)Plugin.ColourBlind.Value]; } }
         const int MaxPoints = 200;   // per line; more can't be seen at this size
+        const float RateSeconds = 60f;   // each point is the damage in this long before it. Shorter is too jumpy to read
 
         // Seconds between the times along the bottom: the first that gives five or fewer.
         static readonly float[] timeSteps = { 5f, 10f, 15f, 30f, 60f, 120f, 300f, 600f };
@@ -82,6 +83,14 @@ namespace PartyDamage
             return t;
         }
 
+        // A total at `t`, between the readings either side of it. `i` is where the last look ended, so looks have to go forward in time.
+        static double TotalAt(List<float> times, List<double> totals, float t, ref int i)
+        {
+            while (i < times.Count - 1 && times[i + 1] <= t) i++;
+            if (t <= times[i] || i == times.Count - 1) return totals[i];
+            return totals[i] + (totals[i + 1] - totals[i]) * (t - times[i]) / (times[i + 1] - times[i]);
+        }
+
         // The last `seconds` of the run from the samples, ending at the totals as they are now.
         public static GraphData Window(float seconds)
         {
@@ -109,6 +118,9 @@ namespace PartyDamage
             for (int i = first + 1; i < samples.Count; i++)
                 if (samples[i].Stage != samples[i - 1].Stage && samples[i].Time > data.Start) data.Stages.Add(samples[i].Time);
             int step = 1 + (samples.Count - first) / MaxPoints;
+            // The first point needs the minute before it too.
+            int back = first;
+            while (back > 0 && samples[back].Time > data.Start - RateSeconds) back--;
 
             foreach (var row in Rows())
             {
@@ -116,27 +128,31 @@ namespace PartyDamage
                 if (name == null) continue;
                 var line = new GraphLine { Colour = Colour(name), Portrait = Portrait(row.Master) };
 
-                double from = -1;   // this player's total at the left edge
-                for (int i = first; i < samples.Count; i++)
+                var times = new List<float>();
+                var totals = new List<double>();
+                var at = new List<float>();     // when to draw a point
+                for (int i = back; i < samples.Count; i++)
                 {
                     ulong v;
                     var s = samples[i];
                     if (s.Time >= now || !s.Totals.TryGetValue(name, out v)) continue;
-                    if (from < 0)
-                    {
-                        from = v;
-                        ulong next;
-                        // The left edge usually falls between two samples.
-                        if (s.Time < data.Start && i + 1 < samples.Count && samples[i + 1].Totals.TryGetValue(name, out next) && samples[i + 1].Time > s.Time)
-                            from += ((double)next - v) * Math.Min(1.0, (data.Start - s.Time) / (samples[i + 1].Time - s.Time));
-                        line.Points.Add(new Vector2(Mathf.Max(s.Time, data.Start), 0f));
-                        continue;
-                    }
-                    if ((i - first) % step == 0) line.Points.Add(new Vector2(s.Time, (float)Math.Max(0.0, v - from)));
+                    times.Add(s.Time);
+                    totals.Add(v);
+                    // Counted from the start of the run and not of the graph, so the same samples are left out each time and the lines keep still.
+                    if (s.Time > data.Start && i % step == 0) at.Add(s.Time);
                 }
-                if (from < 0) continue;
-                line.Points.Add(new Vector2(now, (float)Math.Max(0.0, row.Total - from)));
-                data.Max = Mathf.Max(data.Max, line.Points[line.Points.Count - 1].y);
+                if (times.Count == 0) continue;
+                at.Insert(0, Mathf.Max(times[0], data.Start));
+                at.Add(now);
+                times.Add(now);
+                totals.Add(row.Total);
+                int late = 0, early = 0;
+                foreach (float t in at)
+                {
+                    float dealt = (float)Math.Max(0.0, TotalAt(times, totals, t, ref late) - TotalAt(times, totals, t - RateSeconds, ref early));
+                    line.Points.Add(new Vector2(t, dealt));
+                    data.Max = Mathf.Max(data.Max, dealt);
+                }
                 data.Lines.Add(line);
             }
             // Turned round first, so on a tie the player with the bigger total is still the one on top.
@@ -181,8 +197,8 @@ namespace PartyDamage
         static TextMeshProUGUI heading;
         static float headRoom;
 
-        // The graph's lines start at zero, so without this they look like the totals above and put the players in the wrong order.
-        internal static string Heading { get { return Plugin.GraphMinutes.Value == 1 ? "Last Minute" : "Last " + Plugin.GraphMinutes.Value + " Minutes"; } }
+        // Without this the lines look like the totals above and put the players in the wrong order.
+        internal const string Heading = "Damage Per Minute";
 
         static GameObject root;
         static Transform holder;
