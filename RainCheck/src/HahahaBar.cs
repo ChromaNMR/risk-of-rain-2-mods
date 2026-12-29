@@ -16,8 +16,8 @@ namespace RainCheck
         // The lines, one for each difficulty before HAHAHA. {0} is who isn't ready.
         static readonly string[] toYou =
         {
-            "Whenever You're Ready", "No Rush", "Okay, Some Rush", "Waiting. On. You.",
-            "It's The Big Green Button", "PRESS IT", "I SEE YOU", "I'M COMING FOR YOU"
+            "Waiting On Your Go", "Can't Decide?", "Waiting. On. You.", "You There?",
+            "It's The Big Green Button", "PRESS \"READY\"", "I WILL FIND YOU", "I'M COMING FOR YOU"
         };
         static readonly string[] aboutThem =
         {
