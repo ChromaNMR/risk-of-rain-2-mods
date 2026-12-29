@@ -8,6 +8,7 @@
 - With LookingGlass, its stats now make room for the damage panel. Each stat is Pin, 1, 2 or 3: when space runs short, 3 hides first, then 2, then 1, and Pin never does. To set them, hold Tab and press **Priority** beside Stats. Turn off Hide Stats To Make Room to always see every stat.
 - Your Top Sources is now only there while the scoreboard is open. Show Top Sources During Play brings it back to the rest of the run.
 - Press a title on Tab to fold that part away, and again to open it.
+- The crosshair fades out while the scoreboard is open, so it doesn't cover the graph. Turn off Hide Crosshair On Tab to keep it.
 - The panel reacts as soon as objectives are added or finished, and its parts slide into place.
 - Fixed a bug where the times under the live graph ran into each other late in a long run.
 

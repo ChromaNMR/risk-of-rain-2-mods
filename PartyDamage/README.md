@@ -84,6 +84,7 @@ You can change these in the game with [Risk Of Options](https://thunderstore.io/
 | Show Live Graph | On | Every style but Short |
 | Show Top Sources During Play | Off | On lists your sources all the time, which takes the room of about four stats |
 | Live Graph Minutes | 5 | 1 to 20. Fewer shows recent fights in more detail. The buttons on Tab change it too |
+| Hide Crosshair On Tab | On | Off keeps the crosshair over the scoreboard and the graph |
 | Hide Stats To Make Room | On | With LookingGlass. Off always shows every stat, and the panel gives up its graph, sources and players instead |
 | Pinned Stats, Priority 1 Stats, Priority 2 Stats | A list each | What the Priority button sets, for changing in the config file. A stat in none of them is a 3 |
 | Panel Under Objective | On | Off lets you place the panel yourself, without LookingGlass |

@@ -41,7 +41,7 @@ namespace PartyDamage
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<KeyboardShortcut> ReportKey, HudKey, GraphKey;
-        internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits, UnderObjective, SourcesInPlay;
+        internal static ConfigEntry<bool> ShowHud, ShowSplit, ShowMostDamage, ShowGraph, ExportTopHits, UnderObjective, SourcesInPlay, HideCrosshair;
         internal static ConfigEntry<int> TopHitsKept, GraphMinutes;
         internal static ConfigEntry<PanelStyle> Style;
         internal static ConfigEntry<ColourBlindMode> ColourBlind;
@@ -73,6 +73,8 @@ namespace PartyDamage
             GraphMinutes = Config.Bind("Panel", "Live Graph Minutes", 5,
                 new ConfigDescription("How many minutes of the run the live graph covers. More shows a longer trend; fewer shows recent fights in more detail.",
                     new AcceptableValueRange<int>(1, 20)));
+            HideCrosshair = Config.Bind("Panel", "Hide Crosshair On Tab", true,
+                "On fades the crosshair out while the scoreboard is open, so it doesn't cover the graph or show through the scoreboard. Off keeps it, for aiming with the scoreboard open.");
             HudKey = Config.Bind("Panel", "Panel Key", new KeyboardShortcut(KeyCode.F7), "Shows or hides the panel during a run.");
             HudX = Config.Bind("Panel", "Panel X", 1536f, new ConfigDescription("Distance of the panel from the left edge, in UI pixels on a 1920 by 1080 screen. Only with Panel Under Objective off, and without LookingGlass.",
                 new AcceptableValueRange<float>(0f, 1900f)));
@@ -163,6 +165,7 @@ namespace PartyDamage
                     PlayerBars.Refresh();
                 }
                 if (show) PlayerBars.Animate();
+                Crosshair.Animate(show && HideCrosshair.Value);
                 if (!show) { Section = null; nextSection = 0f; HideParts(); }
                 if (show && !Integrated) Hud.Refresh(); else Hud.Hide();
             }
