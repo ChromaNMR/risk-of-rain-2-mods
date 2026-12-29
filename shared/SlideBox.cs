@@ -1,5 +1,6 @@
 // A box in the HUD whose parts slide in from the right, top first, and slide out the same way backwards. The box grows and shrinks
-// with them. It moves the way RainCheck's lobby does, so the mods look like they belong together.
+// with them. It moves the way RainCheck's lobby does, so the mods look like they belong together, only quicker, because it opens in
+// the middle of a fight.
 // Compiled into each mod that uses it, so no mod needs another to be installed.
 using System;
 using System.Collections.Generic;
@@ -14,12 +15,12 @@ namespace ChromaShared
     // Tune the motion here, in seconds.
     static class Motion
     {
-        public const float PartsAt = 0.12f;         // when the first part starts, once the box has room for it
-        public const float Spread = 0.22f;          // from the first part starting to the last
-        public const float PartSeconds = 0.2f;      // each part arriving
-        public const float BoxSeconds = 0.34f;      // the box growing
+        public const float PartsAt = 0.09f;         // when the first part starts, once the box has room for it
+        public const float Spread = 0.16f;          // from the first part starting to the last
+        public const float PartSeconds = 0.15f;     // each part arriving
+        public const float BoxSeconds = 0.25f;      // the box growing
         public const float CloseSpeed = 1.5f;       // how much faster it closes than it opens
-        public const float LeavingFirst = 0.13f;    // how long a shrinking box waits for the parts that leave
+        public const float LeavingFirst = 0.1f;     // how long a shrinking box waits for the parts that leave
         public const float Shift = 30f;             // how far to the right a part starts, in HUD units
 
         // Unscaled, so it still moves while the game is paused. Capped, so a slow frame doesn't skip the motion.

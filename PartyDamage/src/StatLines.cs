@@ -15,7 +15,7 @@ namespace PartyDamage
     {
         // In lines of the stats' own text.
         const float TitleExtra = 0.125f;    // the title is a little bigger than the rest
-        const float SwapLate = 0.16f;       // seconds more before the stats or their priorities arrive, when they swap places
+        const float SwapLate = 0.12f;       // seconds more before the stats or their priorities arrive, when they swap places
         const float ShutHeight = 1.7f, EditHead = 2.35f, EditFoot = 0.35f, LeastRow = 0.8f;
 
         class Drawn

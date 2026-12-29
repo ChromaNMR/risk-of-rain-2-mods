@@ -26,13 +26,13 @@ namespace RainCheck
             // Before the setting is made, which writes it to the file.
             bool isNew = !File.Exists(config.ConfigFilePath) || !File.ReadAllLines(config.ConfigFilePath).Any(l => l.StartsWith(wait));
             WaitForEveryone = config.Bind("Lobby", wait, false,
-                "Host only. On: the run starts only when every player in the lobby has pressed Ready. Off: it starts when the countdown ends, as in the normal game. Also in the lobby, under Lobby Setup.");
+                "Host only. On: the run starts only when every player in the lobby has pressed Ready, 1 second after the last one. Off: it starts when the countdown ends, as in the normal game. Also in the lobby, under Lobby Setup.");
             HideClock = config.Bind("Lobby", "Hide Countdown Clock", false,
                 "Host only. On: hides the lobby countdown while Wait For Everyone is on, since it no longer starts the run. Off: it shows, and stops at zero. Does nothing with Wait For Everyone off.");
             ShowLine = config.Bind("Lobby", "Show Waiting Line", true,
                 "On: once the countdown has ended, a line under the lobby box names who isn't ready. Off: nothing is shown. Only changes your own screen, in your own lobby or a friend's.");
             ShowHahaha = config.Bind("Lobby", "Show HAHAHA", false,
-                "On: the waiting line scrolls HAHAHA instead of naming who isn't ready. Does nothing with Show Waiting Line off.");
+                "On: the waiting line is a difficulty bar. It starts polite, gets ruder the longer somebody isn't ready, and ends in HAHAHA. With several people missing it says how many, not who. Off: it names them. Does nothing with Show Waiting Line off.");
             try { CarryOver(isNew); }
             catch (Exception e) { Plugin.Log.LogWarning("Could not carry over HostReady's settings: " + e.Message); }
         }
@@ -53,15 +53,34 @@ namespace RainCheck
 
         public static void Start(Harmony h)
         {
-            // Both found before either is patched, so a game update that removes one leaves the lobby as the game made it.
+            // All found before any is patched, so a game update that removes one leaves the lobby as the game made it.
             var finishVote = LobbyTools.Find(typeof(VoteController), "FinishVote");
+            var serverUpdate = LobbyTools.Find(typeof(VoteController), "ServerUpdate");
             var updateElements = LobbyTools.Find(typeof(VoteInfoPanelController), "UpdateElements");
             // The lobby's Ready button is a vote. When the vote ends (everyone voted, or the countdown
             // hit zero) the game calls VoteController.FinishVote, which starts the launch. Skipping it
             // while any player has not voted leaves the lobby as it was; the game calls it again every frame.
             h.Patch(finishVote, prefix: new HarmonyMethod(typeof(ReadyWait), "BeforeFinishVote"));
+            h.Patch(serverUpdate, prefix: new HarmonyMethod(typeof(ReadyWait), "BeforeServerUpdate"));
             // The vote panel redraws here every frame: the countdown clock is hidden and the line drawn.
             h.Patch(updateElements, postfix: new HarmonyMethod(typeof(ReadyWait), "AfterUpdateElements"));
+        }
+
+        // Once the last player is ready the game cuts the countdown to a few seconds, in case somebody changes their mind. When
+        // everyone had to press Ready there is nobody left to wait for, so it is this long instead.
+        const float ReadySeconds = 1f;
+        static VoteController lobbyVote;
+        static float gameSeconds;       // what the game had, for when Wait For Everyone is turned off again
+
+        public static void BeforeServerUpdate(VoteController __instance)
+        {
+            if (__instance != lobbyVote)
+            {
+                if (!__instance.GetComponent<PreGameController>()) return;
+                lobbyVote = __instance;
+                gameSeconds = __instance.minimumTimeBeforeProcessing;
+            }
+            __instance.minimumTimeBeforeProcessing = WaitForEveryone.Value ? Mathf.Min(gameSeconds, ReadySeconds) : gameSeconds;
         }
 
         // How long the countdown has sat at zero without the lobby launching.

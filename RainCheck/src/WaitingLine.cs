@@ -1,6 +1,7 @@
-// The line shown while the lobby holds at zero: who isn't ready, or HAHAHA scrolling left. It sits under the countdown box, or
+// The line shown while the lobby holds at zero: who isn't ready, or a bar that climbs to HAHAHA. It sits under the countdown box, or
 // under RainCheck's own strip (LobbyStatus.cs) when that is there, so the two stack instead of overlapping.
-// It is a clipped container, so its text never spills outside the box's width.
+// It is a clipped container, so its text never spills outside the box's width. The bar is the game's own (HahahaBar.cs), and
+// only scrolling text if a game update takes that away.
 using System.Collections.Generic;
 using System.Text;
 using RoR2;
@@ -14,12 +15,17 @@ namespace RainCheck
     {
         const float Speed = 5f;     // pixels per second; the scroll speed lives here
         const float Gap = 6f;       // space between the strip and whatever sits above it
+        const float BarGap = 3f;    // the same for the bar, which is taller
+        const float ArriveSeconds = 0.2f, Shift = 30f;      // sliding in from the right, like the rest of RainCheck's lobby
         const string Repeat = "HAHAHA";
         static GameObject strip;
         static RectTransform box;
         static RectTransform text;
         static TMPro.TMP_Text label;
         static bool scrolling;      // which of the two the strip was built for
+        static bool asBar;          // HAHAHA in the game's own bar
+        static CanvasGroup group;
+        static float there;         // 0 to 1, how far it has arrived
         static float unit;          // width of one repeat, so the scroll can loop seamlessly
         static readonly Vector3[] corners = new Vector3[4];
 
@@ -28,12 +34,17 @@ namespace RainCheck
             if (strip && scrolling != ReadyWait.ShowHahaha.Value) { Object.Destroy(strip); strip = null; }
             if (!strip) Build(panel);
             if (!strip) return;
-            strip.SetActive(true);
+            if (!strip.activeSelf) { there = 0f; strip.SetActive(true); HahahaBar.Restart(); }
+            there = Mathf.Min(1f, there + Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / ArriveSeconds);
+            group.alpha = 1f - (1f - there) * (1f - there) * (1f - there);
             Place();
-            if (scrolling) text.anchoredPosition = new Vector2(-((Time.unscaledTime * Speed) % unit), 0f);
+            bool you;
+            var names = Waiting(vote, out you);
+            if (asBar) HahahaBar.Step(names, you);
+            else if (scrolling) text.anchoredPosition = new Vector2(-((Time.unscaledTime * Speed) % unit), 0f);
             else
             {
-                string waiting = Waiting(vote);
+                string waiting = "Waiting for " + string.Join(", ", names.ToArray());
                 if (label.text != waiting) label.text = waiting;
             }
         }
@@ -43,8 +54,10 @@ namespace RainCheck
             if (strip) strip.SetActive(false);
         }
 
-        static string Waiting(VoteController vote)
+        // `you`: this screen's own player is one of them.
+        static List<string> Waiting(VoteController vote, out bool you)
         {
+            you = false;
             var names = new List<string>();
             for (int i = 0; i < vote.GetVoteCount(); i++)
             {
@@ -53,8 +66,10 @@ namespace RainCheck
                 var user = v.networkUserObject.GetComponent<NetworkUser>();
                 // A < in a name would start a text tag.
                 if (user && !string.IsNullOrEmpty(user.userName)) names.Add(user.userName.Replace("<", "").Replace(">", ""));
+                if (user && user.isLocalPlayer) you = true;
             }
-            return names.Count == 0 ? "Waiting for everyone" : "Waiting for " + string.Join(", ", names.ToArray());
+            if (names.Count == 0) names.Add("everyone");
+            return names;
         }
 
         // Every frame, since RainCheck's strip can appear or go after this one is built. Measured from corners in
@@ -72,7 +87,7 @@ namespace RainCheck
             Vector3 a = parent.InverseTransformPoint(corners[0]), b = parent.InverseTransformPoint(corners[2]);
             var rt = (RectTransform)strip.transform;
             float left = Mathf.Min(a.x, b.x), width = Mathf.Abs(b.x - a.x);
-            rt.localPosition = new Vector3(left + rt.pivot.x * width, bottom - Gap, 0f);
+            rt.localPosition = new Vector3(left + rt.pivot.x * width + Shift * (1f - group.alpha), bottom - (asBar ? BarGap : Gap), 0f);
         }
 
         static void Build(VoteInfoPanelController panel)
@@ -82,7 +97,11 @@ namespace RainCheck
             if (!box || !panel.timerLabel) return;
             scrolling = ReadyWait.ShowHahaha.Value;
 
-            var go = new GameObject("RainCheckWaitingLine", typeof(RectTransform), typeof(RectMask2D), typeof(LayoutElement));
+            var go = new GameObject("RainCheckWaitingLine", typeof(RectTransform), typeof(CanvasGroup), typeof(LayoutElement));
+            go.SetActive(false);
+            go.layer = box.gameObject.layer;
+            group = go.GetComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
             go.GetComponent<LayoutElement>().ignoreLayout = true;   // the panel's layout must not move it
             var rt = (RectTransform)go.transform;
             rt.SetParent(box.parent, false);
@@ -93,6 +112,16 @@ namespace RainCheck
             rt.sizeDelta = size;
             rt.anchoredPosition = box.anchoredPosition + new Vector2(0f, -(size.y * box.pivot.y + Gap));
 
+            float tall = scrolling ? HahahaBar.Build(rt, size.x) : 0f;
+            asBar = tall > 0f;
+            if (asBar)
+            {
+                rt.sizeDelta = new Vector2(size.x, tall);
+                strip = go;
+                return;
+            }
+
+            go.AddComponent<RectMask2D>();
             // A copy of the countdown label keeps the game's font and size. The copy lives on the strip,
             // so hiding the clock's own panel does not hide it.
             var copy = Object.Instantiate(panel.timerLabel.gameObject, rt, false);

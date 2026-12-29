@@ -63,6 +63,12 @@ namespace RainCheck
         static void Step()
         {
             var pgc = PreGameController.instance;
+            if (NetworkServer.active && lobby && strip && (Run.instance || !pgc))
+            {
+                // The run has begun, but the lobby is on screen until the game has faded out. The strip goes with it.
+                button.interactable = false;
+                return;
+            }
             if (!NetworkServer.active || Run.instance || !pgc) { Hide(); return; }
             if (!lobby)
             {

@@ -150,10 +150,10 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 | Hide Tutorial Box | Off | Hides the Enable Tutorial box above Ready, and keeps the tutorial off |
 | Confirm Leaving | On | Back asks before it leaves a lobby with others in it. A host who leaves kicks everyone. Off leaves at once |
 | Skip To Lobby | Off | Multiplayer on the main menu opens a lobby straight away. Off opens the multiplayer menu first, as in the normal game |
-| Wait For Everyone | Off | The run starts only when every player has pressed Ready. Also in Lobby Setup |
+| Wait For Everyone | Off | The run starts only when every player has pressed Ready, 1 second after the last one. Also in Lobby Setup |
 | Hide Countdown Clock | Off | Hides the host's countdown while Wait For Everyone is on. Off shows it, and it stops at zero |
 | Show Waiting Line | On | Names who isn't ready once the countdown has ended. Off shows nothing |
-| Show HAHAHA | Off | On scrolls HAHAHA instead of naming who isn't ready |
+| Show HAHAHA | Off | On turns that line into a difficulty bar, which starts polite, gets ruder the longer somebody isn't ready, and ends in HAHAHA |
 
 ## Good To Know
 
