@@ -250,12 +250,12 @@ namespace PartyDamage
         static readonly Color Track = new Color(0.04f, 0.05f, 0.07f, 0.75f);
         static readonly Color ShareColour = new Color(0.84f, 0.85f, 0.89f, 1f);
         static readonly Color RuleColour = new Color(0.76f, 0.79f, 0.85f, 0.28f);   // faint, so it isn't taken for a player's bar
-        static readonly Color Picked = new Color(0.05f, 0.28f, 0.27f, 0.85f);
         const float TextSize = 14f, HeadSize = 16f, SumSize = 12.5f, Width = 266f, Side = 10f, Gap = 8f, Top = 14f, HeadHeight = 25f, Foot = 4f;
         const float RuleY = 19.5f, RuleHeight = 0.75f;   // the line under each heading, in the gap that is there anyway
         const float RowHeight = 30f, ThinRow = 21f, LineHeight = 17f, ShareWidth = 36f, Space = 6f;
         const float SourceGap = 8f, SourceHeight = 21f, SourceIcon = 19f, SourceNameX = 26f, GraphHeight = 108f, MoreHeight = 18f;
         const float BestHeight = 58f, BestIcon = 38f, ArrowRoom = 16f;
+        const float MarkWidth = 3f, MarkGap = 3f;       // the bar beside the player whose sources show, in their colour
         const int SourcesShown = 3, SourcesOnBoard = 15;
 
         class Title
@@ -267,8 +267,7 @@ namespace PartyDamage
 
         class Player
         {
-            public Plate Plate;
-            public Press Press;
+            public Image Mark;
             public Face Face;
             public TextMeshProUGUI Name, Total, Share;
             public Bar Track, Fill;
@@ -602,7 +601,8 @@ namespace PartyDamage
             title.Sum.rectTransform.offsetMax = new Vector2(-room, -2.5f * k);
             float used = title.Sum.text.Length > 0 ? title.Words.GetPreferredValues(title.Words.text).x + Space * k : 0f;
             title.Sum.rectTransform.offsetMin = new Vector2(used, 0f);
-            title.Words.rectTransform.offsetMax = new Vector2(-room, 0f);
+            // Always clear of the arrow, or a long title would change size as that comes and goes.
+            title.Words.rectTransform.offsetMax = new Vector2(title.Arrow ? -ArrowRoom * k : 0f, 0f);
         }
 
         static void FillPlayer(SlidePart part, Tracker.Row p, List<Tracker.Row> rows, double all, double most, bool chosen, float k)
@@ -611,10 +611,11 @@ namespace PartyDamage
             if (row == null)
             {
                 part.Holds = row = new Player();
-                row.Plate = Parts.Add<Plate>("Plate", part.Rect);
-                Parts.Stretch(row.Plate.rectTransform, Vector2.zero, Vector2.one, new Vector2(-6f * k, 0.5f * k), new Vector2(6f * k, 3f * k));
+                var hit = Parts.Add<Image>("Hit", part.Rect);
+                Parts.Stretch(hit.rectTransform, Vector2.zero, Vector2.one, new Vector2(-6f * k, 0.5f * k), new Vector2(6f * k, 3f * k));
                 var master = p.Master;
-                row.Press = Press.On(row.Plate, Color.clear, Widgets.Over, () => { picked = master; sourcesShut = false; Refresh(); });
+                Press.On(hit, Color.clear, Widgets.Over, () => { picked = master; sourcesShut = false; Refresh(); });
+                row.Mark = Parts.Add<Image>("Mark", part.Rect);
                 row.Face = new Face(part.Rect);
                 row.Name = Words("Name", part.Rect, TextAlignmentOptions.TopLeft, TextSize * k, Color.white);
                 // A long name must not run into the total.
@@ -628,9 +629,8 @@ namespace PartyDamage
                 part.Resized = LayPlayer;
             }
             Color colour = Tracker.Colour(p.Key);
-            row.Plate.Edge = chosen ? Widgets.OnEdge : Color.clear;
-            row.Plate.SetVerticesDirty();
-            row.Press.Colours(chosen ? Picked : Color.clear, chosen ? Picked : Widgets.Over);
+            row.Mark.enabled = chosen;
+            row.Mark.color = colour;
             row.Face.Show(Tracker.Portrait(p.Master), colour, Tracker.SharesIcon(p, rows));
             row.Total.text = Tracker.Short(p.Total, true);
             row.Name.text = p.Name;
@@ -647,6 +647,7 @@ namespace PartyDamage
             float k = source.fontSize / TextSize, thin = part.Height > 0f ? Mathf.InverseLerp(RowHeight, ThinRow, part.Height / k) : 0f;
             float icon = Mathf.Lerp(25f, 17f, thin), left = Mathf.Lerp(32f, 24f, thin), barY = Mathf.Lerp(20.5f, 16.5f, thin), bar = Mathf.Lerp(2.4f, 1.8f, thin);
             Parts.Box(row.Face.Back.rectTransform, 0f, 0f, icon * k, icon * k);
+            Parts.Box(row.Mark.rectTransform, -(MarkGap + MarkWidth) * k, 0f, MarkWidth * k, icon * k);
             Line(row.Total, left, ShareWidth, k);
             Line(row.Share, left, 0f, k);
             // The name gets all the room its own total leaves.

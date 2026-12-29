@@ -17,9 +17,10 @@ namespace ActiveHexes
         // Tune the look here. Sizes are in HUD units, on a 1920 by 1080 screen.
         static readonly Color BackColour = new Color(0.06f, 0.05f, 0.09f, 0.88f), OverColour = new Color(0.24f, 0.21f, 0.36f, 0.9f);
         static readonly Color GreyEdge = new Color(0.30f, 0.32f, 0.38f, 1f), YourEdge = new Color(1f, 0.78f, 0.34f, 1f), FaceBack = new Color(0.07f, 0.08f, 0.11f, 1f);
-        static readonly Color TipColour = new Color(0.11f, 0.10f, 0.17f, 0.97f), EffectColour = new Color(0.86f, 0.86f, 0.90f, 1f);
+        static readonly Color TipColour = new Color(0.11f, 0.10f, 0.17f, 0.97f), EffectColour = new Color(0.94f, 0.94f, 0.97f, 1f);
         const string WhoColour = "#FFC857";
-        const float Heading = 26f, HeadGap = 3f, Foot = 4f, RowHeight = 28f, LeastRow = 22f, TextSize = 16f, ColumnGap = 8f, Side = 9f;
+        const float Heading = 26f, HeadGap = 3f, Foot = 4f, RowHeight = 28f, LeastRow = 22f, ColumnGap = 8f, Side = 9f;
+        const float NameSize = 14f, EffectSize = 13.3f, TipSize = 16f;      // the same however many Hexes there are, so they have to fit LeastRow
         const int FullRows = 5;             // in one column before the rows get smaller
         const float Widest = 800f, WidestAlone = 460f, Beside = 14f, Bottom = 0.014f, Tallest = 0.35f;    // of the screen's height, the last two
         const float NameShare = 0.40f;      // of a line, before the holders
@@ -214,14 +215,19 @@ namespace ActiveHexes
             Place(line.Icon.rectTransform, Side, (row - icon) / 2f, icon, icon);
 
             // The heading already says these are Hexes.
+            float scale = Plugin.PanelSize.Value;
             string name = Language.GetString(first.Def.nameToken);
             if (name.StartsWith("Hex of ")) name = name.Substring(7);
             line.Name.text = "<b>" + name + "</b>" + (entry.Rows.Count == 1 && first.Stacks > 1 ? " x" + first.Stacks : "");
-            Fit(line.Name, TextSize * k, faces - names - 4f);
+            Fit(line.Name, NameSize * scale, faces - names - 4f);
             Place(line.Name.rectTransform, names, 0f, faces - names - 4f, row);
 
-            float face = row - 6f * k, at = faces;
+            // The effect keeps its size, so when many hold a Hex some of their portraits give way to a number.
+            line.Effect.text = Plugin.ShowEffects.Value ? first.Short : "";
+            line.Effect.fontSize = EffectSize * scale;
+            float face = row - 6f * k, at = faces, left = wide - Side - 5f - faces - line.Effect.GetPreferredValues(line.Effect.text, 10000f, 0f).x;
             int shown = Mathf.Min(entry.Held.Count, FacesShown);
+            while (shown > 1 && shown * (face + 3f * k) + (shown < entry.Held.Count ? 26f * scale : 0f) > left) shown--;
             for (int i = 0; i < shown; i++, at += face + 3f * k)
             {
                 if (i == line.Faces.Count)
@@ -243,12 +249,10 @@ namespace ActiveHexes
             }
             for (int i = shown; i < line.Faces.Count; i++) line.Faces[i].Edge.gameObject.SetActive(false);
             line.More.text = entry.Held.Count > shown ? "+" + (entry.Held.Count - shown) : "";
-            line.More.fontSize = TextSize * 0.85f * k;
-            Place(line.More.rectTransform, at, 0f, 30f * k, row);
-            if (line.More.text.Length > 0) at += 26f * k;
+            line.More.fontSize = EffectSize * scale;
+            Place(line.More.rectTransform, at, 0f, 30f * scale, row);
+            if (line.More.text.Length > 0) at += 26f * scale;
 
-            line.Effect.text = Plugin.ShowEffects.Value ? first.Short : "";
-            Fit(line.Effect, TextSize * 0.9f * k, wide - Side - at - 4f);
             Place(line.Effect.rectTransform, at + 4f, 0f, wide - Side - at - 4f, row);
         }
 
@@ -269,7 +273,7 @@ namespace ActiveHexes
                 Stretch(tipEdge.rectTransform, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, new Vector2(4f, 0f));
                 tipWords = Words(tip, TextAlignmentOptions.TopLeft);
                 tipWords.enableWordWrapping = true;
-                tipWords.fontSize = TextSize;
+                tipWords.fontSize = TipSize;
             }
             if (wanted)
             {

@@ -247,7 +247,7 @@ namespace PartyDamage
         internal static readonly Color32 GridLine = new Color32(190, 198, 215, 70);
         internal static readonly Color32 StageLine = new Color32(190, 198, 225, 170);
         internal const float LineWidth = 1f, GridWidth = 0.6f;
-        static readonly Color LabelColour = new Color(0.72f, 0.76f, 0.80f, 1f);
+        static readonly Color LabelColour = new Color(0.84f, 0.87f, 0.91f, 1f);
 
         // TimeHeight is the strip for the times. The right side leaves room for half a time.
         const float TimeHeight = 16f, Inset = 6f, Right = 12f;

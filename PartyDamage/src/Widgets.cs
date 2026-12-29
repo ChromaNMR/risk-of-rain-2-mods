@@ -10,7 +10,7 @@ namespace PartyDamage
     static class Widgets
     {
         // Tune the colours here.
-        public static readonly Color Quiet = new Color(0.76f, 0.79f, 0.84f, 1f);            // words that matter less
+        public static readonly Color Quiet = new Color(0.86f, 0.88f, 0.92f, 1f);            // words that matter less
         public static readonly Color Over = new Color(0.75f, 0.80f, 0.92f, 0.16f);          // a title or a player under the mouse
         static readonly Color Rest = new Color(0.20f, 0.25f, 0.31f, 1f), RestOver = new Color(0.29f, 0.37f, 0.45f, 1f), RestEdge = new Color(0.52f, 0.54f, 0.58f, 1f);
         static readonly Color On = new Color(0.05f, 0.28f, 0.27f, 1f), OnOver = new Color(0.07f, 0.38f, 0.36f, 1f);
