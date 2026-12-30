@@ -93,6 +93,12 @@ namespace RainCheck
                 picture.raycastTarget = false;
                 if (picture.name.StartsWith("Arrow")) picture.gameObject.SetActive(false);
             }
+            // The copy looks as the title did at that moment, so with the mouse on it that would be lit up for good.
+            var copied = title.GetComponent<HGButton>();
+            if (copied && copied.imageOnHover) copied.imageOnHover.gameObject.SetActive(false);
+            if (copied && copied.hoverHighlightGameObject) copied.hoverHighlightGameObject.SetActive(false);
+            var plain = title.GetComponent<Image>();
+            if (plain) plain.enabled = false;
             var hidden = title.GetComponent<CanvasGroup>();
             if (hidden) hidden.alpha = 1f;
             oldFace = (RectTransform)title.transform;
@@ -190,12 +196,17 @@ namespace RainCheck
             float up = Ease(Part(0f, 0.6f)) * Row;
             oldFace.anchoredPosition = new Vector2(0f, up);
             newFace.anchoredPosition = new Vector2(0f, up - Row);
+            // Not every part of the game's title keeps to the row it is seen through, so it goes once it is out of it.
+            bool seen = up < Row;
+            if (oldFace.gameObject.activeSelf != seen) oldFace.gameObject.SetActive(seen);
             for (int i = 0; i < 2; i++) lineRects[i].anchoredPosition = new Vector2(0f, -(Line + 2f) * (1f - Land(Part(0.3f + 0.15f * i, 0.7f + 0.15f * i))));
             clockRect.anchoredPosition = new Vector2(clockRect.anchoredPosition.x, -Row * (1f - Land(Part(0.5f, 1f))));
 
             // As far as the column has made room for it, unless that is for something else.
             float down = Row + (Height - Row) * Mathf.Min(Mathf.Clamp01(panel.BoxHeight / Drop), Part(0f, 0.55f));
-            drawer.sizeDelta = frame.rectTransform.sizeDelta = new Vector2(panel.Width, down);
+            // What can be pressed, and its glow, are no bigger, or they would be over the title below on the way.
+            var size = new Vector2(panel.Width, down);
+            drawer.sizeDelta = frame.rectTransform.sizeDelta = ((RectTransform)root.transform).sizeDelta = ((RectTransform)hover.transform).sizeDelta = size;
             var colour = frame.color;
             colour.a = frameAlpha * Part(0f, 0.6f);
             frame.color = colour;
