@@ -32,6 +32,7 @@ namespace RainCheck
         readonly RectTransform drawer, oldFace, newFace, clockRect;
         readonly RectTransform[] invites = new RectTransform[2];        // pictures of the invite button, on the title and on the panel
         readonly Image[] invitePictures = new Image[2];
+        readonly DemonInvite[] demons = new DemonInvite[2];              // the picture on the panel, and the button itself
         readonly Image invitePicture;                                   // the button's own, which turns into a tick
         readonly RectTransform[] lineRects = new RectTransform[2];
         readonly TMP_Text[] lines = new TMP_Text[2], oldWords, titleWords;
@@ -113,6 +114,8 @@ namespace RainCheck
                 invites[i] = CopyInvite(i == 0 ? oldFace : Window(newFace, "Invite Line", 0f, 0f, InviteRoom, Row));
                 invitePictures[i] = Picture(invites[i].gameObject);
             }
+            demons[0] = new DemonInvite(invites[1], invitePictures[1]);
+            demons[1] = new DemonInvite(panel.InviteButton.transform, invitePicture);
             var zone = LobbyPanel.Box(newFace, "Zone", Zone);
             LobbyPanel.Place(zone.rectTransform, new Vector2(0f, 1f), ZoneX, 0f, width - ZoneX, Row - 3f);
             for (int i = 0; i < 2; i++)
@@ -172,7 +175,7 @@ namespace RainCheck
             panel.AfkOpen = to;
             if (!to && rolled <= 0f)
             {
-                if (root.activeSelf) { root.SetActive(false); panel.Cover(null); panel.ShowInvite(true); }
+                if (root.activeSelf) { root.SetActive(false); panel.Cover(null); panel.ShowInvite(true); demons[1].Step(0f); }
                 ReadyFlash.Step(false);
                 return;
             }
@@ -184,6 +187,7 @@ namespace RainCheck
             if (waiting) HahahaBar.Step(names, you);
             ReadyFlash.Step(to && HahahaBar.OnGreenButton);
             Roll();
+            foreach (var demon in demons) demon.Step(HahahaBar.Along);
             Write();
         }
 
@@ -248,7 +252,7 @@ namespace RainCheck
             if (pressed.image) pressed.image.color = pressed.colors.normalColor;       // the button's own is tinted by it
             if (pressed.imageOnHover) pressed.imageOnHover.gameObject.SetActive(false);
             if (pressed.hoverHighlightGameObject) pressed.hoverHighlightGameObject.SetActive(false);
-            foreach (var part in copy.GetComponentsInChildren<MonoBehaviour>(true)) if (!(part is Graphic)) part.enabled = false;
+            foreach (var part in copy.GetComponentsInChildren<MonoBehaviour>(true)) if (!(part is Graphic || part is Shadow)) part.enabled = false;
             foreach (var graphic in copy.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
             var hidden = copy.GetComponent<CanvasGroup>();
             if (hidden) hidden.alpha = 1f;

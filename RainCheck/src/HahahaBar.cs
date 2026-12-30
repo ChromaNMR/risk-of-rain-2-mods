@@ -14,23 +14,31 @@ namespace RainCheck
     static class HahahaBar
     {
         // The lines, one for each difficulty before HAHAHA: to you, to one other player, whose name is {0}, and to several, who are
-        // never named or counted. All three have to be as long. Each swears once, which is what makes it funny.
+        // never named. All of them have to be as long. Each swears once, which is what makes it funny.
         static readonly string[] toYou =
         {
-            "Waiting On Your Go", "Can't Decide?", "Waiting. On. You.", "You There?",
+            "Green For Go", "Deciding Is Hard", "Waiting For You", "Ayo! Can We Lock In?",
             GreenButton, "PRESS THE F#%&ING BUTTON", "I WILL FIND YOU", "I'M COMING FOR YOU"
         };
         static readonly string[] aboutThem =
         {
-            "Waiting For {0}", "Take Your Time, {0}", "Not That Much Time", "Any Day Now, {0}",
-            "Did {0} Fall Asleep?", "WAKE UP, {0}", "{0}, WHAT THE F#%&", "I'M COMING FOR YOU {0}"
+            "Waiting For {0}", "Decision Time, {0}", "Any Day Now, {0}", "Still Thinking, Are We?",
+            "Are You... Even Here?", "{0}, WHAT THE F#%&", "I WILL FIND YOU {0}", "I'M COMING FOR YOU {0}"
         };
         static readonly string[] aboutSeveral =
         {
-            "Waiting On Your Go", "Can't Decide? Relatable", "Risk Of Waiting 2", "Decision Time!",
-            "Is Anyone Even Here?", "YOU THINK YOU CAN F#%& WITH ME!?", "I WILL FIND YOU", "I'M COMING FOR YOU, ALL OF YOU"
+            "Waiting On Players To Ready Up", "Decision Paralysis?", ForTwo, "Why Are We Here, Just To Suffer?",
+            "Press The Button", "PRESS THE F#%&ING BUTTON", "YOU THINK I WON'T FIND YOU!?", "I'M COMING FOR YOU ALL"
         };
-        const string GreenButton = "It's The Big Green Button";     // Ready flashes for this one
+        // Now and then these are said instead, whoever isn't ready.
+        static readonly string[] theButton =
+        {
+            "The Button", "The Button Awaits", "The Button Is LUV", "The Button Is LIFE",
+            ButtonMisses, "PRESS THE F#%&ING BUTTON", "THE BUTTON WILL FIND YOU", "THE BUTTON IS COMING FOR YOU"
+        };
+        const float ButtonChance = 0.05f;       // of theButton, decided once for each wait. 0 to 1
+        const string GreenButton = "It's The Big Green Button", ButtonMisses = "The Button Misses You </3";     // Ready flashes for these two
+        const string ForTwo = "\"Risk Of Waiting On 2\"";       // left out unless it is two
         const int LongestName = 14;
 
         // Tune the look and the pace here. Sizes are in the bar's own units, but for Edge.
@@ -66,12 +74,17 @@ namespace RainCheck
         static float flashSeconds, fadeSeconds, since;
         static int current = -1, before = -1;
         static string written;
+        static string[] lines;
+        static bool button;             // this wait has theButton
 
-        // Whether the pointer is on the line about the Ready button.
+        // Whether the pointer is on a line about the Ready button, and it is this player's to press.
         public static bool OnGreenButton { get; private set; }
 
         // How long since the countdown ended, in seconds.
         public static float Waited { get { return Time.unscaledTime - began; } }
+
+        // How far it is to HAHAHA, 0 to 1.
+        public static float Along { get { return Mathf.Clamp01(Waited / Seconds); } }
 
         // Fills `strip`, which has to be switched off so the game's own code in the copy never starts. Its height, or 0 when the game
         // has no such bar any more. inPanel: for AfkPanel.cs, which has a frame and a back of its own.
@@ -169,17 +182,17 @@ namespace RainCheck
         }
 
         // From the first line again.
-        public static void Restart() { began = Time.unscaledTime; current = -1; }
+        public static void Restart() { began = Time.unscaledTime; current = -1; button = Random.value < ButtonChance; }
 
         // Every frame while it shows. `you` is whether this screen's own player is the one everybody waits for.
         public static void Step(List<string> waiting, bool you)
         {
-            bool one = waiting.Count == 1;
+            bool one = waiting.Count == 1, two = waiting.Count == 2;
             string who = waiting[0];
             if (who.Length > LongestName) who = who.Substring(0, LongestName - 1).TrimEnd() + "...";
-            string now = you ? "you" : one ? "one " + who : "several";
+            string now = button ? "button" : you ? "you" : one ? "one " + who : two ? "two" : "several";
             bool fresh = written != now;
-            if (fresh) { Write(you ? toYou : one ? aboutThem : aboutSeveral, who); current = -1; }
+            if (fresh) { lines = button ? theButton : you ? toYou : one ? aboutThem : aboutSeveral; Write(who, two); current = -1; }
             written = now;
 
             since += Time.unscaledDeltaTime;
@@ -189,7 +202,7 @@ namespace RainCheck
             content.anchoredPosition = new Vector2(view / 2f - moved, 0f);
             // Each HAHAHAHA that has gone off the left goes round to the right.
             laughing.anchoredPosition = new Vector2(lastAt + Mathf.FloorToInt(over / tile) * tile, 0f);
-            OnGreenButton = you && at < toYou.Length && toYou[at] == GreenButton;
+            OnGreenButton = you && at < lines.Length && (lines[at] == GreenButton || lines[at] == ButtonMisses);
 
             // Nothing flashes when the bar has only just come up or been written again.
             if (at != current) { before = current; current = at; since = before < 0 ? flashSeconds + fadeSeconds : 0f; }
@@ -211,11 +224,15 @@ namespace RainCheck
         }
 
         // Each part is as wide as its line, so none has to shrink to fit.
-        static void Write(string[] lines, string who)
+        static void Write(string who, bool two)
         {
             float x = 0f;
             for (int i = 0; i < lines.Length; i++)
             {
+                // Nothing wide, so the pointer goes straight on to the next one.
+                bool said = two || lines[i] != ForTwo;
+                parts[i].Rect.gameObject.SetActive(said);
+                if (!said) { Column(parts[i].Rect, x, 0f); continue; }
                 var words = parts[i].Words;
                 words.text = lines[i].Replace("{0}", lines[i] == lines[i].ToUpperInvariant() ? who.ToUpper() : who);
                 float wide = Mathf.Max(Narrowest, words.GetPreferredValues(words.text, 10000f, 0f).x + 2f * Beside);
