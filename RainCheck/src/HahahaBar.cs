@@ -165,18 +165,6 @@ namespace RainCheck
         // From the first line again.
         public static void Restart() { began = Time.unscaledTime; current = -1; }
 
-        // The hatching on its own, still, filling `parent`.
-        public static void CopyStripes(RectTransform parent, float width)
-        {
-            if (!gear) return;
-            var copy = Object.Instantiate(gear.gameObject, parent, false).GetComponent<RawImage>();
-            var uv = copy.uvRect;
-            uv.width *= width / (view * InPanel);
-            copy.uvRect = uv;
-            copy.transform.localScale = Vector3.one;
-            Fill(copy.rectTransform);
-        }
-
         // Every frame while it shows. `you` is whether this screen's own player is the one everybody waits for.
         public static void Step(List<string> waiting, bool you)
         {

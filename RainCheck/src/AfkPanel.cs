@@ -1,7 +1,8 @@
 // HAHAHA in place of the Lobby title: the panel a run has at the top right, for a lobby that is waiting. "Stage 0, Lv. AFK" and how
-// long everybody has waited are on top, and the difficulty bar (HahahaBar.cs) is under them. The title rolls out of its row and they
-// roll in, while the invite button and the arrow stay where they are. The rest of the column makes room (LobbyPanel.cs).
-// A press rolls the title back and leaves a thin striped edge under it, which rolls the panel out again.
+// long everybody has waited are on top, and the difficulty bar (HahahaBar.cs) is under them. The title rolls out of its row, invite
+// button and all, and they roll in one after the other, the button first. Only the arrow stays, and turns. The rest of the column
+// makes room (LobbyPanel.cs).
+// A press rolls the title back, for as long as this wait lasts.
 // The words, the clock and the frame are copies of the run's own.
 using System;
 using System.Collections.Generic;
@@ -22,14 +23,16 @@ namespace RainCheck
         public const float DropSeconds = 0.42f, DropWait = 0.06f;               // the bar dropping out, and the column with it
         const float Hurry = 2.5f;                                               // how much faster it makes way for a box under the title
         const float Row = LobbyTitle.Height, RunScale = 1.6f, Line = 24f;
-        const float WordsX = 59f, WordsWidth = 74f, ZoneX = 145f, ArrowRoom = 42f;
-        const float EdgeHeight = 10f;
+        const float InviteRoom = 57f, WordsX = 59f, WordsWidth = 74f, ZoneX = 145f, ArrowRoom = 42f;
         static readonly Color Back = new Color(0.035f, 0.02f, 0.04f, 1f), Zone = new Color(0.095f, 0.004f, 0.095f, 1f);
         const string Stage = "<style=cSub>Stage</style> 0", Level = "<style=cSub>Lv.</style> AFK";
 
         readonly LobbyPanel panel;
-        readonly GameObject root, edge, hover;
+        readonly GameObject root, hover;
         readonly RectTransform drawer, oldFace, newFace, clockRect;
+        readonly RectTransform[] invites = new RectTransform[2];        // pictures of the invite button, on the title and on the panel
+        readonly Image[] invitePictures = new Image[2];
+        readonly Image invitePicture;                                   // the button's own, which turns into a tick
         readonly RectTransform[] lineRects = new RectTransform[2];
         readonly TMP_Text[] lines = new TMP_Text[2], oldWords, titleWords;
         readonly Image frame;
@@ -45,23 +48,19 @@ namespace RainCheck
         {
             var root = LobbyPanel.Box(panel.transform, "RainCheckAfk", Color.clear);
             root.gameObject.SetActive(false);
-            var edge = LobbyPanel.Box(panel.transform, "RainCheckAfkEdge", Back);
-            edge.gameObject.SetActive(false);
-            try { return new AfkPanel(panel, root, edge); }
+            try { return new AfkPanel(panel, root); }
             catch (Exception e)
             {
                 Plugin.Log.LogError("HAHAHA could not go over the Lobby title, so it goes under Ready: " + e);
                 UnityEngine.Object.Destroy(root.gameObject);
-                UnityEngine.Object.Destroy(edge.gameObject);
                 return null;
             }
         }
 
-        AfkPanel(LobbyPanel panel, Image back, Image edgeBack)
+        AfkPanel(LobbyPanel panel, Image back)
         {
             this.panel = panel;
             root = back.gameObject;
-            edge = edgeBack.gameObject;
             float width = panel.Width;
             var run = GameModeCatalog.FindGameModePrefabComponent("ClassicRun");
             var hud = run ? run.uiPrefab : null;
@@ -108,6 +107,12 @@ namespace RainCheck
 
             newFace = LobbyPanel.Box(row, "Stage", Back).rectTransform;
             LobbyPanel.Place(newFace, new Vector2(0f, 1f), 0f, 0f, width, Row);
+            invitePicture = Picture(panel.InviteButton.gameObject);
+            for (int i = 0; i < 2; i++)
+            {
+                invites[i] = CopyInvite(i == 0 ? oldFace : Window(newFace, "Invite Line", 0f, 0f, InviteRoom, Row));
+                invitePictures[i] = Picture(invites[i].gameObject);
+            }
             var zone = LobbyPanel.Box(newFace, "Zone", Zone);
             LobbyPanel.Place(zone.rectTransform, new Vector2(0f, 1f), ZoneX, 0f, width - ZoneX, Row - 3f);
             for (int i = 0; i < 2; i++)
@@ -148,14 +153,6 @@ namespace RainCheck
 
             button = Pressable(back, width, Height, out hover);
             LobbyPanel.OnClick(button, () => dismissed = true);
-
-            LobbyPanel.Place(edgeBack.rectTransform, new Vector2(0f, 1f), 0f, Row - EdgeHeight + 2f, width, EdgeHeight);
-            edge.AddComponent<LayoutElement>().ignoreLayout = true;
-            HahahaBar.CopyStripes(edgeBack.rectTransform, width);
-            foreach (var part in edge.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = panel.gameObject.layer;
-            GameObject glow;
-            edgeBack.raycastTarget = true;
-            LobbyPanel.OnClick(Pressable(edgeBack, width, EdgeHeight, out glow), () => dismissed = false);
             panel.PutUnderInvite(root.transform);
         }
 
@@ -173,17 +170,16 @@ namespace RainCheck
             // Anything open under the title needs the title, and the panel comes back once that is closed.
             bool to = waiting && !dismissed && !panel.BoxOpen;
             panel.AfkOpen = to;
-            bool edged = waiting && dismissed && rolled <= 0f && !panel.BoxOpen;
-            if (edge.activeSelf != edged) edge.SetActive(edged);
             if (!to && rolled <= 0f)
             {
-                if (root.activeSelf) { root.SetActive(false); panel.Cover(null); }
+                if (root.activeSelf) { root.SetActive(false); panel.Cover(null); panel.ShowInvite(true); }
                 ReadyFlash.Step(false);
                 return;
             }
             if (!root.activeSelf) root.SetActive(true);
             rolled = Mathf.MoveTowards(rolled, to ? 1f : 0f, LobbyCascade.Step * (panel.BoxOpen ? Hurry : 1f) / RollSeconds);
             panel.Cover(button);
+            panel.ShowInvite(rolled >= 1f);         // its pictures do the rolling, and it is there to be pressed once they have landed
             arrow.Step(to);
             if (waiting) HahahaBar.Step(names, you);
             ReadyFlash.Step(to && HahahaBar.OnGreenButton);
@@ -200,6 +196,16 @@ namespace RainCheck
             bool seen = up < Row;
             if (oldFace.gameObject.activeSelf != seen) oldFace.gameObject.SetActive(seen);
             for (int i = 0; i < 2; i++) lineRects[i].anchoredPosition = new Vector2(0f, -(Line + 2f) * (1f - Land(Part(0.3f + 0.15f * i, 0.7f + 0.15f * i))));
+            var home = ((RectTransform)panel.InviteButton.transform).anchoredPosition;
+            invites[0].anchoredPosition = home;
+            invites[1].anchoredPosition = home - new Vector2(0f, Row * (1f - Land(Part(0.2f, 0.65f))));
+            for (int i = 0; i < 2; i++)
+            {
+                if (invites[i].gameObject.activeSelf != panel.InviteButton.gameObject.activeSelf) invites[i].gameObject.SetActive(!invites[i].gameObject.activeSelf);
+                if (!invitePicture || !invitePictures[i]) continue;
+                invitePictures[i].sprite = invitePicture.sprite;
+                invitePictures[i].color = invitePicture.color;
+            }
             clockRect.anchoredPosition = new Vector2(clockRect.anchoredPosition.x, -Row * (1f - Land(Part(0.5f, 1f))));
 
             // As far as the column has made room for it, unless that is for something else.
@@ -233,6 +239,26 @@ namespace RainCheck
         float Part(float from, float to) { return Mathf.Clamp01((rolled - from) / (to - from)); }
         static float Ease(float k) { return k < 0.5f ? 4f * k * k * k : 1f - Mathf.Pow(2f - 2f * k, 3f) / 2f; }
         static float Land(float k) { return 1f + 2.4f * Mathf.Pow(k - 1f, 3f) + 1.4f * Mathf.Pow(k - 1f, 2f); }     // a little past, and back
+
+        // What it looks like with no mouse on it.
+        RectTransform CopyInvite(Transform parent)
+        {
+            var copy = UnityEngine.Object.Instantiate(panel.InviteButton.gameObject, parent, false);
+            var pressed = copy.GetComponent<HGButton>();
+            if (pressed.image) pressed.image.color = pressed.colors.normalColor;       // the button's own is tinted by it
+            if (pressed.imageOnHover) pressed.imageOnHover.gameObject.SetActive(false);
+            if (pressed.hoverHighlightGameObject) pressed.hoverHighlightGameObject.SetActive(false);
+            foreach (var part in copy.GetComponentsInChildren<MonoBehaviour>(true)) if (!(part is Graphic)) part.enabled = false;
+            foreach (var graphic in copy.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
+            var hidden = copy.GetComponent<CanvasGroup>();
+            if (hidden) hidden.alpha = 1f;
+            return (RectTransform)copy.transform;
+        }
+
+        static Image Picture(GameObject invite)
+        {
+            return invite.GetComponentsInChildren<Image>(true).FirstOrDefault(p => p.name == LobbyTitle.PictureName);
+        }
 
         static RectTransform Window(Transform parent, string name, float x, float y, float width, float height)
         {

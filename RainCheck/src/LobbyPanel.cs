@@ -40,7 +40,7 @@ namespace RainCheck
         float closedHeight, gameWidth, resultUntil, asked, dropdownHeight = Small;
         string result;                      // what the last press of Invite Default did, for a few seconds
         bool resultTicked, contentShown, afkWas;
-        CanvasGroup covered;                // the bar, once something has been over it
+        CanvasGroup covered, inviteGroup;   // the bar, once something has been over it, and its invite button
         MPButton cover;
 
         // The width of the column below, from Difficulty down, which the game's own panel is 73 wider than. Its own again if the
@@ -60,8 +60,8 @@ namespace RainCheck
 
         public MPButton Bar { get { return header; } }
 
-        // Something of the title's own is open under it.
-        public bool BoxOpen { get { return list.contentArea.activeSelf || picker.IsOpen || setup.IsOpen; } }
+        // Something of the title's own is open under it, or still on its way out, which it only finishes with the space to itself.
+        public bool BoxOpen { get { return list.contentArea.activeSelf || picker.gameObject.activeSelf || setup.gameObject.activeSelf; } }
 
         // The AFK panel is out, or on its way, and the column makes room for the part of it that is under the title.
         public bool AfkOpen { get; set; }
@@ -198,8 +198,7 @@ namespace RainCheck
                 space.Target > 0f, can, resultTicked);
         }
 
-        // The AFK panel in the bar's place, or null for the bar again. The invite button stays. A controller that was on one is put on
-        // the other.
+        // The AFK panel in the bar's place, or null for the bar again. A controller that was on one is put on the other.
         public void Cover(MPButton by)
         {
             if (cover == by) return;
@@ -216,6 +215,21 @@ namespace RainCheck
             var events = header.eventSystem;
             if (events && events.currentInputSource == MPEventSystem.InputSource.Gamepad && events.currentSelectedGameObject == was.gameObject)
                 events.SetSelectedGameObject(now.gameObject);
+        }
+
+        public MPButton InviteButton { get { return title.Invite; } }
+
+        // Out of sight while the AFK panel rolls a picture of it, but a controller that is on it stays there.
+        public void ShowInvite(bool on)
+        {
+            if (!inviteGroup)
+            {
+                if (on) return;
+                inviteGroup = title.Invite.GetComponent<CanvasGroup>();
+                if (!inviteGroup) inviteGroup = title.Invite.gameObject.AddComponent<CanvasGroup>();
+            }
+            inviteGroup.alpha = on ? 1f : 0f;
+            inviteGroup.blocksRaycasts = on;
         }
 
         public void PutUnderInvite(Transform part) { part.SetSiblingIndex(title.Invite.transform.GetSiblingIndex()); }

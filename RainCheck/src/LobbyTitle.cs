@@ -20,6 +20,7 @@ namespace RainCheck
         static readonly Color Off = new Color(1f, 1f, 1f, 0.35f);                       // the picture while it can't be pressed
 
         public const float Height = 60f;    // as the titles below
+        public const string PictureName = "Picture";
         const float ButtonSize = 42f, Inset = (Height - ButtonSize) / 2f;
         const float FadeSeconds = 0.08f;    // words going out, and the new ones coming in
 
@@ -71,7 +72,7 @@ namespace RainCheck
             Invite.GetComponentInChildren<TMP_Text>(true).gameObject.SetActive(false);
             LobbyPanel.Place((RectTransform)Invite.transform, new Vector2(0f, 1f), Inset, Inset, ButtonSize, ButtonSize);
             LobbyPanel.Recolour(Invite, InviteFill, InviteHover);
-            picture = Icons.Picture(Invite.transform, "Picture", Icons.Invite, (ButtonSize - Icons.Size) / 2f, (ButtonSize - Icons.Size) / 2f);
+            picture = Icons.Picture(Invite.transform, PictureName, Icons.Invite, (ButtonSize - Icons.Size) / 2f, (ButtonSize - Icons.Size) / 2f);
             tip = Invite.gameObject.AddComponent<TooltipProvider>();
             tip.overrideTitleText = "Invite Default";
             tip.titleColor = TitleFill;
