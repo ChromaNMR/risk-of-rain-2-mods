@@ -13,8 +13,8 @@ namespace RainCheck
 {
     static class HahahaBar
     {
-        // The lines, one for each difficulty before HAHAHA: to you, to one other player, whose name is {0}, and to several, who get
-        // the narrator that wants a fight. All three have to be as long. Each swears once, which is what makes it funny.
+        // The lines, one for each difficulty before HAHAHA: to you, to one other player, whose name is {0}, and to several, who are
+        // never named or counted. All three have to be as long. Each swears once, which is what makes it funny.
         static readonly string[] toYou =
         {
             "Waiting On Your Go", "Can't Decide?", "Waiting. On. You.", "You There?",
@@ -27,8 +27,8 @@ namespace RainCheck
         };
         static readonly string[] aboutSeveral =
         {
-            "Waiting On You Lot", "Don't Make Me Wait", "Oh, So It's Like That?", "You All Got A Problem?",
-            "Say That To My Face", "WHO'S FIRST!?", "YOU THINK YOU CAN F#%& WITH ME!?", "I'LL FIGHT ALL OF YOU"
+            "Waiting On Your Go", "Can't Decide? Relatable", "Risk Of Waiting 2", "Decision Time!",
+            "Is Anyone Even Here?", "YOU THINK YOU CAN F#%& WITH ME!?", "I WILL FIND YOU", "I'M COMING FOR YOU, ALL OF YOU"
         };
         const string GreenButton = "It's The Big Green Button";     // Ready flashes for this one
         const int LongestName = 14;
