@@ -2,7 +2,7 @@
 
 ## 1.2.0
 
-- The full list is now along the bottom of the screen, between your health bar and your skills, so it no longer covers the space under the scoreboard.
+- The full list is now along the bottom of the screen, between your health bar and your skills, so it no longer covers the space under the scoreboard. Turn on List Under Scoreboard to have it back there. That setting does nothing with PartyDamage installed, because its graph is there.
 - Each Hex is one short line, with a portrait for each player who holds it. Yours has a yellow edge.
 - Hold Tab and put the mouse on a Hex to read all of what it does, and to whom.
 - Press a red or purple heading to close the list down to its headings, and again to open it. It stays the way you left it. The new Close The List setting does the same.

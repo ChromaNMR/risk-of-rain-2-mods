@@ -12,7 +12,7 @@ During play, a row of small icons with their stacks: global effects first (red e
 
 ![Six Hex icons under the health bar: four after a red edge, two after a purple edge](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/2-icons.jpg)
 
-While the scoreboard (Tab) is open, the full list is along the bottom, between your health bar and your skills. Each Hex is one line: its name, a portrait for each player who holds it, and its effect at the current stacks. Your own portrait has a yellow edge.
+While the scoreboard (Tab) is open, the full list is along the bottom, between your health bar and your skills. Each Hex is one line: its name, a portrait for each player who holds it, and its effect at the current stacks. Your own portrait has a yellow edge. To have the list drop down from the scoreboard instead, turn on **List Under Scoreboard**.
 
 ![The Tab screen up close: three players and their items, with Global Effects under a red heading on the left and Personal Effects under a purple heading on the right. Each Hex shows who holds it and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/3-tab.jpg)
 
@@ -44,12 +44,13 @@ Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_O
 | Close The List | Off | On keeps the list closed to its headings, the same as pressing one |
 | Show Personal Effects | On | Off leaves only the global effects |
 | Show Hexes On Other Players | On | Off hides Hexes that only hurt someone else |
+| List Under Scoreboard | Off | On puts the list under the scoreboard, as wide as it is. It covers the middle of the screen. Does nothing with PartyDamage installed, or when a long scoreboard leaves no room |
 | Panel Size | 1 | Bigger or smaller icons and list text |
 | Move Right, Move Down | 0 | Moves the icons, not the list. Use these if they overlap another mod's panel |
 
 ## With Other Mods
 
-[PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/)'s graph on the scoreboard ends above the list, however long that is.
+[PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/)'s graph is under the scoreboard, so with it installed the list is always along the bottom. The graph ends above the list, however long that is.
 
 Hexes added by other mods show with the game's own description, under Personal Effects.
 

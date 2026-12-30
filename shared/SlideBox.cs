@@ -1,5 +1,5 @@
-// A box in the HUD whose parts slide in from the right, top first, and slide out the same way backwards. The box grows and shrinks
-// with them. It moves the way RainCheck's lobby does, so the mods look like they belong together, only quicker, because it opens in
+// A box in the HUD whose parts slide in from the right, top first, and slide out the same way backwards, or stay still while it rolls
+// open over them. The box grows and shrinks with them. It moves the way RainCheck's lobby does, so the mods look like they belong together, only quicker, because it opens in
 // the middle of a fight.
 // Compiled into each mod that uses it, so no mod needs another to be installed.
 using System;
@@ -113,6 +113,7 @@ namespace ChromaShared
         public readonly Image Back;
         public readonly Glide Height = new Glide(0f), Width = new Glide(0f);
         public float Shift = Motion.Shift;      // in the box's own units
+        public bool Rolls = false;              // opens and shuts straight over its parts, with none of them sliding
 
         readonly Dictionary<string, SlidePart> parts = new Dictionary<string, SlidePart>();
         readonly List<SlidePart> gone = new List<SlidePart>();
@@ -168,6 +169,7 @@ namespace ChromaShared
         {
             // Nothing to see yet, so there is nothing to move from.
             bool closed = !Shown;
+            if (Rolls) foreach (var part in parts.Values) part.Still = closed || height <= 0f;
             float was = Mathf.Max(Height.Target, 1f), span = Mathf.Max(height, 1f);
             bool leaving = false;
             foreach (var part in parts.Values) if (!part.Placed && !part.Leaving && !part.Still) leaving = true;

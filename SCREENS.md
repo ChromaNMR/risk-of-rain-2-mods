@@ -23,7 +23,7 @@ Check these first when something looks wrong.
 | --- | --- |
 | Around the health bar | RainCheck's boxes on the left, ActiveHexes' icons underneath |
 | LookingGlass's stats panel | PartyDamage adds its totals and graph to the bottom, and hides stats when there is no room for both |
-| Under the scoreboard | PartyDamage's graph, which ends above ActiveHexes' list |
+| Under the scoreboard | PartyDamage's graph, which ends above ActiveHexes' list. Without PartyDamage, ActiveHexes' list when List Under Scoreboard is on |
 | Above the Hex list | The game's item pop-ups. ActiveHexes moves them up while its list is open, and hides "Spectating" when the list would cover it |
 | The lobby's side panels | RainCheck slides them away when its saves screen opens. The slide when the lobby first opens is the game's own, and Skip To Lobby finishes it before the lobby is in sight |
 

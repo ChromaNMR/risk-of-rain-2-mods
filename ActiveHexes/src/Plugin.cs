@@ -1,5 +1,5 @@
 // ActiveHexes: shows every Hex in play, whoever holds it. Icons under the health bar; Tab opens the full list along the
-// bottom of the screen, with what each one is doing right now.
+// bottom of the screen or under the scoreboard, with what each one is doing right now.
 // Reads only what the game already sends every player, so it works in anyone's lobby. Client-side only.
 // Written in C# 5 (built with the .NET Framework csc.exe).
 using System;
@@ -22,7 +22,7 @@ namespace ActiveHexes
         public const string Version = "1.2.0";
 
         internal static ManualLogSource Log;
-        internal static ConfigEntry<bool> ShowPanel, ShowEffects, ShowPersonal, ShowOthersOwn, CloseList;
+        internal static ConfigEntry<bool> ShowPanel, ShowEffects, ShowPersonal, ShowOthersOwn, CloseList, UnderBoard;
         internal static ConfigEntry<KeyboardShortcut> PanelKey;
         internal static ConfigEntry<float> PanelSize, MoveRight, MoveDown;
 
@@ -47,6 +47,9 @@ namespace ActiveHexes
             PanelSize = Config.Bind("Layout", "Panel Size", 1f,
                 new ConfigDescription("Size of the icons and of the lines in the list. At 1, all 14 Hexes fit the health bar's width. With more than five Hexes on one side of the list, its lines get smaller.",
                     new AcceptableValueRange<float>(0.5f, 2f)));
+            UnderBoard = Config.Bind("Layout", "List Under Scoreboard", false,
+                "On: the full list drops down from the scoreboard, as wide as it is. Off: it is along the bottom of the screen, clear of the middle. " +
+                "Does nothing while PartyDamage is installed, because its graph is under the scoreboard, or when a long scoreboard leaves no room there.");
             MoveRight = Config.Bind("Layout", "Move Right", 0f, new ConfigDescription("Moves the icons right, in HUD units. Negative moves them left. The list stays where it is.",
                 new AcceptableValueRange<float>(-500f, 1500f)));
             MoveDown = Config.Bind("Layout", "Move Down", 0f, new ConfigDescription("Moves the icons down, in HUD units. Negative moves them up. The list stays where it is.",

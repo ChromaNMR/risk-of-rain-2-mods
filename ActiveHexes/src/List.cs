@@ -1,4 +1,5 @@
-// The full list along the bottom of the screen while the scoreboard (Tab) is open, between the health bar and the skills. Effects on
+// The full list while the scoreboard (Tab) is open: along the bottom of the screen between the health bar and the skills, or under
+// the scoreboard when List Under Scoreboard is on and PartyDamage, whose graph goes there, isn't installed. Effects on
 // everyone are on the left and those on one player on the right, with a short line for each Hex and the players who hold it. The
 // mouse on a line shows all of what it does. A press on either heading closes the list down to its headings.
 using System.Collections.Generic;
@@ -23,8 +24,9 @@ namespace ActiveHexes
         const float NameSize = 14f, EffectSize = 13.3f, TipSize = 16f;      // the same however many Hexes there are, so they have to fit LeastRow
         const int FullRows = 5;             // in one column before the rows get smaller
         const float Widest = 800f, WidestAlone = 460f, Beside = 14f, Bottom = 0.014f, Tallest = 0.35f;    // of the screen's height, the last two
+        const float UnderGap = 10f, Floor = 0.17f, LeastUnder = 200f;   // under the scoreboard: the gap to it, how much of the screen's height is kept for the HUD, and the least room to go there
         const float NameShare = 0.40f;      // of a line, before the holders
-        const float TipWidth = 370f, TipPad = 12f, TipGap = 8f, PopUpGap = 8f;
+        const float TipPad = 10f, TipGap = 8f, PopUpGap = 8f;
         const int FacesShown = 4;
 
         class Entry
@@ -53,13 +55,18 @@ namespace ActiveHexes
             public readonly List<FaceView> Faces = new List<FaceView>();
             public Entry Entry;
             public Color Colour;
-            public float Left;
+            public float Left, Wide;        // of its column
         }
 
         static SlideBox box;
         static Transform space;
         static RectTransform room;          // where the list is going to be, for other mods to stay clear of
         static float left, bottom, width;   // the free strip along the bottom, in `space`
+        static bool under;                  // it goes under the scoreboard instead, as `board` was last found
+        static float most;                  // how tall it can be
+        static float rowsWere;              // how wide the scoreboard was a frame ago
+        static bool wanted;                 // what the setting was when it was placed
+        static readonly Board board = new Board();
         static readonly Glide start = new Glide(0f);    // where the list starts in it. One column is in the middle
         static List<Entry> everyone = new List<Entry>(), personal = new List<Entry>();
         static bool wasOpen;
@@ -68,7 +75,7 @@ namespace ActiveHexes
         static CanvasGroup tipGroup;
         static Image tipEdge;
         static TextMeshProUGUI tipWords;
-        static Line under;                  // the line the mouse is on
+        static Line over;                   // the line the mouse is on
         static float tipThere, tipX;
 
         static RectTransform popUps;        // where the game shows a new item
@@ -87,7 +94,7 @@ namespace ActiveHexes
             if (tip) Object.Destroy(tip.gameObject);
             box = null;
             room = tip = null;
-            under = null;
+            over = null;
             wasOpen = false;
             tipThere = 0f;
         }
@@ -110,7 +117,7 @@ namespace ActiveHexes
         public static void Animate(HUD hud)
         {
             bool open = Board.Open(hud) && everyone.Count + personal.Count > 0;
-            if (box != null && (!box.Rect || space != hud.scoreboardPanel.transform.parent)) Destroy();
+            if (box != null && (!box.Rect || space != hud.scoreboardPanel.transform.parent || wanted != Wanted)) Destroy();
             if (open != wasOpen)
             {
                 if (open) { if (!Measure(hud)) return; }
@@ -121,10 +128,13 @@ namespace ActiveHexes
             float step = Motion.Step;
             box.Step(step);
             start.Step(step);
-            // It grows upwards.
-            box.Rect.localPosition = new Vector3(left + start.Value, bottom + Mathf.Max(0f, box.Height.Value), 0f);
-            Raise(box.Shown ? box.Height.Value : 0f);
-            Cover(box.Shown ? box.Height.Value : 0f);
+            // The scoreboard gets longer when a player joins or an item in it is pressed.
+            if (under && wasOpen && board.Find(hud) && Mathf.Abs(board.Width / board.Scale - width) > 0.5f) { width = board.Width / board.Scale; Fill(hud); }
+            // It grows upwards from the bottom of the screen, and down from the scoreboard.
+            float tall = Mathf.Max(0f, box.Height.Value);
+            Put(box.Rect, start.Value, under ? -UnderGap : tall);
+            Raise(box.Shown && !under ? box.Height.Value : 0f);
+            Cover(box.Shown && !under ? box.Height.Value : 0f);
             Tip(step);
         }
 
@@ -134,16 +144,15 @@ namespace ActiveHexes
             {
                 if (!wasOpen) return;
                 space = hud.scoreboardPanel.transform.parent;
-                box = new SlideBox("ActiveHexesList", space, BackColour);
+                box = new SlideBox("ActiveHexesList", space, BackColour) { Rolls = true, Shift = 0f };
                 room = Child(space, "ActiveHexesRoom");
             }
             bool shut = Plugin.CloseList.Value;
-            int columns = (everyone.Count > 0 ? 1 : 0) + (personal.Count > 0 ? 1 : 0), most = Mathf.Max(everyone.Count, personal.Count);
+            int columns = (everyone.Count > 0 ? 1 : 0) + (personal.Count > 0 ? 1 : 0), lines = Mathf.Max(everyone.Count, personal.Count);
             float k = Plugin.PanelSize.Value, head = Heading * Mathf.Clamp(k, 0.8f, 1.3f);
-            float row = Mathf.Max(LeastRow, most > FullRows ? RowHeight * FullRows / most : RowHeight) * k;
-            float highest = ((RectTransform)space).rect.height * Tallest;
-            if (most > 0) row = Mathf.Min(row, (highest - head - HeadGap - Foot) / most);
-            float tall = !wasOpen || columns == 0 ? 0f : shut ? head : head + HeadGap + most * row + Foot;
+            float row = Mathf.Max(LeastRow, lines > FullRows ? RowHeight * FullRows / lines : RowHeight) * k;
+            if (lines > 0) row = Mathf.Min(row, (most - head - HeadGap - Foot) / lines);
+            float tall = !wasOpen || columns == 0 ? 0f : shut ? head : head + HeadGap + lines * row + Foot;
 
             float whole = columns == 1 ? Mathf.Min(WidestAlone, width) : width, from = (width - whole) / 2f;
             if (!box.Shown) start.Set(from);
@@ -159,7 +168,7 @@ namespace ActiveHexes
             // While it opens again from its headings, whatever was over them gets out of the way first.
             box.End(tall, tall > 0f ? whole : box.Width.Target, false, wasOpen && box.Shown && tall > box.Height.Target + 1f ? Motion.LeavingFirst : 0f);
 
-            room.gameObject.SetActive(tall > 0f);
+            room.gameObject.SetActive(tall > 0f && !under);
             room.localPosition = new Vector3(left + from, bottom + tall, 0f);
             room.sizeDelta = new Vector2(whole, tall);
         }
@@ -193,7 +202,7 @@ namespace ActiveHexes
                 part.Holds = line = new Line();
                 line.Hit = Fill(Add<Image>("Hit", part.Rect));
                 var made = line;
-                Press.On(line.Hit, Color.clear, OverColour, null).Hovered = on => { if (on) under = made; else if (under == made) under = null; };
+                Press.On(line.Hit, Color.clear, OverColour, null).Hovered = on => { if (on) over = made; else if (over == made) over = null; };
                 line.Icon = Add<Image>("Icon", part.Rect);
                 line.Icon.preserveAspect = true;
                 line.Name = Words(part.Rect, TextAlignmentOptions.MidlineLeft);
@@ -206,6 +215,7 @@ namespace ActiveHexes
             line.Entry = entry;
             line.Colour = colour;
             line.Left = x;
+            line.Wide = part.Wide;
             var first = entry.First;
             float row = part.Tall, wide = part.Wide, k = row / RowHeight, icon = row - 3f * k, names = Side + icon + 7f * k, faces = wide * NameShare;
 
@@ -260,8 +270,8 @@ namespace ActiveHexes
 
         static void Tip(float step)
         {
-            bool wanted = under != null && under.Hit && under.Hit.gameObject.activeInHierarchy && box.Shown && wasOpen;
-            if (!wanted && tipThere <= 0f) { if (tip && tip.gameObject.activeSelf) tip.gameObject.SetActive(false); return; }
+            bool shows = over != null && over.Hit && over.Hit.gameObject.activeInHierarchy && box.Shown && wasOpen;
+            if (!shows && tipThere <= 0f) { if (tip && tip.gameObject.activeSelf) tip.gameObject.SetActive(false); return; }
             if (!tip)
             {
                 tip = Child(space, "ActiveHexesTip");
@@ -275,36 +285,70 @@ namespace ActiveHexes
                 tipWords.enableWordWrapping = true;
                 tipWords.fontSize = TipSize;
             }
-            if (wanted)
+            if (shows)
             {
-                var entry = under.Entry;
+                var entry = over.Entry;
                 string words = "<b>" + Language.GetString(entry.First.Def.nameToken) + "</b>" + (entry.Rows.Count == 1 && entry.First.Stacks > 1 ? " x" + entry.First.Stacks : "");
                 // The game adds up what the whole team holds, so that is one effect with everyone's name on it.
                 foreach (var row in entry.Rows)
                     words += (entry.Rows.Count == 1 ? "  " : "\n") + "<color=" + WhoColour + ">" + row.Who + (entry.Rows.Count > 1 && row.Stacks > 1 ? " x" + row.Stacks : "") + "</color>" + (entry.Rows.Count == 1 ? "\n" : "  ") + row.Effect;
                 tipWords.text = words;
-                tipEdge.color = Color.Lerp(under.Colour, Color.white, 0.2f);
-                float inside = TipWidth - 2f * TipPad;
-                tip.sizeDelta = new Vector2(TipWidth, tipWords.GetPreferredValues(words, inside, 0f).y + 2f * TipPad - 4f);
-                Stretch(tipWords.rectTransform, Vector2.zero, Vector2.one, new Vector2(TipPad + 2f, TipPad - 2f), new Vector2(-TipPad + 2f, -TipPad + 2f));
-                tipX = left + start.Value + Mathf.Min(under.Left, box.Width.Value - TipWidth);
+                tipEdge.color = Color.Lerp(over.Colour, Color.white, 0.2f);
+                // As wide as the column it is about, with its words under the heading's.
+                tip.sizeDelta = new Vector2(over.Wide, tipWords.GetPreferredValues(words, over.Wide - Side - TipPad, 0f).y + 2f * TipPad);
+                Stretch(tipWords.rectTransform, Vector2.zero, Vector2.one, new Vector2(Side, TipPad), new Vector2(-TipPad, -TipPad));
+                tipX = start.Value + over.Left;
             }
             float wait = 0f;
-            Motion.Move(ref tipThere, ref wait, !wanted, step);
-            float there = Motion.Ease(tipThere);
+            Motion.Move(ref tipThere, ref wait, !shows, step);
             if (!tip.gameObject.activeSelf) tip.gameObject.SetActive(true);
             tip.SetAsLastSibling();
-            tipGroup.alpha = there;
-            tip.localPosition = new Vector3(tipX + Motion.Shift * (1f - there), bottom + box.Height.Value + TipGap, 0f);
+            tipGroup.alpha = Motion.Ease(tipThere);
+            // On the side away from the scoreboard, or from the edge of the screen.
+            Put(tip, tipX, under ? -UnderGap - box.Height.Value - TipGap - tip.sizeDelta.y : box.Height.Value + TipGap);
         }
 
         // ---- where it goes
 
-        // From the end of the health bar to the start of the key hints beside the skills.
+        // PartyDamage's graph is under the scoreboard, so with that installed the list is always along the bottom.
+        static bool Wanted { get { return Plugin.UnderBoard.Value && !BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("chroma.partydamage"); } }
+
+        // x, y: from the bottom left of the free strip or of the scoreboard, y counted upwards. The scoreboard is further from the camera
+        // than the rest, so what goes under it has to be as far away, or it looks wider than the rows.
+        static void Put(RectTransform rt, float x, float y)
+        {
+            float scale = under ? board.Scale : 1f;
+            rt.localPosition = under ? board.BottomLeft + board.Turn * (new Vector3(x, y, 0f) * scale) : new Vector3(left + x, bottom + y, 0f);
+            rt.localRotation = under ? board.Turn : Quaternion.identity;
+            rt.localScale = new Vector3(scale, scale, scale);
+        }
+
+        // False while there is nothing to place it by.
         static bool Measure(HUD hud)
         {
             space = hud.scoreboardPanel.transform.parent;
             var screen = ((RectTransform)space).rect;
+            most = screen.height * Tallest;
+            wanted = Wanted;
+            under = false;
+            if (wanted)
+            {
+                if (!board.Find(hud)) return false;
+                // The first time it opens on a stage, its rows start out wider than they end up.
+                float wide = board.Width / board.Scale;
+                bool settled = Mathf.Abs(wide - rowsWere) < 0.5f;
+                rowsWere = wide;
+                if (!settled) return false;
+                float below = (board.BottomLeft.y - screen.yMin - Floor * screen.height) / board.Scale - UnderGap;
+                if (below >= LeastUnder)
+                {
+                    under = true;
+                    most = Mathf.Min(most, below);
+                    width = wide;
+                    return true;
+                }
+            }
+            // From the end of the health bar to the start of the key hints beside the skills.
             ((RectTransform)hud.healthBar.transform).GetWorldCorners(corners);
             float from = screen.xMin, to = screen.xMax;
             foreach (var corner in corners) from = Mathf.Max(from, Board.Flat(space, corner).x);
