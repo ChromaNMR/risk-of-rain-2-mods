@@ -13,6 +13,7 @@ namespace RainCheck
         const float BeatSpeed = 5f, ShakeSpeed = 31f, ShakeBy = 0.3f;       // the glow, under once a second, and the trembling
         static readonly Color Red = new Color(1f, 0.2f, 0.16f, 1f), Back = new Color(0.19f, 0.02f, 0.035f, 1f), Edge = new Color(0.84f, 0.15f, 0.13f, 1f);
         static readonly Color Light = new Color(1f, 0.16f, 0.08f, 1f), EyesShut = new Color(0.1f, 0.012f, 0.024f, 1f), EyesLit = new Color(1f, 0.89f, 0.36f, 1f);
+        const float GlowLeast = 0.25f, GlowMost = 0.45f;    // how strong the glow is, at each end of its beat
         const float BackMost = 0.9f;        // so the button still lights up under the mouse
 
         const float Scale = Icons.Size / 64f, EyeLine = 20f;
@@ -74,7 +75,7 @@ namespace RainCheck
 
             float beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * BeatSpeed), open = Mathf.InverseLerp(EyesFrom, EyesTo, at);
             glow.enabled = end;
-            glow.color = new Color(Light.r, Light.g, Light.b, Mathf.Lerp(0.5f, 0.9f, beat) * picture.color.a);
+            glow.color = new Color(Light.r, Light.g, Light.b, Mathf.Lerp(GlowLeast, GlowMost, beat) * picture.color.a);
             eyes.enabled = demon && open > 0f;
             eyes.color = end ? EyesLit : EyesShut;
             eyes.rectTransform.localScale = new Vector3(1f, open, 1f);
