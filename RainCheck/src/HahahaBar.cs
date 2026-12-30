@@ -17,7 +17,7 @@ namespace RainCheck
         // never named. All of them have to be as long. Each swears once, which is what makes it funny.
         static readonly string[] toYou =
         {
-            "Green For Go", "Deciding Is Hard", "Waiting For You", "Ayo! Can We Lock In?",
+            "Green For Go", "Deciding Is Hard", "Waiting For You", "Risk Of Never Starting",
             GreenButton, "PRESS THE F#%&ING BUTTON", "I WILL FIND YOU", "I'M COMING FOR YOU"
         };
         static readonly string[] aboutThem =
@@ -36,9 +36,9 @@ namespace RainCheck
             "The Button", "The Button Awaits", "The Button Is LUV", "The Button Is LIFE",
             ButtonMisses, "PRESS THE F#%&ING BUTTON", "THE BUTTON WILL FIND YOU", "THE BUTTON IS COMING FOR YOU"
         };
-        const float ButtonChance = 0.05f;       // of theButton, decided once for each wait. 0 to 1
+        const float ButtonChance = 0.15f;       // of theButton, decided once for each wait. 0 to 1
         const string GreenButton = "It's The Big Green Button", ButtonMisses = "The Button Misses You </3";     // Ready flashes for these two
-        const string ForTwo = "\"Risk Of Waiting On 2\"";       // left out unless it is two
+        const string ForTwo = "Risk Of Waiting On 2", ForMore = "Risk Of Growing Old";     // the second in its place when it is more than two
         const int LongestName = 14;
 
         // Tune the look and the pace here. Sizes are in the bar's own units, but for Edge.
@@ -229,12 +229,9 @@ namespace RainCheck
             float x = 0f;
             for (int i = 0; i < lines.Length; i++)
             {
-                // Nothing wide, so the pointer goes straight on to the next one.
-                bool said = two || lines[i] != ForTwo;
-                parts[i].Rect.gameObject.SetActive(said);
-                if (!said) { Column(parts[i].Rect, x, 0f); continue; }
+                string line = lines[i] == ForTwo && !two ? ForMore : lines[i];
                 var words = parts[i].Words;
-                words.text = lines[i].Replace("{0}", lines[i] == lines[i].ToUpperInvariant() ? who.ToUpper() : who);
+                words.text = line.Replace("{0}", line == line.ToUpperInvariant() ? who.ToUpper() : who);
                 float wide = Mathf.Max(Narrowest, words.GetPreferredValues(words.text, 10000f, 0f).x + 2f * Beside);
                 Column(parts[i].Rect, x, wide);
                 x += wide;
