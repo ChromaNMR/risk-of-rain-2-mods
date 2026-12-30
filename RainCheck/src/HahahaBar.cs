@@ -13,22 +13,28 @@ namespace RainCheck
 {
     static class HahahaBar
     {
-        // The lines, one for each difficulty before HAHAHA. {0} is who isn't ready.
+        // The lines, one for each difficulty before HAHAHA: to you, to one other player, whose name is {0}, and to several, who get
+        // the narrator that wants a fight. All three have to be as long. Each swears once, which is what makes it funny.
         static readonly string[] toYou =
         {
             "Waiting On Your Go", "Can't Decide?", "Waiting. On. You.", "You There?",
-            GreenButton, "PRESS \"READY\"", "I WILL FIND YOU", "I'M COMING FOR YOU"
+            GreenButton, "PRESS THE F#%&ING BUTTON", "I WILL FIND YOU", "I'M COMING FOR YOU"
         };
         static readonly string[] aboutThem =
         {
             "Waiting For {0}", "Take Your Time, {0}", "Not That Much Time", "Any Day Now, {0}",
-            "Did {0} Fall Asleep?", "WAKE UP, {0}", "I SEE {0}", "I'M COMING FOR {0}"
+            "Did {0} Fall Asleep?", "WAKE UP, {0}", "{0}, WHAT THE F#%&", "I'M COMING FOR YOU {0}"
+        };
+        static readonly string[] aboutSeveral =
+        {
+            "Waiting On You Lot", "Don't Make Me Wait", "Oh, So It's Like That?", "You All Got A Problem?",
+            "Say That To My Face", "WHO'S FIRST!?", "YOU THINK YOU CAN F#%& WITH ME!?", "I'LL FIGHT ALL OF YOU"
         };
         const string GreenButton = "It's The Big Green Button";     // Ready flashes for this one
         const int LongestName = 14;
 
         // Tune the look and the pace here. Sizes are in the bar's own units, but for Edge.
-        const float Seconds = 120f;     // from the start of the first line to the start of HAHAHA, at one steady speed, which HAHAHA then keeps
+        const float Seconds = 300f;     // from the start of the first line to the start of HAHAHA, at one steady speed, which HAHAHA then keeps
         const float HatchSpeed = 0.3f;  // the hatching over it, against the speed of the lines
         const float InPanel = 1.6f, UnderReady = 1.25f;     // the bar's scale: as in a run, and under the lobby box, where that goes off the screen
         const float TextSize = 12f, Beside = 9f, Narrowest = 50f;
@@ -168,11 +174,12 @@ namespace RainCheck
         // Every frame while it shows. `you` is whether this screen's own player is the one everybody waits for.
         public static void Step(List<string> waiting, bool you)
         {
-            string who = waiting.Count == 1 ? waiting[0] : waiting.Count + " Players";
+            bool one = waiting.Count == 1;
+            string who = waiting[0];
             if (who.Length > LongestName) who = who.Substring(0, LongestName - 1).TrimEnd() + "...";
-            string now = you ? "" : who;
+            string now = you ? "you" : one ? "one " + who : "several";
             bool fresh = written != now;
-            if (fresh) { Write(you ? toYou : aboutThem, who); current = -1; }
+            if (fresh) { Write(you ? toYou : one ? aboutThem : aboutSeveral, who); current = -1; }
             written = now;
 
             since += Time.unscaledDeltaTime;

@@ -153,7 +153,7 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 | Wait For Everyone | Off | The run starts only when every player has pressed Ready, 1 second after the last one. Also in Lobby Setup |
 | Hide Countdown Clock | Off | Hides the host's countdown while Wait For Everyone is on. Off shows it, and it stops at zero |
 | Show Waiting Line | On | Names who isn't ready once the countdown has ended. Off shows nothing |
-| Show HAHAHA | Off | On swaps that line for an AFK panel in place of the Lobby title, with a clock and a difficulty bar. The bar gets ruder the longer somebody isn't ready, and reaches HAHAHA after 2 minutes. Press the panel to put the title back |
+| Show HAHAHA | Off | On swaps that line for an AFK panel in place of the Lobby title, with a clock and a difficulty bar. The bar gets ruder the longer somebody isn't ready, and reaches HAHAHA after 5 minutes. Press the panel to put the title back |
 
 ## Good To Know
 

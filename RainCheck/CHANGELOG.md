@@ -3,7 +3,7 @@
 ## 1.1.1
 
 - Show HAHAHA is now an AFK panel, made from the one at the top right in a run. When the countdown ends, the Lobby title rolls over into Stage 0, Lv. AFK, a clock of how long you have waited, and a difficulty bar.
-- The bar starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 2 minutes. If that somebody is you, it tells you so, and Ready flashes when it points you to the button.
+- The bar starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 5 minutes. If that somebody is you, it tells you so, and Ready flashes when it points you to the button.
 - Press the panel to put the Lobby title back until the next wait. Invite Default is on the panel too.
 - The line under the lobby box slides in when it appears.
 - With Wait For Everyone on, the run starts 1 second after the last player is ready, not 5.

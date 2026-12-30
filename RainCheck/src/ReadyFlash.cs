@@ -11,13 +11,19 @@ namespace RainCheck
     {
         // Tune it here. Once a second is well under the 3 that can set off a seizure.
         const float Every = 1f, Brightest = 0.65f;
+        const int Times = 10;       // and then it stays still, however long the line is up
 
         static Image over;
         static float clock, nextLookup;
+        static bool was;
+        static int left;
 
         // Every frame. One that is under way is finished, so it never cuts off.
         public static void Step(bool on)
         {
+            if (on && !was) left = Times;
+            was = on;
+            on = on && left > 0;
             if (!over)
             {
                 if (!on || Time.unscaledTime < nextLookup) return;
@@ -33,7 +39,7 @@ namespace RainCheck
             }
             int flashes = Mathf.FloorToInt(clock / Every);
             clock += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            if (!on && Mathf.FloorToInt(clock / Every) > flashes) { over.gameObject.SetActive(false); return; }
+            if (Mathf.FloorToInt(clock / Every) > flashes && (--left <= 0 || !on)) { over.gameObject.SetActive(false); return; }
             over.color = new Color(1f, 1f, 1f, Brightest * (0.5f - 0.5f * Mathf.Cos(clock / Every * 2f * Mathf.PI)));
         }
 
