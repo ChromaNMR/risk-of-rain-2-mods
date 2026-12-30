@@ -32,7 +32,7 @@ namespace RainCheck
             ShowLine = config.Bind("Lobby", "Show Waiting Line", true,
                 "On: once the countdown has ended, a line under the lobby box names who isn't ready. Off: nothing is shown. Only changes your own screen, in your own lobby or a friend's.");
             ShowHahaha = config.Bind("Lobby", "Show HAHAHA", false,
-                "On: the waiting line is a difficulty bar in place of the Lobby title. It starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 2 minutes. Press it to put the title back. With several people missing it says how many, not who. Off: the line names them. Does nothing with Show Waiting Line off.");
+                "On: instead of the waiting line, the Lobby title rolls over into a panel like the one in a run, with how long you have waited and a difficulty bar. The bar starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 2 minutes. Press the panel to put the title back, and the striped edge under the title to bring the panel out again. With several people missing it says how many, not who. Off: the line names them. Does nothing with Show Waiting Line off.");
             try { CarryOver(isNew); }
             catch (Exception e) { Plugin.Log.LogWarning("Could not carry over HostReady's settings: " + e.Message); }
         }

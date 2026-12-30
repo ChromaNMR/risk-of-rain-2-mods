@@ -261,6 +261,7 @@ namespace RainCheck
         readonly float start = Time.unscaledTime;
         Section follow;                 // one being opened by hand, which is scrolled into view
         float room, rest;
+        bool exact;
         float floor;                    // what is left under the last section with the box open
         float landed;                   // and what was when it opened, so going on to a taller menu doesn't bring it back up
         bool boxOpen;
@@ -281,9 +282,11 @@ namespace RainCheck
 
         // When the box under Lobby goes to another height, which leaves this much room. Not again while it stays there, so a new
         // game mode that brings other artifacts doesn't fold anything on its own. rest: the room with the box closed.
-        public void Decide(bool boxOpen, float room, float rest, float seconds, float wait)
+        // exact: the box can't grow into what is left over.
+        public void Decide(bool boxOpen, bool exact, float room, float rest, float seconds, float wait)
         {
             bool opening = boxOpen && !this.boxOpen;
+            this.exact = exact;
             this.boxOpen = boxOpen;
             this.room = room;
             this.rest = rest;
@@ -315,7 +318,7 @@ namespace RainCheck
             }
             float left = Mathf.Max(0f, room - Needed());
             float most = Mathf.Max(0f, opening ? under : Mathf.Min(under, landed));
-            Extra = sections.Exists(s => s.ByItself) ? Mathf.Max(0f, left - most) : 0f;
+            Extra = !exact && sections.Exists(s => s.ByItself) ? Mathf.Max(0f, left - most) : 0f;
             floor = left - Extra;
             if (opening) landed = floor;
             foreach (var s in sections) if (s != last) s.Pressed = false;
@@ -364,7 +367,7 @@ namespace RainCheck
                 known.Add(child);
                 Add(made);
             }
-            if (boxOpen && (sections.Count != before || Time.unscaledTime - start < FillingSeconds)) Decide(true, room, rest, PushDown.BoxSeconds, 0f);
+            if (boxOpen && (sections.Count != before || Time.unscaledTime - start < FillingSeconds)) Decide(true, exact, room, rest, PushDown.BoxSeconds, 0f);
 
             Moving = false;
             float above = 0f;

@@ -39,8 +39,8 @@ namespace RainCheck
         UIJuice gameMotion;                 // what slid the dropdown in before
         float closedHeight, gameWidth, resultUntil, asked, dropdownHeight = Small;
         string result;                      // what the last press of Invite Default did, for a few seconds
-        bool resultTicked, contentShown;
-        CanvasGroup[] covered;              // the bar and its invite button, once something has been over them
+        bool resultTicked, contentShown, afkWas;
+        CanvasGroup covered;                // the bar, once something has been over it
         MPButton cover;
 
         // The width of the column below, from Difficulty down, which the game's own panel is 73 wider than. Its own again if the
@@ -59,6 +59,15 @@ namespace RainCheck
         public bool DropdownShown { get { return list.contentArea.activeSelf && !dropdown.Closing; } }
 
         public MPButton Bar { get { return header; } }
+
+        // Something of the title's own is open under it.
+        public bool BoxOpen { get { return list.contentArea.activeSelf || picker.IsOpen || setup.IsOpen; } }
+
+        // The AFK panel is out, or on its way, and the column makes room for the part of it that is under the title.
+        public bool AfkOpen { get; set; }
+
+        // What the last press of Invite Default did, for a few seconds, and null the rest of the time.
+        public string Result { get { return result; } }
 
         // Every frame for every such panel. The multiplayer menu has one too, and the pause menu; neither gets the buttons.
         public static void AfterListUpdate(LobbyUserList __instance)
@@ -189,51 +198,50 @@ namespace RainCheck
                 space.Target > 0f, can, resultTicked);
         }
 
-        // Something as big as the title in its place (WaitingLine.cs). share: how much of it can be seen, 0 to 1. Nothing under it can be
-        // pressed while `by` is there, and a controller that was on the title is on that instead.
-        public void Cover(float share, MPButton by)
+        // The AFK panel in the bar's place, or null for the bar again. The invite button stays. A controller that was on one is put on
+        // the other.
+        public void Cover(MPButton by)
         {
-            if (covered == null)
+            if (cover == by) return;
+            if (!covered)
             {
-                if (!by) return;
-                covered = new[] { Group(header), Group(title.Invite) };
+                covered = header.GetComponent<CanvasGroup>();
+                if (!covered) covered = header.gameObject.AddComponent<CanvasGroup>();
             }
-            var was = cover;
+            var was = cover ? cover : header;
+            var now = by ? by : header;
             cover = by;
-            foreach (var group in covered)
-            {
-                group.alpha = 1f - share;
-                group.interactable = group.blocksRaycasts = !by;
-            }
-            if (was == by) return;
+            covered.alpha = by ? 0f : 1f;
+            covered.interactable = covered.blocksRaycasts = !by;
             var events = header.eventSystem;
-            if (!events || events.currentInputSource != MPEventSystem.InputSource.Gamepad) return;
-            var on = events.currentSelectedGameObject;
-            if (by && (on == header.gameObject || on == title.Invite.gameObject)) events.SetSelectedGameObject(by.gameObject);
-            else if (!by && was && on == was.gameObject) events.SetSelectedGameObject(header.gameObject);
+            if (events && events.currentInputSource == MPEventSystem.InputSource.Gamepad && events.currentSelectedGameObject == was.gameObject)
+                events.SetSelectedGameObject(now.gameObject);
         }
 
-        static CanvasGroup Group(MPButton button)
-        {
-            var group = button.GetComponent<CanvasGroup>();
-            return group ? group : button.gameObject.AddComponent<CanvasGroup>();
-        }
+        public void PutUnderInvite(Transform part) { part.SetSiblingIndex(title.Invite.transform.GetSiblingIndex()); }
 
         // "Private, 1 of 4"
         static string About()
         {
+            string who = LobbySetup.VisibilityName();
+            return (who == "" ? "" : who + ", ") + PlayerCount();
+        }
+
+        // "1 of 4"
+        public static string PlayerCount()
+        {
             var lobby = PlatformSystems.lobbyManager;
             var data = lobby.newestLobbyData;
             int most = data != null && data.totalMaxPlayers > 0 ? data.totalMaxPlayers : RoR2Application.maxPlayers;
-            string who = LobbySetup.VisibilityName();
-            return (who == "" ? "" : who + ", ") + lobby.calculatedTotalPlayerCount + " of " + most;
+            return lobby.calculatedTotalPlayerCount + " of " + most;
         }
 
         // One box for all three: it goes to the height of what is open, and whatever is on screen is drawn at the height it has.
         void Stretch()
         {
             var over = picker.IsOpen ? picker : setup.IsOpen ? (Overlay)setup : null;
-            float ask = over ? over.Height : contentShown ? Small : 0f;
+            bool afk = !over && !contentShown && AfkOpen;
+            float ask = over ? over.Height : contentShown ? Small : afk ? AfkPanel.Drop : 0f;
             float seconds = PushDown.BoxSeconds, wait = 0f;
             if (ask != asked)
             {
@@ -241,7 +249,10 @@ namespace RainCheck
                 bool closing = ask < space.Height && (dropdown.Closing || picker.Motion.Closing || setup.Motion.Closing);
                 if (closing) seconds /= LobbyCascade.CloseSpeed;
                 wait = Mathf.Max(dropdown.LeavingFirst, picker.Motion.LeavingFirst, setup.Motion.LeavingFirst);
-                if (folding != null) folding.Decide(ask > 0f, space.Room(ask), space.Room(0f), seconds, wait);
+                if (afk && wait <= 0f) wait = AfkPanel.DropWait;
+                if (afk || afkWas && ask == 0f) seconds = AfkPanel.DropSeconds;
+                afkWas = afk;
+                if (folding != null) folding.Decide(ask > 0f, afk, space.Room(ask), space.Room(0f), seconds, wait);
             }
             float extra = folding != null ? folding.Extra : 0f;
             // Each keeps the height it had while it leaves, so nothing in it jumps.

@@ -1,4 +1,4 @@
-// HAHAHA over the Lobby title, as the difficulty bar in a run. It starts polite, gets ruder the longer somebody isn't ready, and always
+// HAHAHA in the lobby, as the difficulty bar in a run. It starts polite, gets ruder the longer somebody isn't ready, and always
 // ends in the game's own HAHAHA. It is a copy of the game's bar, taken from the run's HUD before there is a run: the panel, the
 // pointer, the hatching, the lettering and each difficulty's colour.
 using System.Collections.Generic;
@@ -30,10 +30,10 @@ namespace RainCheck
         // Tune the look and the pace here. Sizes are in the bar's own units, but for Edge.
         const float Seconds = 120f;     // from the start of the first line to the start of HAHAHA, at one steady speed, which HAHAHA then keeps
         const float HatchSpeed = 0.3f;  // the hatching over it, against the speed of the lines
-        const float UnderReady = 1.25f; // the bar's scale under the lobby box, where the 1.6 it has in a run goes off the screen. Over the title it fills the height
+        const float InPanel = 1.6f, UnderReady = 1.25f;     // the bar's scale: as in a run, and under the lobby box, where that goes off the screen
         const float TextSize = 12f, Beside = 9f, Narrowest = 50f;
-        const float Edge = 5f, Above = 3f;      // from the frame to the bar, and over the hatching
-        static readonly Color Panel = new Color(0.10f, 0.07f, 0.12f, 0.92f), Hatch = new Color(0.45f, 0.13f, 0.24f, 1f);   // the game's own hatch can't be seen on the lobby's black floor
+        const float Edge = 5f, PanelEdge = 10f; // from the frame to the bar, in each
+        static readonly Color Panel = new Color(0.10f, 0.07f, 0.12f, 0.92f), Hatch = new Color(0.32f, 0.11f, 0.21f, 1f);   // halfway to the game's own, which can't be seen on the lobby's black
         // The game's bar in a run. Before it is in one, its own size reads as nonsense.
         const float Across = 150f, Tall = 24f, HatchTall = 10f;
 
@@ -54,7 +54,7 @@ namespace RainCheck
         static float tile;              // from one HAHAHAHA to the next, so the scroll can loop
         static float view, lastAt;      // the bar's width, and where HAHAHA starts
         static RawImage gear;
-        static float gearWay, clock;
+        static float gearWay, began;
         // The game's own change from one part to the next: the new one flashes white, and the one before it fades.
         static AnimationCurve flash, fade;
         static float flashSeconds, fadeSeconds, since;
@@ -64,11 +64,14 @@ namespace RainCheck
         // Whether the pointer is on the line about the Ready button.
         public static bool OnGreenButton { get; private set; }
 
+        // How long since the countdown ended, in seconds.
+        public static float Waited { get { return Time.unscaledTime - began; } }
+
         // Fills `strip`, which has to be switched off so the game's own code in the copy never starts. Its height, or 0 when the game
-        // has no such bar any more. height: how tall it has to be, or 0 for as tall as it likes.
-        public static float Build(RectTransform strip, float width, float height)
+        // has no such bar any more. inPanel: for AfkPanel.cs, which has a frame and a back of its own.
+        public static float Build(RectTransform strip, float width, bool inPanel)
         {
-            float scale = height > 0f ? (height - Edge - Above) / (Tall + HatchTall) : UnderReady;
+            float scale = inPanel ? InPanel : UnderReady, edge = inPanel ? PanelEdge : Edge;
             parts.Clear();
             gear = null;
             written = null;
@@ -76,20 +79,23 @@ namespace RainCheck
             var original = run && run.uiPrefab ? run.uiPrefab.GetComponentInChildren<DifficultyBarController>(true) : null;
             if (!original || original.segmentDefs.Length < 2 || !original.segmentPrefab || !original.segmentContainer) return 0f;
 
-            var panel = Child(strip, "Panel").gameObject.AddComponent<Image>();
-            panel.color = Panel;
-            panel.raycastTarget = false;
-            Fill(panel.rectTransform);
+            if (!inPanel)
+            {
+                var panel = Child(strip, "Panel").gameObject.AddComponent<Image>();
+                panel.color = Panel;
+                panel.raycastTarget = false;
+                Fill(panel.rectTransform);
+            }
 
             var made = Object.Instantiate(original.gameObject, strip, false);
             var bar = made.GetComponent<DifficultyBarController>();
             var rt = (RectTransform)made.transform;
-            view = (width - 2f * Edge) / scale;
+            view = (width - 2f * edge) / scale;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
             rt.localRotation = Quaternion.identity;
             rt.localScale = new Vector3(scale, scale, scale);
             rt.sizeDelta = new Vector2(view, Tall);
-            rt.anchoredPosition3D = new Vector3(0f, Edge, 0f);
+            rt.anchoredPosition3D = new Vector3(0f, edge, 0f);
 
             content = bar.segmentContainer;
             for (int i = content.childCount - 1; i >= 0; i--) Object.DestroyImmediate(content.GetChild(i).gameObject);
@@ -143,7 +149,7 @@ namespace RainCheck
             foreach (var extra in made.GetComponentsInChildren<HudElement>(true)) Object.DestroyImmediate(extra.gameObject);
             Object.DestroyImmediate(bar);
             // The corners round the game's timer.
-            var corners = run.uiPrefab.GetComponentsInChildren<Image>(true).FirstOrDefault(q => q.name == "OutlineImage");
+            var corners = inPanel ? null : run.uiPrefab.GetComponentsInChildren<Image>(true).FirstOrDefault(q => q.name == "OutlineImage");
             if (corners)
             {
                 var frame = Object.Instantiate(corners.gameObject, strip, false);
@@ -153,11 +159,23 @@ namespace RainCheck
                 Fill((RectTransform)frame.transform);
             }
             foreach (var child in strip.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = strip.gameObject.layer;
-            return Edge + (Tall + HatchTall) * scale + Above;
+            return edge + (Tall + HatchTall) * scale + 3f;
         }
 
         // From the first line again.
-        public static void Restart() { clock = 0f; current = -1; }
+        public static void Restart() { began = Time.unscaledTime; current = -1; }
+
+        // The hatching on its own, still, filling `parent`.
+        public static void CopyStripes(RectTransform parent, float width)
+        {
+            if (!gear) return;
+            var copy = Object.Instantiate(gear.gameObject, parent, false).GetComponent<RawImage>();
+            var uv = copy.uvRect;
+            uv.width *= width / (view * InPanel);
+            copy.uvRect = uv;
+            copy.transform.localScale = Vector3.one;
+            Fill(copy.rectTransform);
+        }
 
         // Every frame while it shows. `you` is whether this screen's own player is the one everybody waits for.
         public static void Step(List<string> waiting, bool you)
@@ -169,11 +187,9 @@ namespace RainCheck
             if (fresh) { Write(you ? toYou : aboutThem, who); current = -1; }
             written = now;
 
-            float passed = Mathf.Min(Time.unscaledDeltaTime, 0.1f);     // so a hitch doesn't make it jump
-            clock += passed;
-            since += passed;
+            since += Time.unscaledDeltaTime;
             int at = parts.Count - 1;
-            float moved = clock * lastAt / Seconds, over = Mathf.Max(0f, moved - view / 2f - lastAt);
+            float moved = Waited * lastAt / Seconds, over = Mathf.Max(0f, moved - view / 2f - lastAt);
             while (at > 0 && moved < parts[at].Rect.anchoredPosition.x) at--;
             content.anchoredPosition = new Vector2(view / 2f - moved, 0f);
             // Each HAHAHAHA that has gone off the left goes round to the right.

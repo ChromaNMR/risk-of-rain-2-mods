@@ -63,7 +63,7 @@ namespace RainCheck
             float room = panel.Width - 2f * (Inset + ButtonSize + 4f);
             LobbyPanel.Place(title.rectTransform, new Vector2(0.5f, 1f), panel.Width / 2f, 8f, room, 28f);
             LobbyPanel.Place(small.rectTransform, new Vector2(0.5f, 1f), panel.Width / 2f, 35f, room, 18f);
-            arrow = new Arrow(words.transform, panel.Width - Inset - ButtonSize / 2f, Height / 2f, false);
+            arrow = NewArrow(words.transform, panel.Width);
 
             // Beside the bar and not in it, so that pressing it doesn't also press the bar.
             Invite = LobbyPanel.CopyButton(template, panel.transform, "Invite Default", invite);
@@ -83,6 +83,9 @@ namespace RainCheck
             gameWords.SetActive(false);
             gameArrow.SetActive(false);
         }
+
+        // At the right end of the title, closed.
+        public static Arrow NewArrow(Transform parent, float width) { return new Arrow(parent, width - Inset - ButtonSize / 2f, Height / 2f, false); }
 
         static void Fill(RectTransform rt)
         {
