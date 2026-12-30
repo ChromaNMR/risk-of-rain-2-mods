@@ -1,7 +1,9 @@
-// The line shown while the lobby holds at zero: who isn't ready, or a bar that climbs to HAHAHA. It sits under the countdown box, or
-// under RainCheck's own strip (LobbyStatus.cs) when that is there, so the two stack instead of overlapping.
-// It is a clipped container, so its text never spills outside the box's width. The bar is the game's own (HahahaBar.cs), and
-// only scrolling text if a game update takes that away.
+// What shows while the lobby holds at zero: a line that says who isn't ready, or a bar that climbs to HAHAHA.
+// The line sits under the countdown box, or under RainCheck's own strip (LobbyStatus.cs) when that is there, so the two stack instead
+// of overlapping. It is a clipped container, so its text never spills outside the box's width.
+// The bar is the game's own (HahahaBar.cs) and takes the place of the Lobby title (LobbyPanel.cs). A press puts the title back until
+// the next wait. It goes where the line does if the title isn't RainCheck's, and is only scrolling text if a game update takes the
+// game's bar away.
 using System.Collections.Generic;
 using System.Text;
 using RoR2;
@@ -26,20 +28,24 @@ namespace RainCheck
         static bool asBar;          // HAHAHA in the game's own bar
         static CanvasGroup group;
         static float there;         // 0 to 1, how far it has arrived
+        static LobbyPanel home;     // whose title it is over, or null under the lobby box
+        static LobbyPanel builtFor; // the one there was at the time, even if it couldn't go over that
+        static MPButton button;     // the bar itself, over the title
+        static bool dismissed;      // pressed, for as long as this wait lasts
         static float unit;          // width of one repeat, so the scroll can loop seamlessly
         static readonly Vector3[] corners = new Vector3[4];
 
         public static void Show(VoteInfoPanelController panel, VoteController vote)
         {
-            if (strip && scrolling != ReadyWait.ShowHahaha.Value) { Object.Destroy(strip); strip = null; }
+            if (strip && (scrolling != ReadyWait.ShowHahaha.Value || scrolling && builtFor != LobbyPanel.Current)) Scrap();
+            if (dismissed) { Leave(); return; }
             if (!strip) Build(panel);
             if (!strip) return;
             if (!strip.activeSelf) { there = 0f; strip.SetActive(true); HahahaBar.Restart(); }
-            there = Mathf.Min(1f, there + Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / ArriveSeconds);
-            group.alpha = 1f - (1f - there) * (1f - there) * (1f - there);
-            Place();
+            Slide(1f);
             bool you;
             var names = Waiting(vote, out you);
+            ReadyFlash.Step(asBar && HahahaBar.OnGreenButton);
             if (asBar) HahahaBar.Step(names, you);
             else if (scrolling) text.anchoredPosition = new Vector2(-((Time.unscaledTime * Speed) % unit), 0f);
             else
@@ -49,9 +55,37 @@ namespace RainCheck
             }
         }
 
+        // Every frame that nobody is waited for.
         public static void Hide()
         {
-            if (strip) strip.SetActive(false);
+            dismissed = false;
+            Leave();
+        }
+
+        // Over the title it slides away and the title comes back under it. The line is gone at once.
+        static void Leave()
+        {
+            ReadyFlash.Step(false);
+            if (!strip || !strip.activeSelf) return;
+            if (home) Slide(0f); else there = 0f;
+            if (there <= 0f) strip.SetActive(false);
+        }
+
+        static void Scrap()
+        {
+            if (home) home.Cover(0f, null);
+            Object.Destroy(strip);
+            strip = null;
+        }
+
+        static void Slide(float to)
+        {
+            there = Mathf.MoveTowards(there, to, Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / ArriveSeconds);
+            group.alpha = 1f - (1f - there) * (1f - there) * (1f - there);
+            if (!home) { Place(); return; }
+            group.blocksRaycasts = group.interactable = to > 0f;
+            LobbyPanel.Place((RectTransform)strip.transform, new Vector2(0f, 1f), Shift * (1f - group.alpha), 0f, home.Width, LobbyTitle.Height);
+            home.Cover(group.alpha, to > 0f ? button : null);
         }
 
         // `you`: this screen's own player is one of them.
@@ -96,6 +130,10 @@ namespace RainCheck
             box = panel.transform as RectTransform;
             if (!box || !panel.timerLabel) return;
             scrolling = ReadyWait.ShowHahaha.Value;
+            builtFor = LobbyPanel.Current;
+            home = scrolling ? builtFor : null;
+            if (home && BuildOver()) return;
+            home = null;
 
             var go = new GameObject("RainCheckWaitingLine", typeof(RectTransform), typeof(CanvasGroup), typeof(LayoutElement));
             go.SetActive(false);
@@ -112,7 +150,7 @@ namespace RainCheck
             rt.sizeDelta = size;
             rt.anchoredPosition = box.anchoredPosition + new Vector2(0f, -(size.y * box.pivot.y + Gap));
 
-            float tall = scrolling ? HahahaBar.Build(rt, size.x) : 0f;
+            float tall = scrolling ? HahahaBar.Build(rt, size.x, 0f) : 0f;
             asBar = tall > 0f;
             if (asBar)
             {
@@ -132,6 +170,52 @@ namespace RainCheck
             text = (RectTransform)copy.transform;
             if (scrolling) FillHahaha(size.x); else FillWaiting();
             strip = go;
+        }
+
+        // False when the game has no such bar any more, or a game update broke this. It is only tried once for each title.
+        static bool BuildOver()
+        {
+            var back = LobbyPanel.Box(home.transform, "RainCheckHahaha", Color.clear);
+            back.gameObject.SetActive(false);
+            try
+            {
+                if (Fill(back)) return true;
+            }
+            catch (System.Exception e)
+            {
+                Plugin.Log.LogError("HAHAHA could not go over the Lobby title, so it goes under Ready: " + e);
+            }
+            Object.Destroy(back.gameObject);
+            return false;
+        }
+
+        // The bar as big as the title, and one button.
+        static bool Fill(Image back)
+        {
+            var go = back.gameObject;
+            back.raycastTarget = true;
+            group = go.AddComponent<CanvasGroup>();
+            go.AddComponent<LayoutElement>().ignoreLayout = true;
+            LobbyPanel.Place(back.rectTransform, new Vector2(0f, 1f), 0f, 0f, home.Width, LobbyTitle.Height);
+            asBar = HahahaBar.Build(back.rectTransform, home.Width, LobbyTitle.Height) > 0f;
+            if (!asBar) return false;
+
+            var hover = LobbyPanel.Box(go.transform, "Hover", new Color(1f, 1f, 1f, 0.1f));
+            LobbyPanel.Place(hover.rectTransform, new Vector2(0f, 1f), 0f, 0f, home.Width, LobbyTitle.Height);
+            hover.gameObject.SetActive(false);
+            // The game's button can't be set up on something switched off. It finds the player's input through the locator, which has to be
+            // there first.
+            go.SetActive(true);
+            go.AddComponent<MPEventSystemLocator>();
+            var made = go.AddComponent<HGButton>();
+            made.transition = Selectable.Transition.None;
+            made.hoverHighlightGameObject = hover.gameObject;
+            made.requiredTopLayer = home.Bar.requiredTopLayer;
+            LobbyPanel.OnClick(made, () => dismissed = true);
+            go.SetActive(false);
+            button = made;
+            strip = go;
+            return true;
         }
 
         static void FillHahaha(float width)

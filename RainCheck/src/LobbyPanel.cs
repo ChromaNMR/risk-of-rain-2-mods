@@ -24,6 +24,9 @@ namespace RainCheck
 
         static bool failed;
 
+        // The one on screen, if there is one.
+        public static LobbyPanel Current { get; private set; }
+
         LobbyUserList list;
         MPButton header, choose, setUp;
         LobbyTitle title;
@@ -37,6 +40,8 @@ namespace RainCheck
         float closedHeight, gameWidth, resultUntil, asked, dropdownHeight = Small;
         string result;                      // what the last press of Invite Default did, for a few seconds
         bool resultTicked, contentShown;
+        CanvasGroup[] covered;              // the bar and its invite button, once something has been over them
+        MPButton cover;
 
         // The width of the column below, from Difficulty down, which the game's own panel is 73 wider than. Its own again if the
         // column is ever too narrow for the words.
@@ -110,6 +115,7 @@ namespace RainCheck
             OnClick(header, AfterHeader);
             contentShown = list.contentArea.activeSelf;
             Update();
+            Current = this;
             Plugin.Log.LogInfo("Invite Default added to the lobby, for " + Friends.Count + " default friends.");
         }
 
@@ -181,6 +187,36 @@ namespace RainCheck
             title.Step(result ?? (picker.IsOpen ? "Default Friends" : setup.IsOpen ? "Lobby Setup" : null),
                 picker.IsOpen ? (Friends.Count == 0 ? "None Chosen" : Friends.Count + " Chosen") : inLobby ? About() : "",
                 space.Target > 0f, can, resultTicked);
+        }
+
+        // Something as big as the title in its place (WaitingLine.cs). share: how much of it can be seen, 0 to 1. Nothing under it can be
+        // pressed while `by` is there, and a controller that was on the title is on that instead.
+        public void Cover(float share, MPButton by)
+        {
+            if (covered == null)
+            {
+                if (!by) return;
+                covered = new[] { Group(header), Group(title.Invite) };
+            }
+            var was = cover;
+            cover = by;
+            foreach (var group in covered)
+            {
+                group.alpha = 1f - share;
+                group.interactable = group.blocksRaycasts = !by;
+            }
+            if (was == by) return;
+            var events = header.eventSystem;
+            if (!events || events.currentInputSource != MPEventSystem.InputSource.Gamepad) return;
+            var on = events.currentSelectedGameObject;
+            if (by && (on == header.gameObject || on == title.Invite.gameObject)) events.SetSelectedGameObject(by.gameObject);
+            else if (!by && was && on == was.gameObject) events.SetSelectedGameObject(header.gameObject);
+        }
+
+        static CanvasGroup Group(MPButton button)
+        {
+            var group = button.GetComponent<CanvasGroup>();
+            return group ? group : button.gameObject.AddComponent<CanvasGroup>();
         }
 
         // "Private, 1 of 4"

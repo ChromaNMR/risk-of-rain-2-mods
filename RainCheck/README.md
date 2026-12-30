@@ -153,7 +153,7 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 | Wait For Everyone | Off | The run starts only when every player has pressed Ready, 1 second after the last one. Also in Lobby Setup |
 | Hide Countdown Clock | Off | Hides the host's countdown while Wait For Everyone is on. Off shows it, and it stops at zero |
 | Show Waiting Line | On | Names who isn't ready once the countdown has ended. Off shows nothing |
-| Show HAHAHA | Off | On turns that line into a difficulty bar, which starts polite, gets ruder the longer somebody isn't ready, and ends in HAHAHA |
+| Show HAHAHA | Off | On swaps that line for a difficulty bar over the Lobby title. It starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 2 minutes. Press it to put the title back |
 
 ## Good To Know
 

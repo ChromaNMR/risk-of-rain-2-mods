@@ -78,7 +78,7 @@ namespace RainCheck
             Add("Hide Countdown Clock", "Hides your lobby's countdown while Wait For Everyone is on.\nOff: it shows, and stops at zero.", ReadyWait.HideClock, () => LobbyTools.WaitWorks && ReadyWait.WaitForEveryone.Value);
             // Not tied to Wait For Everyone, because it also shows in a friend's lobby that waits.
             Add("Show Waiting Line", "Names who isn't ready once the countdown has ended.\nOff: nothing is shown.", ReadyWait.ShowLine, () => LobbyTools.WaitWorks);
-            Add("Show HAHAHA", "The waiting line gets ruder the longer you wait, up to HAHAHA.\nOff: it names who isn't ready.", ReadyWait.ShowHahaha, () => LobbyTools.WaitWorks && ReadyWait.ShowLine.Value);
+            Add("Show HAHAHA", "A bar over the Lobby title gets ruder the longer you wait. Press it to hide it.\nOff: the waiting line names who isn't ready.", ReadyWait.ShowHahaha, () => LobbyTools.WaitWorks && ReadyWait.ShowLine.Value);
             if (!OtherSaveMod.Blocked)
             {
                 y += GroupGap;

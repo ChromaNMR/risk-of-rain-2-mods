@@ -2,7 +2,8 @@
 
 ## 1.1.1
 
-- Show HAHAHA is now a difficulty bar, made from the game's own. It starts polite, gets ruder the longer somebody isn't ready, and ends in HAHAHA. If that somebody is you, it tells you so.
+- Show HAHAHA is now a difficulty bar, made from the game's own, in place of the Lobby title. It starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 2 minutes. Press it to put the title back.
+- If that somebody is you, the bar tells you so, and Ready flashes when it points you to the button.
 - The line under the lobby box slides in when it appears.
 - With Wait For Everyone on, the run starts 1 second after the last player is ready, not 5.
 - Fixed a bug where RainCheck's strip in the lobby disappeared a moment before the game faded out into the run.
