@@ -47,7 +47,7 @@ namespace RainCheck
         const float InPanel = 1.6f, UnderReady = 1.25f;     // the bar's scale: as in a run, and under the lobby box, where that goes off the screen
         const float TextSize = 12f, Beside = 9f, Narrowest = 50f;
         const float Edge = 5f, PanelEdge = 10f; // from the frame to the bar, in each
-        static readonly Color Panel = new Color(0.10f, 0.07f, 0.12f, 0.92f), Hatch = new Color(0.32f, 0.11f, 0.21f, 1f);   // halfway to the game's own, which can't be seen on the lobby's black
+        static readonly Color Panel = new Color(0.10f, 0.07f, 0.12f, 0.92f), Hatch = new Color(0.188f, 0.086f, 0.188f, 1f);   // as dark as the game's own looks in a run
         // The game's bar in a run. Before it is in one, its own size reads as nonsense.
         const float Across = 150f, Tall = 24f, HatchTall = 10f;
 
