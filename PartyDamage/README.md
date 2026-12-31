@@ -34,9 +34,9 @@ The stats keep their order, and come back when there is room.
 
 ### Panel Styles
 
-**Bars And Your Sources** is the default. **Short** is only the players, in the least space. **Classic** is text with the graph under it, and can split each total into survivor and minion damage.
+**Bars And Your Sources** is the default, and shows your top sources while you hold Tab. **Short** is only the players, in the least space. **Classic** is text with the graph under it, and can split each total into survivor and minion damage.
 
-![The three styles side by side: bars with sources and a graph, bars only, and text with a graph](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/2-styles.jpg)
+![The three styles side by side: bars with a graph, bars only, and text with a graph](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/2-styles.jpg)
 
 ### Colour Blind Mode
 
