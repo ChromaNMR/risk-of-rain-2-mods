@@ -4,7 +4,7 @@ RainCheck adds saving to Risk of Rain 2, solo or multiplayer. Every save stays, 
 
 **Who needs it:** only the host. A friend who has it too gets **Quit** and the warning before leaving in their own lobby screen.
 
-![A three-player lobby: opening the saves screen, looking through a few runs, and loading one that is in progress, which changes everyone to the survivors they had](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
+![Multiplayer on the main menu opens a lobby straight away. Two default friends are picked and invited, and join. A saved run is loaded, which changes everyone to the survivors they had. The others press Ready, and the Lobby title rolls over into the AFK panel until the host leaves for the main menu](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/13-showcase.avif)
 
 ## Back Up Your Profile
 
@@ -58,6 +58,10 @@ With **Wait For Everyone** on, the lobby holds when the countdown ends until the
 
 This was a mod of its own, HostReady. Its settings carry over, so remove it: while both are installed, HostReady does the waiting.
 
+For a wait with more attitude, turn on **Show HAHAHA** in RainCheck's Settings. When the countdown ends, the Lobby title rolls over into an AFK panel, with a clock and a difficulty bar that loses its patience.
+
+![The Lobby title rolls over into Stage 0, Lv. AFK. As the clock races to 4:39, the bar goes from Waiting For Player 2 to I'M COMING FOR YOU PLAYER 2, and the invite icon grows horns and turns red](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/12-afk-panel.webp)
+
 ### Folding Sections
 
 The arrow in the title of Difficulty, Expansions, Artifacts and Karma folds that section away, and is kept for your next lobby.
@@ -73,8 +77,6 @@ A host who leaves kicks everyone, so **Back** asks first when anyone else is in 
 ### Skip To Lobby
 
 Turn on **Skip To Lobby** and Multiplayer on the main menu opens a lobby straight away, with the game mode and visibility you last hosted with. Press Back in the lobby to reach the multiplayer menu. Accepting a friend's invite still joins their lobby.
-
-![On the main menu, one click on Multiplayer opens a lobby. Back goes to the multiplayer menu, then the main menu](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/11-skip-to-lobby.webp)
 
 With crossplay on, the multiplayer menu shows for a moment first, while the game checks your Epic login.
 
