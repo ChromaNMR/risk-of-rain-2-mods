@@ -151,6 +151,9 @@ namespace ChromaShared
                 go.transform.SetParent(Rect, false);
                 part = new SlidePart { Key = key, Rect = (RectTransform)go.transform, Group = go.GetComponent<CanvasGroup>() };
                 part.Rect.anchorMin = part.Rect.anchorMax = part.Rect.pivot = new Vector2(0f, 1f);
+                // Unseen until the next Step puts it in its place. When the box is filled after that frame's Step, which LookingGlass does
+                // as Tab is pressed, every new part would otherwise be drawn in the box's corner for a frame.
+                part.Group.alpha = 0f;
                 parts.Add(key, part);
             }
             part.Placed = true;

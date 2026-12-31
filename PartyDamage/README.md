@@ -17,6 +17,8 @@ The panel sits on the right, under the objective. With [LookingGlass](https://th
 
 Hold Tab for the rest. The mouse works on all of it.
 
+![Tab opens the scoreboard for three players with the damage graph under it. The mouse changes the graph from 5 to 10 minutes, presses a player to see their sources, then opens and closes the list of stat priorities](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/7-tab.webp)
+
 - **The graph** opens under the scoreboard, as wide as the scoreboard. Press **1m**, **5m**, **10m** or **20m** for how many minutes it covers.
 - **Your Top Sources:** what dealt most of your damage: a skill, an item, equipment, a minion, or damage over time like Bleed. Press another player to see theirs.
 - **Titles:** press one to fold that part away until you close the game. A folded graph is gone during play too.
