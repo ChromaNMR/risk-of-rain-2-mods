@@ -1,5 +1,5 @@
 // LookingGlass's stats, with the ones that don't fit left out. The text stays LookingGlass's own. Only where each line of it is
-// drawn changes, so a stat can slide in or out and the rest can close up behind it.
+// drawn changes, so a stat can fade in or out and the rest can close up behind it.
 // While the scoreboard is open there is a button beside the title to choose which stats matter most.
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +16,7 @@ namespace PartyDamage
         // In lines of the stats' own text.
         const float TitleExtra = 0.125f;    // the title is a little bigger than the rest
         const float SwapLate = 0.12f;       // seconds more before the stats or their priorities arrive, when they swap places
+        const float GapOpens = 0.08f;       // seconds more before a stat arrives between two others, so they have moved apart by then
         const float ShutHeight = 1.7f, EditHead = 2.35f, EditFoot = 0.35f, LeastRow = 0.8f;
 
         class Drawn
@@ -60,7 +61,7 @@ namespace PartyDamage
             room = text.gameObject.AddComponent<LayoutElement>();
             room.layoutPriority = 2;
             room.minHeight = room.preferredHeight = -1f;
-            tools = new SlideBox("PartyDamageStatTools", text.transform, Color.clear) { Shift = Motion.Shift / 1.6f };
+            tools = new SlideBox("PartyDamageStatTools", text.transform, Color.clear);
         }
 
         // Leaves LookingGlass's panel as it was. The whole text comes back the next time LookingGlass writes it.
@@ -186,7 +187,7 @@ namespace PartyDamage
                 {
                     bool fresh = d.There <= 0f;
                     d.Leaving = false;
-                    d.Delay = late + Motion.PartsAt + Motion.Spread * row / span;
+                    d.Delay = late + (swaps ? 0f : GapOpens) + Motion.PartsAt + Motion.Spread * row / span;
                     if (fresh) d.At.Set(row);
                 }
                 if (now) { d.There = 1f; d.Delay = 0f; d.At.Set(row); }
@@ -365,11 +366,11 @@ namespace PartyDamage
                 var d = drawn[entry];
                 if (c.isVisible)
                 {
-                    float there = Motion.Ease(d.There), x = Motion.Shift / 1.6f * (1f - there), y = (natural - d.At.Value) * line;
+                    float there = Motion.Ease(d.There), y = (natural - d.At.Value) * line;
                     if (there < 1f || Mathf.Abs(y) > 0.001f)
                     {
                         var mesh = info.meshInfo[c.materialReferenceIndex];
-                        var move = new Vector3(x, y, 0f);
+                        var move = new Vector3(0f, y, 0f);
                         for (int v = c.vertexIndex; v < c.vertexIndex + 4; v++)
                         {
                             mesh.vertices[v] += move;

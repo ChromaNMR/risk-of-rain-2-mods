@@ -144,7 +144,7 @@ namespace ActiveHexes
             {
                 if (!wasOpen) return;
                 space = hud.scoreboardPanel.transform.parent;
-                box = new SlideBox("ActiveHexesList", space, BackColour) { Rolls = true, Shift = 0f };
+                box = new SlideBox("ActiveHexesList", space, BackColour) { Rolls = true };
                 room = Child(space, "ActiveHexesRoom");
             }
             bool shut = Plugin.CloseList.Value;

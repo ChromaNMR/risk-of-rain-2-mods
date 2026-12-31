@@ -334,7 +334,7 @@ namespace PartyDamage
                 builtSize = text.fontSize;
                 root = Parts.Block("PartyDamageBars", panel, text);
                 float k = source.fontSize / TextSize;
-                box = new SlideBox("Damage", root.transform, Back) { Shift = Motion.Shift * k / 1.4f };
+                box = new SlideBox("Damage", root.transform, Back);
                 // Starts a little way down, clear of the text above.
                 box.Rect.anchoredPosition = new Vector2(0f, -Gap * k);
                 var canvas = root.GetComponentInParent<Canvas>();

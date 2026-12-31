@@ -1,6 +1,6 @@
-// A box in the HUD whose parts slide in from the right, top first, and slide out the same way backwards, or stay still while it rolls
-// open over them. The box grows and shrinks with them. It moves the way RainCheck's lobby does, so the mods look like they belong together, only quicker, because it opens in
-// the middle of a fight.
+// A box in the HUD whose parts fade in where they belong, top first, and fade out the same way backwards, or stay still while it
+// rolls open over them. The box grows and shrinks with them. Nothing moves sideways. It is quick, because it opens in the middle of a
+// fight.
 // Compiled into each mod that uses it, so no mod needs another to be installed.
 using System;
 using System.Collections.Generic;
@@ -21,7 +21,6 @@ namespace ChromaShared
         public const float BoxSeconds = 0.25f;      // the box growing
         public const float CloseSpeed = 1.5f;       // how much faster it closes than it opens
         public const float LeavingFirst = 0.1f;     // how long a shrinking box waits for the parts that leave
-        public const float Shift = 30f;             // how far to the right a part starts, in HUD units
 
         // Unscaled, so it still moves while the game is paused. Capped, so a slow frame doesn't skip the motion.
         public static float Step { get { return Mathf.Min(Time.unscaledDeltaTime, 1f / 30f); } }
@@ -90,7 +89,7 @@ namespace ChromaShared
         public RectTransform Rect;
         public object Holds;
         public Action<SlidePart> Resized;   // called when its size changes, for parts that lay themselves out
-        public bool Still;                  // doesn't slide: the box rolls open over it instead
+        public bool Still;                  // doesn't fade: the box rolls open over it instead
         public bool RollsShut;              // goes by sinking out of the bottom of the box
         public bool GoesFirst;              // doesn't wait for its turn to leave
 
@@ -112,8 +111,7 @@ namespace ChromaShared
         public readonly RectTransform Rect;
         public readonly Image Back;
         public readonly Glide Height = new Glide(0f), Width = new Glide(0f);
-        public float Shift = Motion.Shift;      // in the box's own units
-        public bool Rolls = false;              // opens and shuts straight over its parts, with none of them sliding
+        public bool Rolls = false;              // opens and shuts over its parts, with none of them fading
 
         readonly Dictionary<string, SlidePart> parts = new Dictionary<string, SlidePart>();
         readonly List<SlidePart> gone = new List<SlidePart>();
@@ -244,10 +242,9 @@ namespace ChromaShared
 
         void Draw(SlidePart part)
         {
-            float there = Motion.Ease(part.There), x = part.X.Value, y = part.Y.Value;
+            float there = Motion.Ease(part.There), y = part.Y.Value;
             if (part.RollsShut && part.Leaving) y += (1f - there) * part.H.Value;
-            else x += Shift * (1f - there);
-            part.Rect.anchoredPosition = new Vector2(x, -y);
+            part.Rect.anchoredPosition = new Vector2(part.X.Value, -y);
             part.Group.alpha = part.RollsShut && part.Leaving ? 1f : there;
             part.Group.blocksRaycasts = !part.Leaving;
             var size = new Vector2(part.W.Value, part.H.Value);

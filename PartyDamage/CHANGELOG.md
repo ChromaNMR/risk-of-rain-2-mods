@@ -9,7 +9,7 @@
 - Your Top Sources is now only there while the scoreboard is open. Show Top Sources During Play brings it back to the rest of the run.
 - Press a title on Tab to fold that part away, and again to open it.
 - The crosshair fades out while the scoreboard is open, so it doesn't cover the graph. Turn off Hide Crosshair On Tab to keep it.
-- The panel reacts as soon as objectives are added or finished, and its parts slide into place.
+- The panel reacts as soon as objectives are added or finished, and its parts fade in and out where they are.
 - Fixed a bug where the times under the live graph ran into each other late in a long run.
 
 ## 1.3.4
