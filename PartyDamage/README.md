@@ -42,7 +42,9 @@ The stats keep their order, and come back when there is room.
 
 Gives each player a colour made for Protanopia, Deuteranopia, Tritanopia or Achromatopsia, in the panel and the graphs. It also puts their portrait beside their line on the live graph.
 
-![The panel in each of the four modes, with a portrait at the end of every graph line](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-colour-blind.jpg)
+![The panel in each of the four modes, side by side, with a portrait at the end of every graph line](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-colour-blind.jpg)
+
+![Tab held open while the graph and the panel change through the four modes, with the current one named along the top](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-colour-blind.webp)
 
 ## At The End Of A Run
 
