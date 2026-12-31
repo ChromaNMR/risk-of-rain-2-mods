@@ -1,7 +1,7 @@
 // RainCheck's button under the lobby's vote box (the green box under Ready that shows who is ready). It shows what starting the run
 // will do: the stage of the save that was picked, or of the run that Auto Resume continues, or the raincheck logo when there is
-// nothing to load. It opens the saves screen, and closes it again, which is what it says while that is open. LobbyFace.cs
-// draws it.
+// nothing to load. It opens the saves screen, and closes it again. While that is open it says raindrop, on the paint the
+// logo's drop is made of. LobbyFace.cs draws it.
 // Only the host runs RainCheck, so only the host sees it; chat already tells everyone when a save is picked.
 using System;
 using System.Linq;
@@ -17,10 +17,10 @@ namespace RainCheck
     static class LobbyStatus
     {
         // Tune the colours of the line under the logo here, for when it has no picture. Those are coloured in scripts/raincheck-art.py.
-        static readonly Color Calm = new Color32(0xb9, 0xc1, 0xd0, 255), Warning = new Color32(0xff, 0xd8, 0x73, 255);
+        static readonly Color Calm = new Color32(0xb9, 0xc1, 0xd0, 255), Warning = new Color32(0xff, 0xd8, 0x73, 255), Pale = new Color32(0xf1, 0xe8, 0xff, 255);
         const float HintGap = 8f;
         const float Gap = 6f;       // the same gap WaitingLine leaves, so the two look even
-        const string NoSave = "Choose A Save", Opened = "Close Saves";     // each has a picture, made by scripts/raincheck-art.py
+        const string NoSave = "Choose A Save", Opened = "Risk Of Precipitation";     // each has a picture, made by scripts/raincheck-art.py
         public const string StripName = "RainCheckLobbyStatus";    // HostReady looks for it by this name too, so it stays
 
         static CharacterSelectController lobby;
@@ -113,8 +113,8 @@ namespace RainCheck
             if (f == null && other == null && !Loader.FreshOnce) f = Loader.Resumable(mode);
             string note = NoSave, why = "";
             var colour = Calm;
-            // While the saves screen is open the button is the way back, and says so. Closing it, or loading a save, rolls it on.
-            if (SavesScreen.InLobby) { face.Show(null, Opened, colour); return; }
+            // While the saves screen is open. Closing it, or loading a save, moves the button on.
+            if (SavesScreen.InLobby) { face.Show(null, Opened, Pale, true); return; }
             if (OtherSaveMod.Blocked)
             {
                 f = null;
@@ -130,7 +130,7 @@ namespace RainCheck
             }
             else if (f == null)
                 why = Loader.FreshOnce ? "Auto Resume skipped once" : Loader.AutoResumes ? "no run to continue" : Plugin.AutoResume.Value ? "Auto Resume off beside " + OtherSaveMod.Name : "";
-            face.Show(f, note, colour);
+            face.Show(f, note, colour, false);
             // The button only has room for the first of these, so the log says why as well.
             Plugin.Log.LogInfo("Lobby: " + (f != null ? (picked ? "loads " : "continues ") + Names.StagePlace(f) + ", " + Names.Clock(f.Run.Stopwatch) : note + (why == "" ? "" : ", " + why)));
         }

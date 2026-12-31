@@ -37,7 +37,7 @@ namespace RainCheck
 
         delegate float Curve(float t);
         static readonly Curve turn = t => Bezier(t, 0.45f, 0.05f, 0.3f, 1f), slotUp = t => Bezier(t, 0.2f, 1.22f, 0.4f, 1f),
-            slotDown = t => Bezier(t, 0.2f, 1.1f, 0.4f, 1f), leave = t => Bezier(t, 0.5f, 0f, 0.9f, 0.5f);
+            slotDown = t => Bezier(t, 0.2f, 1.1f, 0.4f, 1f), leave = t => Bezier(t, 0.5f, 0f, 0.9f, 0.5f), land = t => Bezier(t, 0.3f, 1.35f, 0.45f, 1f);
 
         class Piece
         {
@@ -57,7 +57,8 @@ namespace RainCheck
         class Layer
         {
             public Piece All, Back;
-            public bool Logo;
+            public bool Logo, Open;
+            public Paint Paint;
             public List<Piece> Written = new List<Piece>();
         }
 
@@ -72,6 +73,7 @@ namespace RainCheck
         SaveFile lastSave;
         string lastNote;
         Color lastColour;
+        bool lastOpen;
         float asked, askedSince;        // a size the button has just become, and when
 
         // What the button switches on under the pointer.
@@ -136,47 +138,50 @@ namespace RainCheck
             leaving = layer = null;
             shown = null;
             Cut(false);
-            Show(lastSave, lastNote, lastColour);
+            Show(lastSave, lastNote, lastColour, lastOpen);
         }
 
-        // A save, or without one the logo with `note` under it.
-        public void Show(SaveFile save, string note, Color noteColour)
+        // A save, or without one the logo with `note` under it. open: raindrop on paint, in place of the logo.
+        public void Show(SaveFile save, string note, Color noteColour, bool open)
         {
             string place = save == null ? null : Names.Place(save), clock = save == null ? null : Names.Clock(save.Run.Stopwatch);
             int stage = save == null ? 0 : save.Run.StageClearCount + 1;
-            string now = save == null ? note : save.Run.Scene + "|" + place + "|" + stage + "|" + clock;
+            string now = save == null ? note + "|" + open : save.Run.Scene + "|" + place + "|" + stage + "|" + clock;
             if (now == shown) return;
             bool roll = shown != null, logo = save == null;
             lastSave = save;
             lastNote = note;
             lastColour = noteColour;
+            lastOpen = open;
             shown = now;
 
             // From logo to logo it stays still, and only the line under it changes, by way of the edge nearest to it.
             if (roll && logo && layer.Logo)
             {
-                float edge = Height - 72f;
+                float edge = Height - 72f, start = 0.23f;
                 int i = 0;
+                if (open != layer.Open) { Become(open); start = 0.32f; }
                 foreach (var old in layer.Written.Skip(2)) Move(old, Offset(old), edge, 0.035f * i++, 0.22f, leave, true);
                 layer.Written.RemoveRange(2, layer.Written.Count - 2);
                 var line = Line(layer.All.Rect, note, noteColour);
                 layer.Written.AddRange(line);
                 i = 0;
-                foreach (var piece in line) Move(piece, edge, 0f, 0.23f + 0.07f * i++, 0.34f, slotUp, false);
+                foreach (var piece in line) Move(piece, edge, 0f, start + 0.07f * i++, 0.34f, slotUp, false);
                 Cut(true);
                 return;
             }
 
             var before = layer;
-            layer = new Layer { Logo = logo };
+            layer = new Layer { Logo = logo, Open = open };
             layer.All = new Piece { Rect = Ui.Part(box, "Layer", 0f, 0f, Width, Height) };
             layer.Back = new Piece { Rect = Ui.Part(layer.All.Rect, "Back", 0f, 0f, Width, Height) };
             var inside = layer.All.Rect;
             Background(layer.Back.Rect, save);
             if (logo)
             {
-                layer.Written.Add(Half(inside, 0f, LogoCut));
-                layer.Written.Add(Half(inside, LogoCut, 1f));
+                if (open) layer.Paint = Paint.Add(layer.Back.Rect, true);
+                layer.Written.Add(open ? Raindrop(inside, 0) : Half(inside, 0f, LogoCut));
+                layer.Written.Add(open ? Raindrop(inside, 1) : Half(inside, LogoCut, 1f));
                 layer.Written.AddRange(Line(inside, note, noteColour));
             }
             else
@@ -199,6 +204,18 @@ namespace RainCheck
                 wait += piece.Gap;
             }
             Cut(true);
+        }
+
+        // "rain" never moves. What is after it lifts out, the other half drops into its place, and the paint spreads or goes.
+        void Become(bool open)
+        {
+            layer.Open = open;
+            var old = layer.Written[1];
+            Move(old, Offset(old), -Height, 0f, 0.24f, leave, true);
+            layer.Written[1] = open ? Raindrop(layer.All.Rect, 1) : Half(layer.All.Rect, LogoCut, 1f);
+            Move(layer.Written[1], -Height, 0f, 0.23f, 0.46f, land, false);
+            if (!layer.Paint) layer.Paint = Paint.Add(layer.Back.Rect, false);
+            layer.Paint.Going = !open;
         }
 
         void Update()
@@ -271,6 +288,15 @@ namespace RainCheck
             var t = Art("logo", LogoTall + 2f * LogoMargin);
             float wide = t.width / pixels, whole = wide - 2f * LogoMargin;
             return Slice(parent, t, Left - LogoMargin, LogoTop - LogoMargin, from > 0f ? LogoMargin + from * whole : 0f, to < 1f ? LogoMargin + to * whole : wide, WordGap);
+        }
+
+        // raindrop, before its cut or after it. It is the logo's size, and stands where that does.
+        static Piece Raindrop(Transform parent, int half)
+        {
+            var entry = Entries()["raindrop"];
+            var t = Art(entry.File, Tall);
+            float cut = entry.Cuts[0] + Pad;
+            return Slice(parent, t, Left - Pad, entry.Top, half == 0 ? 0f : cut, half == 0 ? cut : t.width / pixels, WordGap);
         }
 
         static List<Piece> Line(Transform parent, string note, Color colour) { return Written(parent, note, Left + 2f, 76f, 38f, 27f, Right - Left - 2f, i => colour); }
@@ -394,14 +420,14 @@ namespace RainCheck
 
         // Cut to the very pixels it covers on this screen, `tall` of a 4K screen's, and kept. The game would otherwise shrink it as it
         // draws, which is blurred, more so with a lower texture quality.
-        static Texture2D Art(string name, float tall)
+        public static Texture2D Art(string name, float tall)
         {
             Texture2D t;
             if (art.TryGetValue(name, out t) && t) return t;
             var full = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             try
             {
-                if (!full.LoadImage(Read(name + ".png"), false)) throw new InvalidDataException("art/" + name + ".png can't be read");
+                if (!full.LoadImage(Read(name + (name == "paint" ? ".jpg" : ".png")), false)) throw new InvalidDataException("art/" + name + " can't be read");
                 int high = Mathf.Max(1, Mathf.RoundToInt(tall * pixels)), wide = Mathf.Max(1, Mathf.RoundToInt((float)full.width / full.height * tall * pixels));
                 t = new Texture2D(wide, high, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
                 t.SetPixels32(Shrink(full.GetPixels32(), full.width, full.height, wide, high));
@@ -474,7 +500,7 @@ namespace RainCheck
         }
 
         // The curve a stylesheet calls cubic-bezier. It may go past 1 on the way.
-        static float Bezier(float t, float x1, float y1, float x2, float y2)
+        public static float Bezier(float t, float x1, float y1, float x2, float y2)
         {
             if (t <= 0f) return 0f;
             if (t >= 1f) return 1f;
@@ -496,10 +522,12 @@ namespace RainCheck
     class Shading : BaseMeshEffect
     {
         const int Columns = 25, Rows = 9;
+        public bool ForPaint;       // which is dark enough already, and only dims behind the words
 
         // How bright the picture is, from how far across and how far down, 0 to 1. Tune it here.
-        static float Bright(float across, float down)
+        float Bright(float across, float down)
         {
+            if (ForPaint) return across < 0.45f ? Mathf.Lerp(0.5f, 0.82f, across / 0.45f) : Mathf.Lerp(0.82f, 1f, (across - 0.45f) / 0.55f);
             float side = across < 0.16f ? 0f : across < 0.5f ? 0.28f * (across - 0.16f) / 0.34f : across < 0.8f ? Mathf.Lerp(0.28f, 0.5f, (across - 0.5f) / 0.3f) : Mathf.Lerp(0.5f, 0.56f, (across - 0.8f) / 0.2f);
             float under = down < 0.45f ? 1f : 1f - 0.5f * (down - 0.45f) / 0.55f;
             return side * under;
@@ -538,5 +566,66 @@ namespace RainCheck
         }
 
         static float Along(int i, int count, float size) { return i == 0 ? -0.5f : i == count - 1 ? size + 0.5f : Mathf.Lerp(0.5f, size - 0.5f, (i - 1f) / (count - 3f)); }
+    }
+
+    // The paint behind raindrop. It spreads out of the drop, in the shape of a blot, and goes back into it, and drifts while it is there.
+    class Paint : MonoBehaviour
+    {
+        // Tune it here. Sizes are in the pixels of a 4K screen, like the rest of the button.
+        const float SpreadSeconds = 0.68f, GatherSeconds = 0.42f, DriftSeconds = 38f;   // DriftSeconds: from one end to the other
+        const float Whole = 2300f, FromX = 57f, FromY = 62f;            // how wide the blot is once it covers everything, and its middle, in the drop
+        const float PictureTall = 346f, DriftX = 22f;                   // DriftY is whatever is left of the picture under the button
+
+        public bool Going;
+        RectTransform blot, picture;
+        RawImage shape, image;
+        Mask mask;
+        float grown, clock;
+
+        // covered: at once, for when it comes in with the whole background.
+        public static Paint Add(Transform parent, bool covered)
+        {
+            var blot = Ui.Part(parent, "Paint", 0f, 0f, 0f, 0f);
+            var paint = blot.gameObject.AddComponent<Paint>();
+            paint.blot = blot;
+            paint.shape = blot.gameObject.AddComponent<RawImage>();
+            paint.shape.texture = LobbyFace.Art("blot", 512f);
+            paint.shape.raycastTarget = false;
+            paint.mask = blot.gameObject.AddComponent<Mask>();
+            paint.mask.showMaskGraphic = false;
+            paint.picture = Ui.Part(blot, "Picture", 0f, 0f, LobbyFace.Width, LobbyFace.Height);
+            paint.image = paint.picture.gameObject.AddComponent<RawImage>();
+            paint.image.texture = LobbyFace.Art("paint", PictureTall);
+            paint.image.raycastTarget = false;
+            paint.picture.gameObject.AddComponent<Shading>().ForPaint = true;
+            paint.grown = covered ? 1f : 0f;
+            paint.Draw();
+            return paint;
+        }
+
+        void Update()
+        {
+            float step = LobbyCascade.Step;
+            clock += step;
+            grown = Mathf.MoveTowards(grown, Going ? 0f : 1f, step / (Going ? GatherSeconds : SpreadSeconds));
+            if (Going && grown <= 0f) { Destroy(gameObject); return; }
+            Draw();
+        }
+
+        void Draw()
+        {
+            // Not cut to the blot once it is past every edge, so that the button's own edge stays soft.
+            bool cut = grown < 1f;
+            if (mask.enabled != cut) mask.enabled = shape.enabled = cut;
+            float size = Whole * LobbyFace.Bezier(grown, 0.45f, 0.02f, 0.55f, 1f), x = FromX - size / 2f, y = FromY - size / 2f;
+            blot.sizeDelta = new Vector2(size, size);
+            blot.anchoredPosition = new Vector2(x, -y);
+            picture.anchoredPosition = new Vector2(-x, y);
+
+            // There and back, slowest at each end.
+            float at = 0.5f - 0.5f * Mathf.Cos(clock / DriftSeconds * Mathf.PI);
+            float wide = PictureTall * image.texture.width / image.texture.height, w = LobbyFace.Width / wide, h = LobbyFace.Height / PictureTall;
+            image.uvRect = new Rect(at * DriftX / wide, (1f - h) * (1f - at), w, h);
+        }
     }
 }

@@ -51,10 +51,11 @@ Winnowing of Mortality|winnowing-of-mortality|12.78|377.98|186.55,226.53
 Winnowing of Predation|winnowing-of-predation|13.15|378.00|182.01,221.01
 Winnowing of Survival|winnowing-of-survival|12.26|377.99|192.94,234.29
 Choose A Save|choose-a-save|70.00|205.91|106.67,134.00
-Close Saves|close-saves|70.00|164.69|77.55
+Risk Of Precipitation|risk-of-precipitation|70.00|273.74|59.63,97.55
 ProperSave Will Load|propersave-will-load|70.00|292.43|165.53,219.80
 CheepSave Will Load|cheepsave-will-load|70.00|286.84|159.94,214.21
 Saving Off|saving-off|70.00|143.50|98.79
+raindrop|raindrop|14.12|299.31|133.48
 Stage|numbers|65.92|97.67|0.00
 0|numbers|65.92|22.64|113.75
 1|numbers|65.92|10.62|160.50
