@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Fixed a bug where the white outline on the end screen's Damage tab sat up and to the left of the row or button it was on.
+
 ## 1.4.0
 
 - **Hold Tab for more.** While the scoreboard is open, the live graph opens under it at the scoreboard's full width, with buttons for the last 1, 5, 10 or 20 minutes.

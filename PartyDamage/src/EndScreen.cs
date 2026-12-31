@@ -26,7 +26,10 @@ namespace PartyDamage
         static readonly Color EdgeOff = new Color32(61, 70, 87, 255), EdgeOn = new Color32(105, 207, 204, 255);
         static readonly Color TrackColour = new Color32(43, 48, 59, 255), UnknownColour = new Color32(120, 128, 142, 255);
 
-        const float PageGap = 6f, Side = 12f, TabGap = 6f, FrameWidth = 7f, OutlineGap = 6f;
+        const float PageGap = 6f, Side = 12f, TabGap = 6f, FrameWidth = 7f;
+        // The white outline under the pointer: how far outside a button its line goes, and the clear margin the game's picture of it has
+        // on each side. That is wider at the right and the bottom, where the line's shadow falls.
+        const float OutlineOut = 1.5f, OutlineNear = 1f, OutlineFar = 8f;
         const float RowPitch = 50f, LeastRowPitch = 26f, RowsShare = 0.42f;     // the players take at most this much of the page
         const float SourcePitch = 41f, HeadHeight = 48f, BestHeight = 160f;
         const int SourcesShown = 10;
@@ -259,7 +262,8 @@ namespace PartyDamage
                 var outline = Parts.Add<Image>("Outline", fill.transform);
                 Copy(arrow.imageOnHover, outline);
                 outline.color = new Color(1f, 1f, 1f, 0f);
-                Parts.Stretch(outline.rectTransform, Vector2.zero, Vector2.one, new Vector2(-OutlineGap, -OutlineGap), new Vector2(OutlineGap, OutlineGap));
+                Parts.Stretch(outline.rectTransform, Vector2.zero, Vector2.one,
+                    new Vector2(-OutlineOut - OutlineNear, -OutlineOut - OutlineFar), new Vector2(OutlineOut + OutlineFar, OutlineOut + OutlineNear));
                 made.imageOnHover = outline;
                 made.showImageOnHover = true;
             }
