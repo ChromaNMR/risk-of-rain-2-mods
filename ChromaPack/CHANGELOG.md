@@ -4,7 +4,7 @@
 
 - PartyDamage 1.4.0. Hold Tab for a full-width graph of Damage Per Minute, and press a player to see what their damage came from. With LookingGlass, you choose which of its stats hide first when space runs short.
 - ActiveHexes 1.2.0. The full list is now along the bottom of the screen, one short line for each Hex. Hold Tab and put the mouse on one to read all of what it does.
-- RainCheck 1.1.1. Show HAHAHA, which is off by default, is now an AFK panel with a clock and a difficulty bar that gets ruder the longer somebody isn't ready. With Wait For Everyone on, the run starts 1 second after the last player is ready, not 5.
+- RainCheck 1.2.0. The button under Ready has a new look, and shows the stage, number and run time of the save it will load. Show Waiting Line is gone. Show HAHAHA, which is off by default, is now an AFK panel with a clock and a difficulty bar that gets ruder the longer somebody isn't ready. With Wait For Everyone on, the run starts 1 second after the last player is ready, not 5.
 - New icons for the pack and these three mods.
 
 ## 1.5.0

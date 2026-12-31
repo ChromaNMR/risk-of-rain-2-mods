@@ -29,7 +29,8 @@ The rest of this file is for building and releasing the mods.
 | --- | --- |
 | `<Mod>/src/` | The C# source. `Plugin.cs` is the entry point and holds the version |
 | `<Mod>/manifest.json`, `README.md`, `CHANGELOG.md`, `icon.png` | The mod's Thunderstore page, packed as they are |
-| `<Mod>/ship/` | Extra files packed beside the dll. Only ModUpdateCheck has one |
+| `<Mod>/art/` | Pictures compiled into the dll. Only RainCheck has one, drawn by `scripts/raincheck-art.py`, which needs Python with Pillow, Edge and the Nasalization font |
+| `<Mod>/ship/` | Extra files packed beside the dll: ModUpdateCheck's updater, and the licence of the font RainCheck's numbers are in |
 | `<Mod>/screenshots/` | Pictures for the mod's README. Not packed |
 | `<Mod>/build/` | The dll, the unpacked package and `Chroma-<Mod>.zip`. Not tracked |
 | `ChromaPack/` | The modpack: a manifest listing the other mods, with no `src` |

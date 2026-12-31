@@ -317,7 +317,7 @@ namespace RainCheck
             {
                 Session = Resumable(GameModeCatalog.GetGameModeName(run.gameModeIndex), true);
                 if (Session != null)
-                    Chat.Say("Continuing your last run from stage " + (Session.Run.StageClearCount + 1) + ". To start over instead, click the strip under Ready before starting and press New Run.");
+                    Chat.Say("Continuing your last run from stage " + (Session.Run.StageClearCount + 1) + ". To start over instead, click the RainCheck button under Ready before starting and press New Run.");
             }
             if (Session == null) return;
             var f = Session;

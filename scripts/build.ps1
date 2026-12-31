@@ -40,8 +40,12 @@ if ($code) {
     # The sliding boxes in the HUD, the same way.
     if (Select-String -LiteralPath $sources -SimpleMatch 'new SlideBox(' -Quiet) { $sources += Join-Path (Split-Path $PSScriptRoot) 'shared\SlideBox.cs' }
 
+    # Pictures the mod draws with go inside the dll, so they can't be lost or left behind.
+    $art = Join-Path $dir 'art'
+    $inside = @(if (Test-Path -LiteralPath $art) { Get-ChildItem -LiteralPath $art -File | ForEach-Object { "/resource:$($_.FullName),art.$($_.Name)" } })
+
     # 1701: the Steam library was built for an older netstandard than the game ships, which Unity loads without trouble.
-    & $csc /nologo /nowarn:1701 /noconfig /nostdlib+ /target:library /optimize+ /warn:4 "/out:$out\$Mod.dll" @refs @sources
+    & $csc /nologo /nowarn:1701 /noconfig /nostdlib+ /target:library /optimize+ /warn:4 "/out:$out\$Mod.dll" @refs @inside @sources
     if ($LASTEXITCODE -ne 0) { throw "$Mod did not build." }
 }
 

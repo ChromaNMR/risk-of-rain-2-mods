@@ -1,11 +1,14 @@
 # Changelog
 
-## 1.1.1
+## 1.2.0
 
+- The RainCheck button under Ready has a new look. With a save picked it shows the stage's picture, its name, its number and the run time. With nothing to load it shows the RainCheck logo. Every change rolls into place.
+- While the saves screen is open, the button says Close Saves.
+- With a controller, the button gets narrower so the button hints along the bottom don't cover it.
+- Show Waiting Line is gone, along with the line that named who isn't ready. Show HAHAHA now works on its own.
 - Show HAHAHA is now an AFK panel, made from the one at the top right in a run. When the countdown ends, the Lobby title rolls over into Stage 0, Lv. AFK, a clock of how long you have waited, and a difficulty bar.
 - The bar starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 5 minutes. If that somebody is you, it tells you so, and Ready flashes when it points you to the button.
 - Press the panel to put the Lobby title back until the next wait. Invite Default is on the panel too, and its icon grows horns and turns red as the bar climbs.
-- The line under the lobby box slides in when it appears.
 - With Wait For Everyone on, the run starts 1 second after the last player is ready, not 5.
 - Fixed a bug where RainCheck's strip in the lobby appeared up to a second after the rest of the lobby.
 - Fixed a bug where RainCheck's strip in the lobby disappeared a moment before the game faded out into the run.
