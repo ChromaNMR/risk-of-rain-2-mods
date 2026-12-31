@@ -4,7 +4,7 @@ Shows every Hex in play under your health bar, whichever player holds it. If you
 
 **Who needs it:** only you. It works in anyone's lobby. Hexes come with the Hallowed Concepts DLC.
 
-![Tab opens the scoreboard for three players, and the list drops down under it: four global effects on the left in red, four personal effects on the right in purple, each with its holder and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.webp)
+![Tab opens the scoreboard for three players, and the list opens along the bottom of the screen: four global effects under a red heading, four personal effects under a purple one. The mouse stops on two Hexes, and a box above the list explains each one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.webp)
 
 ## What You See
 
@@ -12,9 +12,13 @@ During play, a row of small icons with their stacks: global effects first (red e
 
 ![Six Hex icons under the health bar: four after a red edge, two after a purple edge](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/2-icons.jpg)
 
-While the scoreboard (Tab) is open, the full list is along the bottom, between your health bar and your skills. Each Hex is one line: its name, a portrait for each player who holds it, and its effect at the current stacks. Your own portrait has a yellow edge. To have the list drop down from the scoreboard instead, turn on **List Under Scoreboard**.
+While the scoreboard (Tab) is open, the full list is along the bottom, between your health bar and your skills. Each Hex is one line: its name, a portrait for each player who holds it, and its effect at the current stacks. Your own portrait has a yellow edge.
 
-![The Tab screen up close: three players and their items, with Global Effects under a red heading on the left and Personal Effects under a purple heading on the right. Each Hex shows who holds it and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/3-tab.jpg)
+![The list up close: four Hexes under Global Effects in red, four under Personal Effects in purple, each with its holders' portraits and its effect. The mouse is on Famine, and a box above it gives your healing loss and Player 2's](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/3-tab.jpg)
+
+To have the list drop down from the scoreboard instead, turn on **List Under Scoreboard**.
+
+![The same list with List Under Scoreboard on: it opens right under the three players and is as wide as the scoreboard, with the box for each Hex below it](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/4-under-scoreboard.webp)
 
 - **Global Effects** (red) reach the whole team. Rain, Strife and Patience add up over all players. Mimicry, Haunting, Ossification and Greed work around each holder.
 - **Personal Effects** (purple) only hurt the players shown, such as less health or shorter vision. Other players' personal effects are only in the full list, not the row of icons.

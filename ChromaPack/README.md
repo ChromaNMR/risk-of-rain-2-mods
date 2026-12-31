@@ -69,7 +69,7 @@ When the run ends, the host's end screen gets a **Damage** tab: the whole run as
 
 Open the scoreboard and ActiveHexes lists each Hex, who holds it and what it is doing to the run.
 
-![Tab opens the scoreboard for three players, and the list drops down under it: four global effects on the left in red, four personal effects on the right in purple, each with its holder and what it does](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.webp)
+![Tab opens the scoreboard for three players, and the list opens along the bottom of the screen: four global effects under a red heading, four personal effects under a purple one. The mouse stops on two Hexes, and a box above the list explains each one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.webp)
 
 ### Spot The Mimic
 
