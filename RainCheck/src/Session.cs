@@ -677,7 +677,13 @@ namespace RainCheck
 
         // Reads everything the saves screen shows on another thread as the lobby opens. Read when the screen was opened instead,
         // it froze the game for as long as the reading took.
-        public static void Warm(bool multiplayer)
+        public static void Warm(bool multiplayer) { Warm(true, multiplayer); }
+
+        // The same as the game starts, solo and multiplayer, so the lobby has only what is new since then to read, and its strip
+        // comes up with the rest of it.
+        public static void WarmAtStart() { Warm(false, false, true); }
+
+        static void Warm(bool archive, params bool[] kinds)
         {
             if (warming) return;
             warming = true;
@@ -686,13 +692,14 @@ namespace RainCheck
                 try
                 {
                     var watch = System.Diagnostics.Stopwatch.StartNew();
-                    int count = List(multiplayer).Count;
+                    int count = kinds.Sum(multiplayer => List(multiplayer).Count);
                     Endings.ReadHistory();
                     Plugin.Log.LogInfo("Read " + count + " saves ahead in " + watch.ElapsedMilliseconds + " ms.");
                 }
                 catch (Exception e) { Plugin.Log.LogWarning("Reading the saves ahead failed, so they are read when asked for: " + e); }
                 finally { warming = false; }
-                try { ListArchived(multiplayer); }
+                if (!archive) return;
+                try { foreach (bool multiplayer in kinds) ListArchived(multiplayer); }
                 catch (Exception e) { Plugin.Log.LogWarning("Reading the archive ahead failed, so it is read when asked for: " + e); }
             });
         }

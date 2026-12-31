@@ -136,6 +136,7 @@ namespace RainCheck
                 Stage.onServerStageBegin += stage => Hooks.Safe("taking the players' first snapshot", Tracker.OnStageBegin);
                 Run.onRunDestroyGlobal += run => { Tracker.OnRunEnd(); Loader.OnRunEnd(); CheckpointEnd.OnRunEnd(); Hooks.Safe("marking everything seen", Seen.Sweep); };
                 Log.LogInfo("RainCheck loaded. Saves: " + Store.Root);
+                Store.WarmAtStart();
                 return true;
             }
             catch (Exception e)

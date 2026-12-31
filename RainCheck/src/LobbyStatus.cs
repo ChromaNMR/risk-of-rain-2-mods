@@ -34,6 +34,7 @@ namespace RainCheck
         static VoteInfoPanelController votePanel;
         static float nextVoteLookup;
         static float nextLookup;
+        static float opened;        // when the lobby was found
         static GameObject strip;
         static HGButton button;
         static Image border, panel, hover;
@@ -73,19 +74,23 @@ namespace RainCheck
             if (!lobby)
             {
                 if (Time.unscaledTime < nextLookup) return;
-                nextLookup = Time.unscaledTime + 1f;
+                // The game fades the lobby in after most of a second of black, and the strip has to be there by then.
+                nextLookup = Time.unscaledTime + 0.1f;
                 lobby = UnityEngine.Object.FindObjectOfType<CharacterSelectController>();
                 if (!lobby) return;
+                opened = Time.unscaledTime;
+                nextVoteLookup = 0f;
                 Store.Warm(!RoR2Application.isInSinglePlayer);
             }
-            // A fraction of a second. The strip needs the saves for Auto Resume, and opens the screen that shows them.
+            // Next to nothing, since they were read as the game started. The strip needs the saves for Auto Resume, and opens the
+            // screen that shows them.
             if (Store.Warming && !strip) return;
             Ready = Traverse.Create(lobby).Field("readyButton").GetValue<MPButton>();
             if (!Ready) return;
             var readyRt = (RectTransform)Ready.transform;
             if (!votePanel && Time.unscaledTime >= nextVoteLookup)
             {
-                nextVoteLookup = Time.unscaledTime + 1f;
+                nextVoteLookup = Time.unscaledTime + (Time.unscaledTime - opened < 2f ? 0.1f : 1f);
                 votePanel = UnityEngine.Object.FindObjectsOfType<VoteInfoPanelController>()
                     .FirstOrDefault(v => v.voteController && v.voteController.GetComponent<PreGameController>());
             }

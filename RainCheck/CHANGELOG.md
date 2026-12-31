@@ -7,6 +7,7 @@
 - Press the panel to put the Lobby title back until the next wait. Invite Default is on the panel too, and its icon grows horns and turns red as the bar climbs.
 - The line under the lobby box slides in when it appears.
 - With Wait For Everyone on, the run starts 1 second after the last player is ready, not 5.
+- Fixed a bug where RainCheck's strip in the lobby appeared up to a second after the rest of the lobby.
 - Fixed a bug where RainCheck's strip in the lobby disappeared a moment before the game faded out into the run.
 
 ## 1.1.0
