@@ -52,7 +52,7 @@ Gives each player a colour made for Protanopia, Deuteranopia, Tritanopia or Achr
 
 ### Stat Priority
 
-With LookingGlass, stats hide when the panel runs short of space, and come back when there is room. To choose which go first, hold Tab and press **Priority** beside **Stats**. **3** hides first, then **2**, then **1**. **Pin** never hides.
+With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/), stats hide when the panel runs short of space, and come back when there is room. To choose which go first, hold Tab and press **Priority** beside **Stats**. **3** hides first, then **2**, then **1**. **Pin** never hides.
 
 ## Reports
 
@@ -68,8 +68,8 @@ Totals are the game's own Damage Dealt and Minion Damage Dealt, added together. 
 
 ## With Other Mods
 
-- **LookingGlass:** if an update changes its panel, PartyDamage goes back to its own.
-- **RainCheck:** each save carries every player's sources, biggest hit and graph, and loading brings them back. Saves from before PartyDamage 1.2.0 have no sources, so the Damage tab lists that part as Not Recorded.
+- **[LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/):** if an update changes its panel, PartyDamage goes back to its own.
+- **[RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/):** each save carries every player's sources, biggest hit and graph, and loading brings them back. Saves from before PartyDamage 1.2.0 have no sources, so the Damage tab lists that part as Not Recorded.
 
 ## Settings
 
@@ -86,9 +86,9 @@ You can change these in the game with [Risk Of Options](https://thunderstore.io/
 | Show Top Sources During Play | Off | Lists your sources all the time. Takes the room of about four stats |
 | Live Graph Minutes | 5 | 1 to 20. The buttons on Tab change it too |
 | Hide Crosshair On Tab | On | Off keeps the crosshair over the scoreboard and the graph |
-| Hide Stats To Make Room | On | With LookingGlass. Off always shows every stat, and the panel gives up its own parts instead |
+| Hide Stats To Make Room | On | With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/). Off always shows every stat, and the panel gives up its own parts instead |
 | Pinned Stats, Priority 1 Stats, Priority 2 Stats | A list each | What the Priority button sets |
-| Panel Under Objective | On | Off lets you place the panel yourself, without LookingGlass |
+| Panel Under Objective | On | Off lets you place the panel yourself, without [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) |
 | Panel X, Panel Y, Text Size | 1536, 375, 14 | Place and size when Panel Under Objective is off |
 | End Screen Tabs | Stats First | Damage First opens on the Damage tab. Off removes it |
 | Report Key | Not set | Prints the report to chat during a run |

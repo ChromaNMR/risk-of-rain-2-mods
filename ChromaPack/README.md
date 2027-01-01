@@ -4,7 +4,7 @@ Installs seven of my Risk of Rain 2 mods at once. The pack has no code of its ow
 
 **Who needs it:** only you. Nobody else in your lobby has to install anything.
 
-**Before you start:** In order to stop a loaded run from counting twice in your lifetime stats, RainCheck interacts with your player profile. As a precaution, I recommend backing up your profile first. Close the game, then copy this folder somewhere safe. On Steam, it's here by default: `<Steam folder>\userdata\<Steam ID>\632360\remote\UserProfiles`
+**Before you start:** In order to stop a loaded run from counting twice in your lifetime stats, [RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) interacts with your player profile. As a precaution, I recommend backing up your profile first. Close the game, then copy this folder somewhere safe. On Steam, it's here by default: `<Steam folder>\userdata\<Steam ID>\632360\remote\UserProfiles`
 
 ## What You Get
 
@@ -18,11 +18,11 @@ Installs seven of my Risk of Rain 2 mods at once. The pack has no code of its ow
 | [PlayStationIcons](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PlayStationIcons/) | Shows PS5 button icons instead of Xbox ones | In any lobby |
 | [QuietWarBonds](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/QuietWarBonds/) | Silences War Bonds' countdown sound | In any lobby |
 
-They all work in single player too. If you play with an Xbox controller, disable PlayStationIcons, which has no settings.
+They all work in single player too. If you play with an Xbox controller, disable [PlayStationIcons](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PlayStationIcons/), which has no settings.
 
 ## Save A Run And Come Back To It
 
-RainCheck saves solo and multiplayer runs. Open the saves screen in the lobby, pick a run and press **Load**. One button invites the friends you always play with.
+[RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) saves solo and multiplayer runs. Open the saves screen in the lobby, pick a run and press **Load**. One button invites the friends you always play with.
 
 ![A three-player lobby: opening the saves screen, looking through a few runs, and loading one that is in progress, which changes everyone to the survivors they had](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
@@ -32,13 +32,13 @@ To stop for the night, End After Stage saves the run at the next teleporter or p
 
 ## See Who Did The Damage
 
-PartyDamage lists every player's damage as it happens. When the run ends, a **Damage** tab on the end screen shows the whole run as a graph, with each player's sources and biggest hit.
+[PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) lists every player's damage as it happens. When the run ends, a **Damage** tab on the end screen shows the whole run as a graph, with each player's sources and biggest hit.
 
 ![A Loader playing with two teammates on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
 
 ## Know What Every Hex Does
 
-Open the scoreboard and ActiveHexes lists each Hex, who holds it and what it is doing to the run.
+Open the scoreboard and [ActiveHexes](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/ActiveHexes/) lists each Hex, who holds it and what it is doing to the run.
 
 ![Tab opens the scoreboard for three players, and the list opens along the bottom of the screen: four global effects under a red heading, four personal effects under a purple one. The mouse stops on two Hexes, and a box above the list explains each one](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/1-list.avif)
 

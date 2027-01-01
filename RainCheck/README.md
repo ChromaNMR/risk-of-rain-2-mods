@@ -16,7 +16,11 @@ Save a Risk of Rain 2 run, solo or multiplayer, and carry on another day. Every 
 
 ![A three-player lobby: opening the saves screen, looking through a few runs, and loading one that is in progress, which changes everyone to the survivors they had](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
-Friends get their own characters back, matched by account. Anyone new takes over a saved character nobody has claimed.
+### Playing With Friends
+
+Only the host needs RainCheck. The saves are on the host's PC, so the same person has to host next time. Everyone gets their own character back, matched by account, and new players fill unclaimed survivors.
+
+Friends see the whole run's stats on the end screen too, but extras like [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/)'s Damage tab only show for the host.
 
 ## Saves Screen
 
@@ -78,11 +82,11 @@ For a wait with more attitude, turn on **Show HAHAHA** too. When the countdown e
 | --- | --- |
 | [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) | Each save keeps its damage totals and graph. The end screen gets its Damage tab |
 | [ProperSave](https://thunderstore.io/c/riskofrain2/p/KingEnderBrine/ProperSave/) | Its Load button wins. A RainCheck save you picked is skipped, and chat says so |
-| [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/) | If you pick a save in both, CheepSave's loads, and the RainCheck button says so |
+| [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/) | If you pick a save in both, [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/)'s loads, and the RainCheck button says so |
 
-If an update to ProperSave or CheepSave stops RainCheck telling what that mod is doing, RainCheck's button says **Saving Off**, and it stops saving and loading. Your saves are kept.
+If an update to [ProperSave](https://thunderstore.io/c/riskofrain2/p/KingEnderBrine/ProperSave/) or [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/) stops RainCheck telling what that mod is doing, RainCheck's button says **Saving Off**, and it stops saving and loading. Your saves are kept.
 
-**Not compatible:** Wait_For_All_Ready_Votes and ReadyConfig change the same Ready vote as Wait For Everyone, so use one or the other. Remove HostReady too: RainCheck does its job now, and keeps its settings.
+**Not compatible:** [Wait_For_All_Ready_Votes](https://thunderstore.io/c/riskofrain2/p/SeahorseJerky/Wait_For_All_Ready_Votes/) and [ReadyConfig](https://thunderstore.io/c/riskofrain2/p/Maci/ReadyConfig/) change the same Ready vote as Wait For Everyone, so use one or the other. Remove [HostReady](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/HostReady/) too: RainCheck does its job now, and keeps its settings.
 
 ## Settings
 
@@ -94,7 +98,7 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 | Keep Every Stage | Off | Keeps every stage's autosave. Up to 1 MB a stage late in a run |
 | Save Items At Stage Start | Off | Saves what you had when the stage began, so you can't loot the stage twice |
 | Auto Resume | Off | Starting a run carries on your last one, unless it ended or you abandoned it |
-| Prefer RainCheck | Off | Keeps Auto Resume working beside ProperSave or CheepSave, where it otherwise turns itself off |
+| Prefer RainCheck | Off | Keeps Auto Resume working beside [ProperSave](https://thunderstore.io/c/riskofrain2/p/KingEnderBrine/ProperSave/) or [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/), where it otherwise turns itself off |
 | Safety Key, End Key | F1, F4 | The Checkpoint & End keys |
 | Teammates Can Toggle | On | Anyone can type `raincheck` or `save` to turn End After Stage on or off |
 | Host Lock, Exit Lock | On | Stop teammates changing End After Stage after you have, or once a stage exit starts |
