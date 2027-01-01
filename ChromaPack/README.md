@@ -6,6 +6,8 @@ Installs seven of my Risk of Rain 2 mods at once. The pack has no code of its ow
 
 **Before you start:** In order to stop a loaded run from counting twice in your lifetime stats, [RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) interacts with your player profile. As a precaution, I recommend backing up your profile first. Close the game, then copy this folder somewhere safe. On Steam, it's here by default: `<Steam folder>\userdata\<Steam ID>\632360\remote\UserProfiles`
 
+**Recommended:** [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/), which isn't part of the pack. With it, your own stats and everyone's damage from [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) share one panel.
+
 ## What You Get
 
 | Mod | What it does | Works |
@@ -34,7 +36,7 @@ To stop for the night, End After Stage saves the run at the next teleporter or p
 
 [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) lists every player's damage as it happens. When the run ends, a **Damage** tab on the end screen shows the whole run as a graph, with each player's sources and biggest hit.
 
-I recommend [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) with it, so your own stats and everyone's damage share one panel. It isn't part of the pack. This clip has both installed.
+This clip has [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) installed too.
 
 ![Tab opens the scoreboard for three players with the damage graph under it. The mouse changes the graph from 5 to 10 minutes, presses a player to see their sources, then opens and closes the list of stat priorities](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/7-tab.avif)
 
