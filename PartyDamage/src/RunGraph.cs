@@ -16,7 +16,7 @@ namespace PartyDamage
         const float Left = 72f, Right = 46f, Top = 34f, Bottom = 28f;
         const float FaceSize = 36f, FaceGap = 2f, FaceBox = 3f, TextSize = 17f;
         const float ZoomIn = 0.8f, ZoomOut = 1.25f, LeastSpan = 20f, GlideSeconds = 0.22f;
-        const float LineWidth = 2.6f, PickedWidth = 4.5f, LineAlpha = 0.8f;
+        const float LineWidth = 2.6f, LineAlpha = 0.8f;      // LineAlpha: for everyone but the picked player, whose line is also on top
         static readonly Color StageColour = new Color32(38, 42, 56, 255), StageHover = new Color32(62, 70, 92, 255);
         static readonly Color TipBack = new Color32(12, 14, 20, 240), CrossColour = new Color(1f, 1f, 1f, 0.7f);
         const float TipWidth = 270f, TipLine = 25f;
@@ -295,7 +295,7 @@ namespace PartyDamage
             int skip = 1 + (int)((last - first) * finest / span);
             foreach (var p in order)
             {
-                var line = new RunPlot.Line { Colour = p.Colour, Width = p == picked ? PickedWidth : LineWidth };
+                var line = new RunPlot.Line { Colour = p.Colour, Width = LineWidth };
                 if (p != picked) line.Colour.a = LineAlpha;
                 if (!double.IsNaN(run.At(p, from))) line.Points.Add(new Vector2(0f, Up(p, from, low, high)));
                 for (int i = first; i < last && i < run.Time.Length; i++)

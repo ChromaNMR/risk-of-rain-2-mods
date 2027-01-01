@@ -11,6 +11,7 @@ using RoR2;
 using RoR2.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 
@@ -267,6 +268,7 @@ namespace PartyDamage
                 made.imageOnHover = outline;
                 made.showImageOnHover = true;
             }
+            fill.gameObject.AddComponent<LetGo>();
             made.onClick.AddListener(() =>
             {
                 try { press(); }
@@ -662,6 +664,18 @@ namespace PartyDamage
                 Parts.Box(part.Count.rectTransform, First + i * Wide + 45f, 100f, Wide - 45f, 44f);
                 part.Count.text = "x" + p.Before[i].Count;
             }
+        }
+    }
+
+    // The game keeps a button selected after the mouse has left it, so the last row it crossed would keep its white outline and look
+    // like the picked one. With a controller the selection is where you are, so it stays.
+    class LetGo : MonoBehaviour, IPointerExitHandler
+    {
+        public void OnPointerExit(PointerEventData data)
+        {
+            var events = GetComponent<HGButton>().eventSystem;
+            if (events && events.currentInputSource != MPEventSystem.InputSource.Gamepad && events.currentSelectedGameObject == gameObject)
+                events.SetSelectedGameObject(null);
         }
     }
 }

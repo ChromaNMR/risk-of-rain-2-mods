@@ -3,6 +3,8 @@
 ## 1.4.1
 
 - Fixed a bug where the white outline on the end screen's Damage tab sat up and to the left of the row or button it was on.
+- Fixed a bug where that outline stayed on the last row your mouse crossed, which made it look picked.
+- Every line on the end screen's graph is now the same thickness. The picked player's was thicker.
 
 ## 1.4.0
 

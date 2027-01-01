@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- PartyDamage 1.4.1. Fixed two bugs with the white outline on the end screen's Damage tab: it sat off its row, and stayed on the last row your mouse crossed. Every line on the graph there is now the same thickness.
+- A new icon for the pack.
+
 ## 1.6.0
 
 - PartyDamage 1.4.0. Hold Tab for a full-width graph of Damage Per Minute, and press a player to see what their damage came from. With LookingGlass, you choose which of its stats hide first when space runs short.
