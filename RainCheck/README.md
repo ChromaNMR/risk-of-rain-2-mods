@@ -86,7 +86,7 @@ For a wait with more attitude, turn on **Show HAHAHA** too. When the countdown e
 
 If an update to [ProperSave](https://thunderstore.io/c/riskofrain2/p/KingEnderBrine/ProperSave/) or [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/) stops RainCheck telling what that mod is doing, RainCheck's button says **Saving Off**, and it stops saving and loading. Your saves are kept.
 
-**Not compatible:** [Wait_For_All_Ready_Votes](https://thunderstore.io/c/riskofrain2/p/SeahorseJerky/Wait_For_All_Ready_Votes/) and [ReadyConfig](https://thunderstore.io/c/riskofrain2/p/Maci/ReadyConfig/) change the same Ready vote as Wait For Everyone, so use one or the other. Remove [HostReady](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/HostReady/) too: RainCheck does its job now, and keeps its settings.
+**Not compatible:** [Wait_For_All_Ready_Votes](https://thunderstore.io/c/riskofrain2/p/SeahorseJerky/Wait_For_All_Ready_Votes/) and [ReadyConfig](https://thunderstore.io/c/riskofrain2/p/Maci/ReadyConfig/) change the same Ready vote as Wait For Everyone, so use one or the other.
 
 ## Settings
 
