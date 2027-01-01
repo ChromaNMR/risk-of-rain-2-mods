@@ -2,9 +2,13 @@
 
 See every player's damage live, what most of yours came from, and a graph of the last few minutes. When the run ends, a Damage tab shows the whole run and each player's biggest hit.
 
-**Who needs it:** the host. Only the host's game knows what made each hit, so only the host sees it.
+**Who needs it:** the host. Only the host's game knows what made each hit, so only the host sees the panel and the Damage tab, even if friends have PartyDamage too.
 
-![A Loader playing with two teammates on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
+**Planned feature:** sharing the panel and the Damage tab with friends who also have PartyDamage.
+
+**Recommended:** [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/). PartyDamage works without it, but together your own stats and everyone's damage share one panel. This clip has both installed.
+
+![Tab opens the scoreboard for three players with the damage graph under it. The mouse changes the graph from 5 to 10 minutes, presses a player to see their sources, then opens and closes the list of stat priorities](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/7-tab.avif)
 
 ## In A Run
 
@@ -16,8 +20,6 @@ The panel sits on the right, under the objective, and **F7** shows or hides it. 
 ## On The Scoreboard
 
 Hold Tab for the rest. The mouse works on all of it.
-
-![Tab opens the scoreboard for three players with the damage graph under it. The mouse changes the graph from 5 to 10 minutes, presses a player to see their sources, then opens and closes the list of stat priorities](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/7-tab.avif)
 
 - **The graph** opens under the scoreboard, just as wide. Press **1m**, **5m**, **10m** or **20m** for how many minutes it covers.
 - **Your Top Sources** are what dealt most of your damage: a skill, an item, equipment, a minion, or damage over time like Bleed. Press another player to see theirs.

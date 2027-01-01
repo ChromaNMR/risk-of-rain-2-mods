@@ -34,7 +34,9 @@ To stop for the night, End After Stage saves the run at the next teleporter or p
 
 [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) lists every player's damage as it happens. When the run ends, a **Damage** tab on the end screen shows the whole run as a graph, with each player's sources and biggest hit.
 
-![A Loader playing with two teammates on five stages in turn, with PartyDamage's panel on the right under the objective](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/1-panel.webp)
+I recommend [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) with it, so your own stats and everyone's damage share one panel. It isn't part of the pack. This clip has both installed.
+
+![Tab opens the scoreboard for three players with the damage graph under it. The mouse changes the graph from 5 to 10 minutes, presses a player to see their sources, then opens and closes the list of stat priorities](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/7-tab.avif)
 
 ## Know What Every Hex Does
 
