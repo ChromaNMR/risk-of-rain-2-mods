@@ -12,14 +12,18 @@ See every player's damage live, what most of yours came from, and a graph of the
 
 ## In A Run
 
-- **Total Damage:** each player's total, their share of the team's damage and a bar. Drones, turrets and other allies count towards their owner.
-- **Damage Per Minute:** a live graph of the last 5 minutes. It rises in a fight and falls after it. Dashed lines mark the start of a stage.
-
 The panel sits on the right, under the objective, and **F7** shows or hides it. With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) it goes inside that mod's stats panel, under your own stats.
+
+![A fight in Treeborn Colony, with the panel on the right under the objective: each player's total damage, share and bar, then the live graph](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/10-in-a-run.jpg)
+
+- **Total Damage:** each player's total, their share of the team's damage and a bar. Drones, turrets and other allies count towards their owner.
+- **Damage Per Minute:** a live graph of the last 5 minutes. It rises in a fight and falls after it. Dashed lines mark the start of a stage. If the colours are hard to tell apart, turn on **Colour Blind Mode**.
 
 ## On The Scoreboard
 
 Hold Tab for the rest. The mouse works on all of it.
+
+![The scoreboard with the graph under it, set to 10 minutes. Player 3 is pressed, so the panel on the right lists Player 3's sources](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/11-scoreboard.jpg)
 
 - **The graph** opens under the scoreboard, just as wide. Press **1m**, **5m**, **10m** or **20m** for how many minutes it covers.
 - **Your Top Sources** are what dealt most of your damage: a skill, an item, equipment, a minion, or damage over time like Bleed. Press another player to see theirs.
@@ -36,13 +40,7 @@ The end screen gets a **Damage** tab beside the game's own **Stats**.
 
 The run in this clip is ended with [RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/)'s End After Stage.
 
-## Make It Yours
-
-### Panel Styles
-
-**Bars And Your Sources** is the default. **Short** is only the players, in the least space. **Classic** is text with the graph under it, and can split each total into survivor and minion damage.
-
-![The three styles side by side: bars with a graph, bars only, and text with a graph](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/2-styles.jpg)
+## Customization
 
 ### Colour Blind Mode
 
@@ -50,11 +48,17 @@ Gives each player a colour made for Protanopia, Deuteranopia, Tritanopia or Achr
 
 ![The panel in each of the four modes, side by side, with a portrait at the end of every graph line](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-colour-blind.jpg)
 
-![Tab held open while the graph and the panel change through the four modes, with the current one named along the top](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/3-colour-blind.webp)
+### Panel Styles
+
+**Bars And Your Sources** is the default. **Short** is only the players, in the least space. **Classic** is text with the graph under it, and can split each total into survivor and minion damage.
+
+![The three styles side by side: bars with a graph, bars only, and text with a graph](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/2-styles.jpg)
 
 ### Stat Priority
 
 With [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/), stats hide when the panel runs short of space, and come back when there is room. To choose which go first, hold Tab and press **Priority** beside **Stats**. **3** hides first, then **2**, then **1**. **Pin** never hides.
+
+![Left, the stats with the Priority button beside them. Right, after pressing it: every stat with Pin, 1, 2 and 3 to choose from](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/PartyDamage/screenshots/12-stat-priority.jpg)
 
 ## Reports
 
