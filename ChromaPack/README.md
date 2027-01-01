@@ -24,7 +24,7 @@ They all work in single player too. If you play with an Xbox controller, disable
 
 ## Save A Run And Come Back To It
 
-[RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) saves solo and multiplayer runs. Open the saves screen in the lobby, pick a run and press **Load**. One button invites the friends you always play with.
+[RainCheck](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/RainCheck/) saves solo and multiplayer runs. Open the saves screen in the lobby, pick a run and press **Load**. The saves are on the host's PC, so the same person has to host next time. One button invites the friends you always play with.
 
 ![A three-player lobby: opening the saves screen, looking through a few runs, and loading one that is in progress, which changes everyone to the survivors they had](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/1-load-a-save.webp)
 
@@ -34,7 +34,7 @@ To stop for the night, End After Stage saves the run at the next teleporter or p
 
 ## See Who Did The Damage
 
-[PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) lists every player's damage as it happens. When the run ends, a **Damage** tab on the end screen shows the whole run as a graph, with each player's sources and biggest hit.
+[PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) lists every player's damage as it happens. When the run ends, a **Damage** tab on the end screen shows the whole run as a graph, with each player's sources and biggest hit. Only the host sees the panel and the tab, even if friends have the mod too.
 
 This clip has [LookingGlass](https://thunderstore.io/c/riskofrain2/p/DropPod/LookingGlass/) installed too.
 
