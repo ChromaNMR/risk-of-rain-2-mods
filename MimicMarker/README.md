@@ -1,6 +1,6 @@
 # MimicMarker
 
-Shows which chests are Mimics before you open them.
+Shows you which chests are Mimics before you open them.
 
 **Who needs it:** only you. Only you see the marks, and it works in anyone's lobby. Mimics come with the Hallowed Concepts DLC.
 
@@ -10,9 +10,9 @@ Shows which chests are Mimics before you open them.
 
 While a Mimic poses as a chest:
 
-- The chest is coloured red.
-- It has a red outline, which shows through walls.
-- The open prompt starts with **MIMIC!** when you stand at it.
+- **The chest is red.**
+- **It has a red outline**, which shows through walls.
+- **The open prompt starts with MIMIC!** when you stand at it.
 
 ![Standing at a red chest, with the prompt reading E, MIMIC! Open chest ($25)](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/MimicMarker/screenshots/2-prompt.jpg)
 
@@ -20,14 +20,14 @@ The marks go when the Mimic reveals itself, and come back if it burrows and pose
 
 ## Settings
 
-Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor, or `BepInEx/config/chroma.mimicmarker.cfg`.
+You can change these in the game with [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/), under Settings > Mod Options. It's optional. Without it, use your mod manager's config editor or `BepInEx/config/chroma.mimicmarker.cfg`.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Red Chest | On | Colours the chest red |
 | Red Outline | On | Draws the outline |
 | Prompt Warning | On | Puts MIMIC! in the open prompt |
-| Range | 150 | How far away the outline shows, in metres |
+| Range | 150 | How far away the outline shows, in metres. Higher equals a wider detection radius. |
 
 ## Known Bugs
 

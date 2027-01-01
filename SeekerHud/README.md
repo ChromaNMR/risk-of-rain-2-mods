@@ -4,17 +4,19 @@ Puts Seeker's petals, R cooldown and meditation arrows around the crosshair, so 
 
 **Who needs it:** only you. Seeker comes with the Seekers of the Storm DLC.
 
-Two bars go under the crosshair: yellow for petals, white for R.
-
 ![Seeker's crosshair on a plain background. Before, it has nothing under it. After, it has a yellow bar and a white bar under it](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/7-reticle.png)
 
-**Your choice while sprinting:** the bars stay on while you sprint. Turn on **Hide While Sprinting** in the settings to hide them.
+## The Bars
 
-## In Combat
-
-You can read both bars without looking away from your target. The game's own lotus and skill icons stay in the corner.
+Two bars sit under the crosshair, and the game's own lotus and skill icons stay in the corner.
 
 ![Before, petals and R's cooldown are only in the bottom right corner. After, they are also two thin bars under the crosshair](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/1-in-combat.jpg)
+
+- **Yellow** is your petals. It grows one step for each.
+- **White** is R. It fills outward from the centre as R recharges, and full means ready.
+- Both turn off at 7 petals. They stay on while you sprint, unless you turn on **Hide While Sprinting**.
+
+![Four close-ups of the crosshair: a full white bar, two part-filled bars, both bars under the sprint arrow, and no bars at 7 petals](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/3-bars.jpg)
 
 ## Meditating
 
@@ -22,31 +24,24 @@ The game's own arrows and timer move up under the crosshair, at half the size.
 
 ![Before, large arrows and a timer near the bottom of the screen. After, the same arrows and timer, smaller, just under the crosshair](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/2-meditating.jpg)
 
-## Reading The Bars
-
-- **Yellow** grows one step per petal.
-- **White** fills outward from the centre as R recharges. Full means ready.
-- Both stay on while you sprint, and turn off at 7 petals.
-
-![Four close-ups of the crosshair: a full white bar, two part-filled bars, both bars under the sprint arrow, and no bars at 7 petals](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/SeekerHud/screenshots/3-bars.jpg)
-
 ## Settings
 
-Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor or `BepInEx/config/chroma.seekerhud.cfg`.
+You can change these in the game with [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/), under Settings > Mod Options. It's optional. Without it, use your mod manager's config editor or `BepInEx/config/chroma.seekerhud.cfg`.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show Petal Bar | On | Shows the yellow bar |
 | Show Cooldown Bar | On | Shows the white bar |
-| Hide While Sprinting | Off | Hides both bars while you sprint. Off keeps them on |
+| Hide While Sprinting | Off | Hides both bars while you sprint |
 | Move Meditation Arrows | On | Off leaves the arrows and timer where the game puts them |
 | Move Everything Up | 4 | Moves the bars, arrows and timer together. Negative moves them down |
-
-There are also settings for the height and size of each part.
+| Petal Bar Height, Petal Bar Length, Petal Bar Thickness | -43, 80, 2 | Place and size of the yellow bar |
+| Cooldown Bar Height, Cooldown Bar Length, Cooldown Bar Thickness | -48, 90, 4 | Place and size of the white bar |
+| Arrow Height, Arrow Size, Timer Height | -95, 0.5, -140 | Place and size of the arrows and timer. Size 1 is the game's own |
 
 ## With Other Mods
 
-ColoredMeditateArrows recolours the arrows this mod moves. The two haven't been tested together.
+[ColoredMeditateArrows](https://thunderstore.io/c/riskofrain2/p/SirFrogsAlot/ColoredMeditateArrows/) recolours the arrows this mod moves. The two haven't been tested together.
 
 ## Known Bugs
 

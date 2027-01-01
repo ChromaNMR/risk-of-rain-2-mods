@@ -1,12 +1,13 @@
 # FreeMouse
 
-Stops the game taking your mouse after you launch it.
-
-Normally the game hides the mouse and holds it in the middle of its window while it loads, even if you are busy on another monitor. With this mod the mouse stays free until you click into the game. After that click, the game controls the mouse as it always does.
-
-It also stops the game acting on what you type in other windows. Without it, if you keep typing while the game launches, the game can react to your keys, such as Enter pressing a menu button.
+Keeps your mouse free while the game launches, so you can carry on working on another monitor.
 
 **Who needs it:** only you. It works whoever hosts.
+
+## What It Does
+
+- **Your mouse stays free** until you click into the game or start a run. Normally the game hides it and holds it in the middle of its window while it loads. After that, the game controls the mouse as it always does.
+- **Typing in other windows stays there.** Normally the game can react to keys you press elsewhere while it launches, such as Enter pressing a menu button.
 
 The game's window can still jump to the front when it first opens, because that happens before any mod loads.
 

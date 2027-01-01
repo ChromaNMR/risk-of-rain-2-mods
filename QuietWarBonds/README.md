@@ -14,7 +14,7 @@ This is the start sound with the mod on, all 6.6 seconds of it.
 
 ## Settings
 
-Install [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) to change these in the game, under Settings > Mod Options. It is optional. Without it, use your mod manager's config editor, or `BepInEx/config/chroma.quietwarbonds.cfg`.
+You can change this in the game with [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/), under Settings > Mod Options. It's optional. Without it, use your mod manager's config editor or `BepInEx/config/chroma.quietwarbonds.cfg`.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

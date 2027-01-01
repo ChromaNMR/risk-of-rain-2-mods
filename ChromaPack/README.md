@@ -20,7 +20,7 @@ Installs seven of my Risk of Rain 2 mods at once. The pack has no code of its ow
 | [PlayStationIcons](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PlayStationIcons/) | Shows PS5 button icons instead of Xbox ones | In any lobby |
 | [QuietWarBonds](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/QuietWarBonds/) | Silences War Bonds' countdown sound | In any lobby |
 
-They all work in single player too. If you play with an Xbox controller, disable [PlayStationIcons](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PlayStationIcons/), which has no settings.
+They all work in single player too. [PlayStationIcons](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PlayStationIcons/) changes the icons for Xbox controllers too, so disable it if you want to keep the Xbox ones.
 
 ## Save A Run And Come Back To It
 
