@@ -17,7 +17,7 @@ Eight mods for Risk of Rain 2. Each needs only BepInExPack and works without the
 
 [What each mod puts on screen](SCREENS.md) has a map of every screen, showing which mod each part belongs to.
 
-RainCheck can write to your player profile, so back the profile up before you first use it. [Here is how](RainCheck/README.md#back-up-your-profile).
+RainCheck can write to your player profile, so back the profile up before you first use it. [Here is how](RainCheck/README.md).
 
 Found a bug? [Open an issue](https://github.com/ChromaNMR/risk-of-rain-2-mods/issues) and add your `BepInEx/LogOutput.log`.
 
