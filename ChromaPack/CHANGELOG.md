@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+- RainCheck 1.2.0. The button under Ready has a new look, and shows the stage, number and run time of the save it will load. Show Waiting Line is gone.
+
 ## 1.6.1
 
 - PartyDamage 1.4.1. Fixed two bugs with the white outline on the end screen's Damage tab: it sat off its row, and stayed on the last row your mouse crossed. Every line on the graph there is now the same thickness.

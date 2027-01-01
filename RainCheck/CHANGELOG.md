@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- The RainCheck button under Ready has a new look. With a save picked it shows the stage's picture, its name, its number and the run time. With nothing to load it shows the RainCheck logo. Every change rolls into place.
+- While the saves screen is open, the button changes: raincheck becomes raindrop, on a splash of the paint in its icon.
+- With a controller, the button gets narrower so the button hints along the bottom don't cover it.
+- Show Waiting Line is gone, along with the line that named who isn't ready. Show HAHAHA now works on its own.
+
 ## 1.1.1
 
 - Show HAHAHA is now an AFK panel, made from the one at the top right in a run. When the countdown ends, the Lobby title rolls over into Stage 0, Lv. AFK, a clock of how long you have waited, and a difficulty bar.

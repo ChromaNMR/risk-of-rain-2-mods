@@ -1,7 +1,7 @@
-// The line shown while the lobby holds at zero: who isn't ready, or a bar that climbs to HAHAHA. It sits under the countdown box, or
-// under RainCheck's own strip (LobbyStatus.cs) when that is there, so the two stack instead of overlapping.
-// It is a clipped container, so its text never spills outside the box's width. The bar is the game's own (HahahaBar.cs), and
-// only scrolling text if a game update takes that away. It goes in place of the Lobby title when that is RainCheck's (AfkPanel.cs).
+// Show HAHAHA, while the lobby holds at zero. It goes in place of the Lobby title when that is RainCheck's (AfkPanel.cs), and
+// otherwise under the countdown box, or under RainCheck's own button (LobbyStatus.cs) when that is there, so the two stack instead
+// of overlapping. There it is the game's own bar (HahahaBar.cs), and only scrolling text if a game update takes that away. The
+// text is clipped, so it never spills outside the box's width.
 using System.Collections.Generic;
 using System.Text;
 using RoR2;
@@ -24,7 +24,6 @@ namespace RainCheck
         static RectTransform box;
         static RectTransform text;
         static TMPro.TMP_Text label;
-        static bool scrolling;      // which of the two the strip was built for
         static bool asBar;          // HAHAHA in the game's own bar
         static CanvasGroup group;
         static float there;         // 0 to 1, how far it has arrived
@@ -35,7 +34,7 @@ namespace RainCheck
         {
             bool you;
             var names = Waiting(vote, out you);
-            if (ReadyWait.ShowHahaha.Value && LobbyPanel.Current)
+            if (LobbyPanel.Current)
             {
                 if (afkFor != LobbyPanel.Current || afk != null && !afk.Here)
                 {
@@ -50,7 +49,6 @@ namespace RainCheck
                 }
             }
             if (afk != null && afk.Here) afk.Step(null, false);
-            if (strip && scrolling != ReadyWait.ShowHahaha.Value) { Object.Destroy(strip); strip = null; }
             if (!strip) Build(panel);
             if (!strip) return;
             if (!strip.activeSelf) { there = 0f; strip.SetActive(true); HahahaBar.Restart(); }
@@ -59,12 +57,7 @@ namespace RainCheck
             Place();
             ReadyFlash.Step(asBar && HahahaBar.OnGreenButton);
             if (asBar) HahahaBar.Step(names, you);
-            else if (scrolling) text.anchoredPosition = new Vector2(-((Time.unscaledTime * Speed) % unit), 0f);
-            else
-            {
-                string waiting = "Waiting for " + string.Join(", ", names.ToArray());
-                if (label.text != waiting) label.text = waiting;
-            }
+            else text.anchoredPosition = new Vector2(-((Time.unscaledTime * Speed) % unit), 0f);
         }
 
         // Every frame that nobody is waited for.
@@ -116,7 +109,6 @@ namespace RainCheck
             // The green box is the whole vote panel; the timer panel is only its clock on the right.
             box = panel.transform as RectTransform;
             if (!box || !panel.timerLabel) return;
-            scrolling = ReadyWait.ShowHahaha.Value;
 
             var go = new GameObject("RainCheckWaitingLine", typeof(RectTransform), typeof(CanvasGroup), typeof(LayoutElement));
             go.SetActive(false);
@@ -133,7 +125,7 @@ namespace RainCheck
             rt.sizeDelta = size;
             rt.anchoredPosition = box.anchoredPosition + new Vector2(0f, -(size.y * box.pivot.y + Gap));
 
-            float tall = scrolling ? HahahaBar.Build(rt, size.x, false) : 0f;
+            float tall = HahahaBar.Build(rt, size.x, false);
             asBar = tall > 0f;
             if (asBar)
             {
@@ -151,11 +143,11 @@ namespace RainCheck
             label = copy.GetComponent<TMPro.TMP_Text>();
             label.enableWordWrapping = false;
             text = (RectTransform)copy.transform;
-            if (scrolling) FillHahaha(size.x); else FillWaiting();
+            Fill(size.x);
             strip = go;
         }
 
-        static void FillHahaha(float width)
+        static void Fill(float width)
         {
             label.overflowMode = TMPro.TextOverflowModes.Overflow;
             label.alignment = TMPro.TextAlignmentOptions.Left;
@@ -169,20 +161,6 @@ namespace RainCheck
             text.anchorMax = new Vector2(0f, 1f);
             text.pivot = new Vector2(0f, 0.5f);
             text.sizeDelta = new Vector2(unit * count, 0f);
-        }
-
-        // Names that don't fit shrink a little, then end in dots.
-        static void FillWaiting()
-        {
-            label.alignment = TMPro.TextAlignmentOptions.Center;
-            label.overflowMode = TMPro.TextOverflowModes.Ellipsis;
-            label.enableAutoSizing = true;
-            label.fontSizeMax = label.fontSize;
-            label.fontSizeMin = label.fontSize * 0.5f;
-            text.anchorMin = Vector2.zero;
-            text.anchorMax = Vector2.one;
-            text.offsetMin = new Vector2(8f, 0f);
-            text.offsetMax = new Vector2(-8f, 0f);
         }
     }
 }

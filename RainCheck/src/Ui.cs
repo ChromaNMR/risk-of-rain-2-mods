@@ -470,11 +470,8 @@ namespace RainCheck
         const float PastCut = 11f;              // and how far each way from the two ends of a cut, where there is one
         // The part of each side that is never stretched, which holds the cut and the bright corner.
         const float Border = 40f, PanelBorder = 48f;
-        static Sprite sprite, corners, outline;
+        static Sprite corners, outline;
         static readonly Sprite[] panels = new Sprite[2], panelCorners = new Sprite[2];
-
-        // Ready's: cut at the top right, bottom right and bottom left.
-        public static Sprite Sprite { get { return sprite ? sprite : sprite = Draw(new[] { 0f, CutPixels, CutPixels, CutPixels }, null, Border); } }
 
         // Four square corners and nothing between them, each reaching CutPixels along its sides.
         public static Sprite Corners { get { return corners ? corners : corners = Draw(new float[4], new[] { CutPixels, CutPixels, CutPixels, CutPixels }, Border); } }
@@ -615,32 +612,6 @@ namespace RainCheck
                     mesh.AddTriangle(a, d, e);
                     mesh.AddTriangle(e, b, a);
                 }
-        }
-    }
-
-    // Scrolls words that are too long for their space, there and back with a rest at each end, so they stay a size that
-    // reads. Words that fit sit still in the middle. `Moving` holds the words and their shadow, inside a masked space.
-    class Marquee : MonoBehaviour
-    {
-        public RectTransform Moving;
-        public TMP_Text Words;
-        const float Speed = 32f, Rest = 1.4f;   // units a second, and seconds at each end
-        float clock;
-        string last;
-
-        void LateUpdate()
-        {
-            if (!Moving || !Words) return;
-            var space = ((RectTransform)transform).rect.width;
-            if (Words.text != last) { last = Words.text; clock = 0f; }
-            float over = Words.preferredWidth - space;
-            float width = Mathf.Max(space, Words.preferredWidth);
-            Moving.sizeDelta = new Vector2(width, Moving.sizeDelta.y);
-            if (over <= 1f) { Moving.anchoredPosition = new Vector2(0f, Moving.anchoredPosition.y); return; }
-            clock += Time.unscaledDeltaTime;
-            float travel = over / Speed, round = 2f * (Rest + travel), t = clock % round;
-            float at = t < Rest ? 0f : t < Rest + travel ? (t - Rest) / travel : t < 2f * Rest + travel ? 1f : 1f - (t - 2f * Rest - travel) / travel;
-            Moving.anchoredPosition = new Vector2(-over * Mathf.SmoothStep(0f, 1f, at), Moving.anchoredPosition.y);
         }
     }
 

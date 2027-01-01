@@ -210,7 +210,7 @@ namespace RainCheck
             return panel;
         }
 
-        static RectTransform SafeArea(Transform from)
+        public static RectTransform SafeArea(Transform from)
         {
             for (var t = from; t; t = t.parent) if (t.name == "SafeArea") return (RectTransform)t;
             return (RectTransform)from.GetComponentInParent<Canvas>().transform;
@@ -831,7 +831,7 @@ namespace RainCheck
 
         // The stage's picture, cut to fill the space round the part in StageCrops. Hidden until it has loaded, since most are only
         // addresses until asked for.
-        static RawImage Picture(Transform parent, SaveFile f, float x, float y, float width, float height)
+        public static RawImage Picture(Transform parent, SaveFile f, float x, float y, float width, float height)
         {
             var image = Ui.Part(parent, "Stage", x, y, width, height).gameObject.AddComponent<RawImage>();
             image.raycastTarget = false;

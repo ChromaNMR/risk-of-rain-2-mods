@@ -15,7 +15,7 @@ namespace RainCheck
 {
     static class ReadyWait
     {
-        internal static ConfigEntry<bool> WaitForEveryone, HideClock, ShowLine, ShowHahaha;
+        internal static ConfigEntry<bool> WaitForEveryone, HideClock, ShowHahaha;
 
         // HostReady's Always Allow Multiplayer Pause was on. Lobby Setup keeps that choice here, so LobbyTools hands it over.
         internal static bool PauseWasAllowed { get; private set; }
@@ -29,10 +29,8 @@ namespace RainCheck
                 "Host only. On: the run starts only when every player in the lobby has pressed Ready, 1 second after the last one. Off: it starts when the countdown ends, as in the normal game. Also in the lobby, under Lobby Setup.");
             HideClock = config.Bind("Lobby", "Hide Countdown Clock", false,
                 "Host only. On: hides the lobby countdown while Wait For Everyone is on, since it no longer starts the run. Off: it shows, and stops at zero. Does nothing with Wait For Everyone off.");
-            ShowLine = config.Bind("Lobby", "Show Waiting Line", true,
-                "On: once the countdown has ended, a line under the lobby box names who isn't ready. Off: nothing is shown. Only changes your own screen, in your own lobby or a friend's.");
             ShowHahaha = config.Bind("Lobby", "Show HAHAHA", false,
-                "On: instead of the waiting line, the Lobby title rolls over into a panel like the one in a run, with how long you have waited and a difficulty bar. The bar starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 5 minutes. Press the panel to put the title back until the next wait. It names somebody only when they are the last one missing. Off: the line names everybody who is. Does nothing with Show Waiting Line off.");
+                "On: once the countdown has ended, the Lobby title rolls over into a panel like the one in a run, with how long you have waited and a difficulty bar. The bar starts polite, gets ruder the longer somebody isn't ready, and reaches HAHAHA after 5 minutes. Press the panel to put the title back until the next wait. It names somebody only when they are the last one missing. Off: the title stays. Only changes your own screen, in your own lobby or a friend's.");
             try { CarryOver(isNew); }
             catch (Exception e) { Plugin.Log.LogWarning("Could not carry over HostReady's settings: " + e.Message); }
         }
@@ -62,7 +60,7 @@ namespace RainCheck
             // while any player has not voted leaves the lobby as it was; the game calls it again every frame.
             h.Patch(finishVote, prefix: new HarmonyMethod(typeof(ReadyWait), "BeforeFinishVote"));
             h.Patch(serverUpdate, prefix: new HarmonyMethod(typeof(ReadyWait), "BeforeServerUpdate"));
-            // The vote panel redraws here every frame: the countdown clock is hidden and the line drawn.
+            // The vote panel redraws here every frame: the countdown clock is hidden and HAHAHA drawn.
             h.Patch(updateElements, postfix: new HarmonyMethod(typeof(ReadyWait), "AfterUpdateElements"));
         }
 
@@ -150,7 +148,7 @@ namespace RainCheck
                 if (!vote || !vote.GetComponent<PreGameController>()) return;
                 SetClock(__instance.timerPanelObject, NetworkServer.active && WaitForEveryone.Value && HideClock.Value);
 
-                bool stuck = ShowLine.Value && vote.timerIsActive && vote.timer <= 0f
+                bool stuck = ShowHahaha.Value && vote.timerIsActive && vote.timer <= 0f
                     && PreGameController.instance
                     && IsIdle(PreGameController.instance);
                 if (!stuck) { zeroSince = -1f; WaitingLine.Hide(); return; }

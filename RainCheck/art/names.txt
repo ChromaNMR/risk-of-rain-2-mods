@@ -1,0 +1,70 @@
+# Made by scripts/raincheck-art.py. words|file|top|width|cuts
+A Moment, Fractured|a-moment-fractured|11.42|377.98|30.42,198.28
+A Moment, Whole|a-moment-whole|8.00|378.00|36.71,239.27
+Abandoned Aqueduct|abandoned-aqueduct|11.88|377.98|206.76
+Abyssal Depths|abyssal-depths|7.00|344.74|181.63
+Aphelian Sanctuary|aphelian-sanctuary|10.08|377.98|174.34
+Bazaar Between Time|bazaar-between-time|11.74|377.99|128.63,291.92
+Bulwark's Ambry|bulwark-s-ambry|7.14|377.98|220.54
+Bulwark’s Ambry|bulwark-s-ambry-2|7.27|378.00|221.50
+Commencement|commencement|7.00|369.43|
+Computational Exchange|computational-exchange|13.91|377.99|222.69
+Conduit Canyon|conduit-canyon|7.00|351.59|177.39
+Damp Caverns|damp-caverns|7.00|325.17|136.48
+Desolate Forest|desolate-forest|7.00|347.77|198.94
+Distant Roost|distant-roost|7.00|292.28|161.43
+Disturbed Impact|disturbed-impact|7.20|377.98|220.36
+Dried Lake|dried-lake|7.00|234.83|123.42
+Gilded Coast|gilded-coast|7.00|274.68|143.66
+Golden Dieback|golden-dieback|7.00|344.28|161.51
+Helminth Hatchery|helminth-hatchery|8.88|377.99|186.15
+Iron Alluvium|iron-alluvium|7.00|296.52|94.73
+Iron Auroras|iron-auroras|7.00|281.45|94.73
+Lurid Basilica|lurid-basilica|7.00|295.35|120.69
+Neural Sanctum|neural-sanctum|7.00|364.23|157.90
+Pretender's Precipice|pretender-s-precipice|11.10|378.00|209.95
+Prime Meridian|prime-meridian|7.00|341.80|134.30
+Rallypoint Delta|rallypoint-delta|7.00|342.89|224.13
+Reformed Altar|reformed-altar|7.00|337.60|224.81
+Repurposed Crater|repurposed-crater|9.20|377.98|248.64
+Scorched Acres|scorched-acres|7.00|353.64|219.60
+Shattered Abodes|shattered-abodes|8.44|377.99|213.07
+Siphoned Forest|siphoned-forest|7.00|368.05|219.22
+Siren's Call|siren-s-call|7.00|236.46|153.24
+Sky Meadow|sky-meadow|7.00|292.28|87.59
+Solutional Haunt|solutional-haunt|7.00|367.21|227.16
+Soulbound Threshold|soulbound-threshold|11.39|378.00|197.20
+Sulfur Pools|sulfur-pools|7.00|265.57|140.13
+Sundered Grove|sundered-grove|7.00|364.14|226.91
+Tenebrous Quagmire|tenebrous-quagmire|11.16|378.00|195.45
+Terminal Lucidity|terminal-lucidity|7.02|378.00|197.91
+The Planetarium|the-planetarium|7.00|364.02|86.67
+The Simulacrum|the-simulacrum|7.00|361.92|86.67
+Titanic Plains|titanic-plains|7.00|288.55|150.22
+Treeborn Colony|treeborn-colony|7.00|366.92|209.48
+Verdant Falls|verdant-falls|7.00|293.71|185.75
+Viscous Falls|viscous-falls|7.00|289.51|181.55
+Void Fields|void-fields|7.00|240.58|104.27
+Void Locus|void-locus|7.00|243.56|104.27
+Wetland Aspect|wetland-aspect|7.00|350.33|189.65
+Winnowing of Mortality|winnowing-of-mortality|12.78|377.98|186.55,226.53
+Winnowing of Predation|winnowing-of-predation|13.15|378.00|182.01,221.01
+Winnowing of Survival|winnowing-of-survival|12.26|377.99|192.94,234.29
+Choose A Save|choose-a-save|70.00|205.91|106.67,134.00
+Risk Of Precipitation|risk-of-precipitation|70.00|273.74|59.63,97.55
+ProperSave Will Load|propersave-will-load|70.00|292.43|165.53,219.80
+CheepSave Will Load|cheepsave-will-load|70.00|286.84|159.94,214.21
+Saving Off|saving-off|70.00|143.50|98.79
+raindrop|raindrop|14.12|299.31|133.48
+Stage|numbers|65.92|97.67|0.00
+0|numbers|65.92|22.64|113.75
+1|numbers|65.92|10.62|160.50
+2|numbers|65.92|22.54|195.00
+3|numbers|65.92|22.43|241.50
+4|numbers|65.92|19.82|288.00
+5|numbers|65.92|22.54|331.75
+6|numbers|65.92|22.27|378.25
+7|numbers|65.92|17.92|424.50
+8|numbers|65.92|22.64|466.50
+9|numbers|65.92|22.48|513.25
+:|numbers|65.92|6.14|559.75

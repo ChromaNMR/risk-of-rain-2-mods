@@ -17,14 +17,14 @@ RainCheck changes how a loaded run's stats reach your player profile, and Mark A
 ## Quick Start
 
 1. During a run, open the pause menu and press **Save**. The run also autosaves at the start of every stage.
-2. Later, open a lobby and click the RainCheck strip under Ready. Pick a run and press **Load** on the save you want.
+2. Later, open a lobby and click the RainCheck button under Ready. Pick a run and press **Load** on the save you want.
 3. Start the run. You're at the start of the saved stage, with everything you had.
 
 ![The pause menu, with Save under Resume, and RainCheck under Settings](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/10-pause-menu.jpg)
 
 ## In The Lobby
 
-The **RainCheck** strip under Ready opens the saves screen, and closes it again. Its second line tells the host what starting the run will do: grey **New Run**, or teal **Loads** and the save's stage, or **Continues** when Auto Resume carries on your last run.
+The **RainCheck** button under Ready opens the saves screen, and closes it again. It shows the host what starting the run will do. With a save picked, or a run that Auto Resume carries on, it shows that stage, its number and the run time. With the RainCheck logo and **Choose A Save**, you start a new run.
 
 ![The RainCheck strip under Ready: grey with New Run, and teal with the stage, place and run time it loads](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/RainCheck/screenshots/3-lobby-strip.jpg)
 
@@ -54,7 +54,7 @@ Wait For Everyone, Multiplayer Pause and Remote Operation are kept for your next
 
 ### Waiting For Everyone
 
-With **Wait For Everyone** on, the lobby holds when the countdown ends until the last player presses Ready. A line under the RainCheck strip names who isn't ready, which you can turn off. Someone who leaves isn't waited on, and players without RainCheck notice nothing but the wait. The host's console command `pregame_start_run` still starts the run at once.
+With **Wait For Everyone** on, the lobby holds when the countdown ends until the last player presses Ready. Someone who leaves isn't waited on, and players without RainCheck notice nothing but the wait. The host's console command `pregame_start_run` still starts the run at once.
 
 This was a mod of its own, HostReady. Its settings carry over, so remove it: while both are installed, HostReady does the waiting.
 
@@ -122,11 +122,11 @@ If a save fails its check, the run carries on, so a bad save never ends it. An e
 | [PartyDamage](https://thunderstore.io/c/riskofrain2/p/ChromaNMR/PartyDamage/) | Its damage totals and graph are kept in each save, and come back when you load it |
 | [Risk Of Options](https://thunderstore.io/c/riskofrain2/p/Rune580/Risk_Of_Options/) | Shows every RainCheck setting under Settings > Mod Options |
 | [ProperSave](https://thunderstore.io/c/riskofrain2/p/KingEnderBrine/ProperSave/) | Its Load button wins. A RainCheck save you picked is skipped, and chat says so |
-| [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/) | If you pick a save in both, CheepSave's loads, and the lobby strip says so |
+| [CheepSave](https://thunderstore.io/c/riskofrain2/p/CheepTeam/CheepSave/) | If you pick a save in both, CheepSave's loads, and the RainCheck button says so |
 
 ProperSave and CheepSave keep their own saves, apart from RainCheck's. **Auto Resume** steps aside beside either. Turn on **Prefer RainCheck** to keep it.
 
-If an update to ProperSave or CheepSave stops RainCheck telling what that mod is doing, RainCheck stops saving and loading rather than risk both mods loading at once. The strip says **Saving Off**, and your saves are kept.
+If an update to ProperSave or CheepSave stops RainCheck telling what that mod is doing, RainCheck stops saving and loading rather than risk both mods loading at once. The RainCheck button says **Saving Off**, and your saves are kept.
 
 **Not compatible:** Wait_For_All_Ready_Votes and ReadyConfig change the same Ready vote as Wait For Everyone. Use one or the other.
 
@@ -154,8 +154,7 @@ They're all on RainCheck's Settings tab except the keys, which are in your mod m
 | Skip To Lobby | Off | Multiplayer on the main menu opens a lobby straight away. Off opens the multiplayer menu first, as in the normal game |
 | Wait For Everyone | Off | The run starts only when every player has pressed Ready, 1 second after the last one. Also in Lobby Setup |
 | Hide Countdown Clock | Off | Hides the host's countdown while Wait For Everyone is on. Off shows it, and it stops at zero |
-| Show Waiting Line | On | Names who isn't ready once the countdown has ended. Off shows nothing |
-| Show HAHAHA | Off | On swaps that line for an AFK panel in place of the Lobby title, with a clock and a difficulty bar. The bar gets ruder the longer somebody isn't ready, and reaches HAHAHA after 5 minutes. Press the panel to put the title back |
+| Show HAHAHA | Off | Once the countdown has ended, an AFK panel takes the place of the Lobby title, with a clock and a difficulty bar. The bar gets ruder the longer somebody isn't ready, and reaches HAHAHA after 5 minutes. Press the panel to put the title back |
 
 ## Good To Know
 
