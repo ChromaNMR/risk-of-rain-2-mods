@@ -10,6 +10,8 @@ Shows every Hex in play and what it is doing to the run, whichever player holds 
 
 Hold Tab for the full list. Each Hex has its name, a portrait for each player who holds it, and its effect at the current stacks. Your own portrait has a yellow edge.
 
+![The list up close: four Hexes under Global Effects in red, four under Personal Effects in purple, each with its holders' portraits and its effect. The mouse is on Famine, and a box above it gives your healing loss and Player 2's](https://raw.githubusercontent.com/ChromaNMR/risk-of-rain-2-mods/main/ActiveHexes/screenshots/3-tab.jpg)
+
 - **Global Effects** (red) reach the whole team.
 - **Personal Effects** (purple) only hurt the players shown, such as less health or shorter vision.
 - **Put the mouse on a Hex** for all of what it does, with a line for each player who holds it.
@@ -25,7 +27,9 @@ Small icons under your health bar show the global effects, then your own persona
 
 A Hex leaves the screen while it does nothing: when Hex of Loss switches it off, or when its holder is dead. Rain, Strife and Patience stay after a death, because the game still counts them.
 
-## List Under The Scoreboard
+## Customization
+
+### List Under The Scoreboard
 
 Turn on **List Under Scoreboard** to have the list drop down from the scoreboard instead of sitting along the bottom.
 
